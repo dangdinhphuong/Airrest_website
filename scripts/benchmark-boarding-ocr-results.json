@@ -1,0 +1,1681 @@
+{
+  "baseline": {
+    "ranAt": "2026-12-09T14:59:13.256Z",
+    "browser": "159.0.8154.58",
+    "results": [
+      {
+        "filename": "07_ocr_only.png",
+        "profile": "app-baseline",
+        "expectedFlight": "ZZ0905",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-14",
+        "ocrLines": [
+          "FLIGHT / CHUYEN BAY DATE / NGAY BAY",
+          "770905 14 DEC 2026 NO BARCODE — OCR TEST"
+        ],
+        "confidence": null,
+        "elapsedMs": 1523,
+        "heapMB": 15
+      },
+      {
+        "filename": "08_qr_invalid_payload.png",
+        "profile": "app-baseline",
+        "expectedFlight": "ZZ0906",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-15",
+        "ocrLines": [
+          "FLIGHT / CHUYEN BAY DATE / NGAY BAY [=] [=]",
+          "Z70906 15 DEC 2026"
+        ],
+        "confidence": null,
+        "elapsedMs": 1042,
+        "heapMB": 34
+      },
+      {
+        "filename": "09_qr_occluded.png",
+        "profile": "app-baseline",
+        "expectedFlight": "ZZ0901",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-10",
+        "ocrLines": [
+          "FLIGHT / CHUYEN BAY DATE / NGAY BAY",
+          "Z70901 10 DEC 2026"
+        ],
+        "confidence": null,
+        "elapsedMs": 1003,
+        "heapMB": 52
+      },
+      {
+        "filename": "10_not_boarding_pass.png",
+        "profile": "app-baseline",
+        "expectedFlight": "",
+        "exactFlightPresent": null,
+        "expectedDate": "",
+        "ocrLines": [],
+        "confidence": null,
+        "elapsedMs": 566,
+        "heapMB": 37
+      }
+    ],
+    "externalRequests": [
+      "https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap",
+      "https://fonts.gstatic.com/s/bevietnampro/v12/QdVMSTAyLFyeg_IDWvOJmVES_HToIW81Rb0.woff2",
+      "https://fonts.gstatic.com/s/bevietnampro/v12/QdVMSTAyLFyeg_IDWvOJmVES_HSQI281Rb0.woff2",
+      "https://fonts.gstatic.com/s/bevietnampro/v12/QdVMSTAyLFyeg_IDWvOJmVES_HSMIG81Rb0.woff2",
+      "https://fonts.gstatic.com/s/bevietnampro/v12/QdVPSTAyLFyeg_IDWvOJmVES_Hw3BXo.woff2",
+      "https://fonts.gstatic.com/s/bevietnampro/v12/QdVMSTAyLFyeg_IDWvOJmVES_HToIW87Rb0bcw.woff2",
+      "https://fonts.gstatic.com/s/bevietnampro/v12/QdVMSTAyLFyeg_IDWvOJmVES_HToIW86Rb0bcw.woff2",
+      "https://fonts.gstatic.com/s/bevietnampro/v12/QdVMSTAyLFyeg_IDWvOJmVES_HSMIG86Rb0bcw.woff2",
+      "https://fonts.gstatic.com/s/bevietnampro/v12/QdVMSTAyLFyeg_IDWvOJmVES_HSMIG87Rb0bcw.woff2",
+      "https://fonts.gstatic.com/s/bevietnampro/v12/QdVPSTAyLFyeg_IDWvOJmVES_Hw5BXoKZA.woff2",
+      "https://fonts.gstatic.com/s/bevietnampro/v12/QdVPSTAyLFyeg_IDWvOJmVES_Hw4BXoKZA.woff2",
+      "https://fonts.gstatic.com/s/bevietnampro/v12/QdVMSTAyLFyeg_IDWvOJmVES_HSQI287Rb0bcw.woff2",
+      "https://fonts.gstatic.com/s/bevietnampro/v12/QdVMSTAyLFyeg_IDWvOJmVES_HSQI286Rb0bcw.woff2",
+      "blob:http://127.0.0.1:5174/3b605cf4-5257-4419-80ac-cc18ff91e324"
+    ]
+  },
+  "explore": {
+    "ranAt": "2026-12-09T15:04:20.318Z",
+    "browser": "159.0.8154.58",
+    "results": [
+      {
+        "filename": "07_ocr_only.png",
+        "profile": "full-psm6",
+        "expectedFlight": "ZZ0905",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-14",
+        "ocrLines": [
+          "FLIGHT / CHUYEN BAY DATE / NGAY BAY",
+          "770905 14 DEC 2026 NO BARCODE — OCR TEST"
+        ],
+        "confidence": 87,
+        "elapsedMs": 1450,
+        "heapMB": 20
+      },
+      {
+        "filename": "07_ocr_only.png",
+        "profile": "full-psm3",
+        "expectedFlight": "ZZ0905",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-14",
+        "ocrLines": [
+          "FLIGHT / CHUYEN BAY DATE / NGAY BAY",
+          "770905 14 DEC 2026 NO BARCODE — OCR TEST"
+        ],
+        "confidence": 84,
+        "elapsedMs": 1031,
+        "heapMB": 39
+      },
+      {
+        "filename": "07_ocr_only.png",
+        "profile": "full-psm11",
+        "expectedFlight": "ZZ0905",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-14",
+        "ocrLines": [
+          "FLIGHT / CHUYEN BAY",
+          "DATE / NGAY BAY",
+          "270905",
+          "14 DEC 2026"
+        ],
+        "confidence": 85,
+        "elapsedMs": 987,
+        "heapMB": 21
+      },
+      {
+        "filename": "07_ocr_only.png",
+        "profile": "full-psm11-raw",
+        "expectedFlight": "ZZ0905",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-14",
+        "ocrLines": [
+          "FLIGHT / CHUYEN BAY",
+          "DATE / NGAY BAY",
+          "270905",
+          "14 DEC 2026"
+        ],
+        "confidence": 87,
+        "elapsedMs": 817,
+        "heapMB": 21
+      },
+      {
+        "filename": "07_ocr_only.png",
+        "profile": "left-psm6",
+        "expectedFlight": "ZZ0905",
+        "exactFlightPresent": true,
+        "expectedDate": "2026-12-14",
+        "ocrLines": [
+          "FLIGHT / CHUYEN BAY DATE / NGAY BAY",
+          "ZZ0905 14 DEC 2026 NOB;"
+        ],
+        "confidence": 88,
+        "elapsedMs": 1166,
+        "heapMB": 27
+      },
+      {
+        "filename": "07_ocr_only.png",
+        "profile": "left-psm11",
+        "expectedFlight": "ZZ0905",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-14",
+        "ocrLines": [
+          "FLIGHT / CHUYEN BAY",
+          "DATE / NGAY BAY",
+          "£70905",
+          "14 DEC 2026"
+        ],
+        "confidence": 85,
+        "elapsedMs": 1240,
+        "heapMB": 27
+      },
+      {
+        "filename": "07_ocr_only.png",
+        "profile": "top-psm11",
+        "expectedFlight": "ZZ0905",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-14",
+        "ocrLines": [
+          "FLIGHT / CHUYEN BAY",
+          "DATE / NGAY BAY",
+          "270905",
+          "14 DEC 2026"
+        ],
+        "confidence": 83,
+        "elapsedMs": 697,
+        "heapMB": 40
+      },
+      {
+        "filename": "07_ocr_only.png",
+        "profile": "field-psm7",
+        "expectedFlight": "ZZ0905",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-14",
+        "ocrLines": [
+          "£70905"
+        ],
+        "confidence": 38,
+        "elapsedMs": 35,
+        "heapMB": 40
+      },
+      {
+        "filename": "07_ocr_only.png",
+        "profile": "field-psm8",
+        "expectedFlight": "ZZ0905",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-14",
+        "ocrLines": [],
+        "confidence": 56,
+        "elapsedMs": 48,
+        "heapMB": 41
+      },
+      {
+        "filename": "07_ocr_only.png",
+        "profile": "field-psm13",
+        "expectedFlight": "ZZ0905",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-14",
+        "ocrLines": [],
+        "confidence": 56,
+        "elapsedMs": 48,
+        "heapMB": 41
+      },
+      {
+        "filename": "07_ocr_only.png",
+        "profile": "field-psm7-raw",
+        "expectedFlight": "ZZ0905",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-14",
+        "ocrLines": [
+          "£70905"
+        ],
+        "confidence": 50,
+        "elapsedMs": 34,
+        "heapMB": 41
+      },
+      {
+        "filename": "07_ocr_only.png",
+        "profile": "field-psm8-raw",
+        "expectedFlight": "ZZ0905",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-14",
+        "ocrLines": [],
+        "confidence": 55,
+        "elapsedMs": 46,
+        "heapMB": 42
+      },
+      {
+        "filename": "08_qr_invalid_payload.png",
+        "profile": "full-psm6",
+        "expectedFlight": "ZZ0906",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-15",
+        "ocrLines": [
+          "FLIGHT / CHUYEN BAY DATE / NGAY BAY [=] [=]",
+          "Z70906 15 DEC 2026"
+        ],
+        "confidence": 83,
+        "elapsedMs": 1012,
+        "heapMB": 21
+      },
+      {
+        "filename": "08_qr_invalid_payload.png",
+        "profile": "full-psm3",
+        "expectedFlight": "ZZ0906",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-15",
+        "ocrLines": [
+          "FLIGHT / CHUYEN BAY DATE / NGAY BAY",
+          "270906 15 DEC 2026"
+        ],
+        "confidence": 84,
+        "elapsedMs": 1034,
+        "heapMB": 39
+      },
+      {
+        "filename": "08_qr_invalid_payload.png",
+        "profile": "full-psm11",
+        "expectedFlight": "ZZ0906",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-15",
+        "ocrLines": [
+          "FLIGHT / CHUYEN BAY",
+          "DATE / NGAY BAY",
+          "Z70906",
+          "15 DEC 2026"
+        ],
+        "confidence": 84,
+        "elapsedMs": 1013,
+        "heapMB": 21
+      },
+      {
+        "filename": "08_qr_invalid_payload.png",
+        "profile": "full-psm11-raw",
+        "expectedFlight": "ZZ0906",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-15",
+        "ocrLines": [
+          "FLIGHT / CHUYEN BAY",
+          "DATE / NGAY BAY",
+          "270906",
+          "15 DEC 2026"
+        ],
+        "confidence": 85,
+        "elapsedMs": 844,
+        "heapMB": 21
+      },
+      {
+        "filename": "08_qr_invalid_payload.png",
+        "profile": "left-psm6",
+        "expectedFlight": "ZZ0906",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-15",
+        "ocrLines": [
+          "FLIGHT / CHUYEN BAY DATE / NGAY BAY",
+          "70906 15 DEC 2026"
+        ],
+        "confidence": 88,
+        "elapsedMs": 1193,
+        "heapMB": 27
+      },
+      {
+        "filename": "08_qr_invalid_payload.png",
+        "profile": "left-psm11",
+        "expectedFlight": "ZZ0906",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-15",
+        "ocrLines": [
+          "FLIGHT / CHUYEN BAY",
+          "DATE / NGAY BAY",
+          "£70906",
+          "15 DEC 2026"
+        ],
+        "confidence": 85,
+        "elapsedMs": 1252,
+        "heapMB": 27
+      },
+      {
+        "filename": "08_qr_invalid_payload.png",
+        "profile": "top-psm11",
+        "expectedFlight": "ZZ0906",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-15",
+        "ocrLines": [
+          "FLIGHT / CHUYEN BAY",
+          "DATE / NGAY BAY",
+          "Z70906",
+          "15 DEC 2026"
+        ],
+        "confidence": 81,
+        "elapsedMs": 732,
+        "heapMB": 39
+      },
+      {
+        "filename": "08_qr_invalid_payload.png",
+        "profile": "field-psm7",
+        "expectedFlight": "ZZ0906",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-15",
+        "ocrLines": [
+          "£70906"
+        ],
+        "confidence": 57,
+        "elapsedMs": 35,
+        "heapMB": 40
+      },
+      {
+        "filename": "08_qr_invalid_payload.png",
+        "profile": "field-psm8",
+        "expectedFlight": "ZZ0906",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-15",
+        "ocrLines": [
+          "770906"
+        ],
+        "confidence": 49,
+        "elapsedMs": 63,
+        "heapMB": 41
+      },
+      {
+        "filename": "08_qr_invalid_payload.png",
+        "profile": "field-psm13",
+        "expectedFlight": "ZZ0906",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-15",
+        "ocrLines": [
+          "770906"
+        ],
+        "confidence": 49,
+        "elapsedMs": 50,
+        "heapMB": 41
+      },
+      {
+        "filename": "08_qr_invalid_payload.png",
+        "profile": "field-psm7-raw",
+        "expectedFlight": "ZZ0906",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-15",
+        "ocrLines": [
+          "£70906"
+        ],
+        "confidence": 49,
+        "elapsedMs": 35,
+        "heapMB": 41
+      },
+      {
+        "filename": "08_qr_invalid_payload.png",
+        "profile": "field-psm8-raw",
+        "expectedFlight": "ZZ0906",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-15",
+        "ocrLines": [
+          "770906"
+        ],
+        "confidence": 52,
+        "elapsedMs": 48,
+        "heapMB": 41
+      },
+      {
+        "filename": "09_qr_occluded.png",
+        "profile": "full-psm6",
+        "expectedFlight": "ZZ0901",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-10",
+        "ocrLines": [
+          "FLIGHT / CHUYEN BAY DATE / NGAY BAY",
+          "Z70901 10 DEC 2026"
+        ],
+        "confidence": 83,
+        "elapsedMs": 994,
+        "heapMB": 21
+      },
+      {
+        "filename": "09_qr_occluded.png",
+        "profile": "full-psm3",
+        "expectedFlight": "ZZ0901",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-10",
+        "ocrLines": [
+          "FLIGHT / CHUYEN BAY DATE / NGAY BAY",
+          "270901 10 DEC 2026"
+        ],
+        "confidence": 85,
+        "elapsedMs": 1003,
+        "heapMB": 39
+      },
+      {
+        "filename": "09_qr_occluded.png",
+        "profile": "full-psm11",
+        "expectedFlight": "ZZ0901",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-10",
+        "ocrLines": [
+          "FLIGHT / CHUYEN BAY",
+          "DATE / NGAY BAY",
+          "270901",
+          "10 DEC 2026"
+        ],
+        "confidence": 84,
+        "elapsedMs": 1018,
+        "heapMB": 21
+      },
+      {
+        "filename": "09_qr_occluded.png",
+        "profile": "full-psm11-raw",
+        "expectedFlight": "ZZ0901",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-10",
+        "ocrLines": [
+          "FLIGHT / CHUYEN BAY",
+          "DATE / NGAY BAY",
+          "770901",
+          "10 DEC 2026"
+        ],
+        "confidence": 87,
+        "elapsedMs": 837,
+        "heapMB": 21
+      },
+      {
+        "filename": "09_qr_occluded.png",
+        "profile": "left-psm6",
+        "expectedFlight": "ZZ0901",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-10",
+        "ocrLines": [
+          "FLIGHT / CHUYEN BAY DATE / NGAY BAY",
+          "70901 10 DEC 2026"
+        ],
+        "confidence": 89,
+        "elapsedMs": 1175,
+        "heapMB": 27
+      },
+      {
+        "filename": "09_qr_occluded.png",
+        "profile": "left-psm11",
+        "expectedFlight": "ZZ0901",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-10",
+        "ocrLines": [
+          "FLIGHT / CHUYEN BAY",
+          "DATE / NGAY BAY",
+          "70901",
+          "10 DEC 2026"
+        ],
+        "confidence": 84,
+        "elapsedMs": 1232,
+        "heapMB": 27
+      },
+      {
+        "filename": "09_qr_occluded.png",
+        "profile": "top-psm11",
+        "expectedFlight": "ZZ0901",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-10",
+        "ocrLines": [
+          "FLIGHT / CHUYEN BAY",
+          "DATE / NGAY BAY",
+          "270901",
+          "10 DEC 2026"
+        ],
+        "confidence": 81,
+        "elapsedMs": 705,
+        "heapMB": 39
+      },
+      {
+        "filename": "09_qr_occluded.png",
+        "profile": "field-psm7",
+        "expectedFlight": "ZZ0901",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-10",
+        "ocrLines": [
+          "/Z70901"
+        ],
+        "confidence": 3,
+        "elapsedMs": 38,
+        "heapMB": 40
+      },
+      {
+        "filename": "09_qr_occluded.png",
+        "profile": "field-psm8",
+        "expectedFlight": "ZZ0901",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-10",
+        "ocrLines": [],
+        "confidence": 24,
+        "elapsedMs": 49,
+        "heapMB": 41
+      },
+      {
+        "filename": "09_qr_occluded.png",
+        "profile": "field-psm13",
+        "expectedFlight": "ZZ0901",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-10",
+        "ocrLines": [],
+        "confidence": 24,
+        "elapsedMs": 49,
+        "heapMB": 41
+      },
+      {
+        "filename": "09_qr_occluded.png",
+        "profile": "field-psm7-raw",
+        "expectedFlight": "ZZ0901",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-10",
+        "ocrLines": [
+          "Z70901"
+        ],
+        "confidence": 41,
+        "elapsedMs": 38,
+        "heapMB": 41
+      },
+      {
+        "filename": "09_qr_occluded.png",
+        "profile": "field-psm8-raw",
+        "expectedFlight": "ZZ0901",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-10",
+        "ocrLines": [],
+        "confidence": 23,
+        "elapsedMs": 47,
+        "heapMB": 41
+      },
+      {
+        "filename": "10_not_boarding_pass.png",
+        "profile": "full-psm6",
+        "expectedFlight": "",
+        "exactFlightPresent": null,
+        "expectedDate": "",
+        "ocrLines": [],
+        "confidence": 93,
+        "elapsedMs": 526,
+        "heapMB": 24
+      },
+      {
+        "filename": "10_not_boarding_pass.png",
+        "profile": "full-psm3",
+        "expectedFlight": "",
+        "exactFlightPresent": null,
+        "expectedDate": "",
+        "ocrLines": [],
+        "confidence": 93,
+        "elapsedMs": 550,
+        "heapMB": 24
+      },
+      {
+        "filename": "10_not_boarding_pass.png",
+        "profile": "full-psm11",
+        "expectedFlight": "",
+        "exactFlightPresent": null,
+        "expectedDate": "",
+        "ocrLines": [],
+        "confidence": 93,
+        "elapsedMs": 560,
+        "heapMB": 47
+      },
+      {
+        "filename": "10_not_boarding_pass.png",
+        "profile": "full-psm11-raw",
+        "expectedFlight": "",
+        "exactFlightPresent": null,
+        "expectedDate": "",
+        "ocrLines": [],
+        "confidence": 93,
+        "elapsedMs": 494,
+        "heapMB": 47
+      },
+      {
+        "filename": "10_not_boarding_pass.png",
+        "profile": "left-psm6",
+        "expectedFlight": "",
+        "exactFlightPresent": null,
+        "expectedDate": "",
+        "ocrLines": [],
+        "confidence": 75,
+        "elapsedMs": 348,
+        "heapMB": 61
+      },
+      {
+        "filename": "10_not_boarding_pass.png",
+        "profile": "left-psm11",
+        "expectedFlight": "",
+        "exactFlightPresent": null,
+        "expectedDate": "",
+        "ocrLines": [],
+        "confidence": 75,
+        "elapsedMs": 363,
+        "heapMB": 15
+      },
+      {
+        "filename": "10_not_boarding_pass.png",
+        "profile": "top-psm11",
+        "expectedFlight": "",
+        "exactFlightPresent": null,
+        "expectedDate": "",
+        "ocrLines": [],
+        "confidence": 93,
+        "elapsedMs": 398,
+        "heapMB": 30
+      },
+      {
+        "filename": "10_not_boarding_pass.png",
+        "profile": "field-psm7",
+        "expectedFlight": "",
+        "exactFlightPresent": null,
+        "expectedDate": "",
+        "ocrLines": [],
+        "confidence": 47,
+        "elapsedMs": 46,
+        "heapMB": 31
+      },
+      {
+        "filename": "10_not_boarding_pass.png",
+        "profile": "field-psm8",
+        "expectedFlight": "",
+        "exactFlightPresent": null,
+        "expectedDate": "",
+        "ocrLines": [],
+        "confidence": 22,
+        "elapsedMs": 49,
+        "heapMB": 31
+      },
+      {
+        "filename": "10_not_boarding_pass.png",
+        "profile": "field-psm13",
+        "expectedFlight": "",
+        "exactFlightPresent": null,
+        "expectedDate": "",
+        "ocrLines": [],
+        "confidence": 22,
+        "elapsedMs": 50,
+        "heapMB": 31
+      },
+      {
+        "filename": "10_not_boarding_pass.png",
+        "profile": "field-psm7-raw",
+        "expectedFlight": "",
+        "exactFlightPresent": null,
+        "expectedDate": "",
+        "ocrLines": [],
+        "confidence": 42,
+        "elapsedMs": 47,
+        "heapMB": 31
+      },
+      {
+        "filename": "10_not_boarding_pass.png",
+        "profile": "field-psm8-raw",
+        "expectedFlight": "",
+        "exactFlightPresent": null,
+        "expectedDate": "",
+        "ocrLines": [],
+        "confidence": 26,
+        "elapsedMs": 54,
+        "heapMB": 31
+      }
+    ],
+    "externalRequests": []
+  },
+  "field": {
+    "ranAt": "2026-12-09T15:05:03.114Z",
+    "browser": "159.0.8154.58",
+    "results": [
+      {
+        "filename": "07_ocr_only.png",
+        "profile": "field-psm7-stretch-whitelist",
+        "expectedFlight": "ZZ0905",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-14",
+        "ocrLines": [
+          "Z70905"
+        ],
+        "confidence": 63,
+        "elapsedMs": 301,
+        "heapMB": 3
+      },
+      {
+        "filename": "07_ocr_only.png",
+        "profile": "field-psm7-raw-whitelist",
+        "expectedFlight": "ZZ0905",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-14",
+        "ocrLines": [
+          "Z70905"
+        ],
+        "confidence": 54,
+        "elapsedMs": 44,
+        "heapMB": 3
+      },
+      {
+        "filename": "07_ocr_only.png",
+        "profile": "field-psm7-threshold-whitelist",
+        "expectedFlight": "ZZ0905",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-14",
+        "ocrLines": [
+          "Z70905"
+        ],
+        "confidence": 40,
+        "elapsedMs": 39,
+        "heapMB": 4
+      },
+      {
+        "filename": "07_ocr_only.png",
+        "profile": "field-psm8-stretch-whitelist",
+        "expectedFlight": "ZZ0905",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-14",
+        "ocrLines": [
+          "770905"
+        ],
+        "confidence": 0,
+        "elapsedMs": 49,
+        "heapMB": 5
+      },
+      {
+        "filename": "07_ocr_only.png",
+        "profile": "field-psm8-raw-whitelist",
+        "expectedFlight": "ZZ0905",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-14",
+        "ocrLines": [
+          "770905"
+        ],
+        "confidence": 0,
+        "elapsedMs": 46,
+        "heapMB": 5
+      },
+      {
+        "filename": "07_ocr_only.png",
+        "profile": "field-psm8-threshold-whitelist",
+        "expectedFlight": "ZZ0905",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-14",
+        "ocrLines": [],
+        "confidence": 0,
+        "elapsedMs": 46,
+        "heapMB": 5
+      },
+      {
+        "filename": "07_ocr_only.png",
+        "profile": "field-psm13-stretch-whitelist",
+        "expectedFlight": "ZZ0905",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-14",
+        "ocrLines": [
+          "770905"
+        ],
+        "confidence": 0,
+        "elapsedMs": 50,
+        "heapMB": 5
+      },
+      {
+        "filename": "07_ocr_only.png",
+        "profile": "field-psm13-raw-whitelist",
+        "expectedFlight": "ZZ0905",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-14",
+        "ocrLines": [
+          "770905"
+        ],
+        "confidence": 0,
+        "elapsedMs": 54,
+        "heapMB": 5
+      },
+      {
+        "filename": "07_ocr_only.png",
+        "profile": "field-psm13-threshold-whitelist",
+        "expectedFlight": "ZZ0905",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-14",
+        "ocrLines": [],
+        "confidence": 0,
+        "elapsedMs": 45,
+        "heapMB": 6
+      },
+      {
+        "filename": "07_ocr_only.png",
+        "profile": "field-psm6-stretch-whitelist",
+        "expectedFlight": "ZZ0905",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-14",
+        "ocrLines": [
+          "Z70905"
+        ],
+        "confidence": 63,
+        "elapsedMs": 36,
+        "heapMB": 7
+      },
+      {
+        "filename": "07_ocr_only.png",
+        "profile": "field-psm6-raw-whitelist",
+        "expectedFlight": "ZZ0905",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-14",
+        "ocrLines": [
+          "Z70905"
+        ],
+        "confidence": 54,
+        "elapsedMs": 34,
+        "heapMB": 7
+      },
+      {
+        "filename": "07_ocr_only.png",
+        "profile": "field-psm6-threshold-whitelist",
+        "expectedFlight": "ZZ0905",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-14",
+        "ocrLines": [
+          "Z70905"
+        ],
+        "confidence": 40,
+        "elapsedMs": 31,
+        "heapMB": 7
+      },
+      {
+        "filename": "07_ocr_only.png",
+        "profile": "field-psm7-scale1",
+        "expectedFlight": "ZZ0905",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-14",
+        "ocrLines": [
+          "770905"
+        ],
+        "confidence": 32,
+        "elapsedMs": 19,
+        "heapMB": 8
+      },
+      {
+        "filename": "07_ocr_only.png",
+        "profile": "field-psm7-scale1.5",
+        "expectedFlight": "ZZ0905",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-14",
+        "ocrLines": [
+          "770905"
+        ],
+        "confidence": 38,
+        "elapsedMs": 23,
+        "heapMB": 8
+      },
+      {
+        "filename": "07_ocr_only.png",
+        "profile": "field-psm7-scale2",
+        "expectedFlight": "ZZ0905",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-14",
+        "ocrLines": [
+          "270905"
+        ],
+        "confidence": 28,
+        "elapsedMs": 26,
+        "heapMB": 8
+      },
+      {
+        "filename": "07_ocr_only.png",
+        "profile": "field-psm7-scale4",
+        "expectedFlight": "ZZ0905",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-14",
+        "ocrLines": [
+          "Z70905"
+        ],
+        "confidence": 0,
+        "elapsedMs": 65,
+        "heapMB": 9
+      },
+      {
+        "filename": "08_qr_invalid_payload.png",
+        "profile": "field-psm7-stretch-whitelist",
+        "expectedFlight": "ZZ0906",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-15",
+        "ocrLines": [
+          "70906"
+        ],
+        "confidence": 0,
+        "elapsedMs": 38,
+        "heapMB": 10
+      },
+      {
+        "filename": "08_qr_invalid_payload.png",
+        "profile": "field-psm7-raw-whitelist",
+        "expectedFlight": "ZZ0906",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-15",
+        "ocrLines": [
+          "70906"
+        ],
+        "confidence": 0,
+        "elapsedMs": 40,
+        "heapMB": 10
+      },
+      {
+        "filename": "08_qr_invalid_payload.png",
+        "profile": "field-psm7-threshold-whitelist",
+        "expectedFlight": "ZZ0906",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-15",
+        "ocrLines": [
+          "70906"
+        ],
+        "confidence": 0,
+        "elapsedMs": 36,
+        "heapMB": 11
+      },
+      {
+        "filename": "08_qr_invalid_payload.png",
+        "profile": "field-psm8-stretch-whitelist",
+        "expectedFlight": "ZZ0906",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-15",
+        "ocrLines": [
+          "770906"
+        ],
+        "confidence": 0,
+        "elapsedMs": 54,
+        "heapMB": 11
+      },
+      {
+        "filename": "08_qr_invalid_payload.png",
+        "profile": "field-psm8-raw-whitelist",
+        "expectedFlight": "ZZ0906",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-15",
+        "ocrLines": [
+          "770906"
+        ],
+        "confidence": 0,
+        "elapsedMs": 52,
+        "heapMB": 12
+      },
+      {
+        "filename": "08_qr_invalid_payload.png",
+        "profile": "field-psm8-threshold-whitelist",
+        "expectedFlight": "ZZ0906",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-15",
+        "ocrLines": [
+          "770906"
+        ],
+        "confidence": 0,
+        "elapsedMs": 53,
+        "heapMB": 12
+      },
+      {
+        "filename": "08_qr_invalid_payload.png",
+        "profile": "field-psm13-stretch-whitelist",
+        "expectedFlight": "ZZ0906",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-15",
+        "ocrLines": [
+          "770906"
+        ],
+        "confidence": 0,
+        "elapsedMs": 55,
+        "heapMB": 13
+      },
+      {
+        "filename": "08_qr_invalid_payload.png",
+        "profile": "field-psm13-raw-whitelist",
+        "expectedFlight": "ZZ0906",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-15",
+        "ocrLines": [
+          "770906"
+        ],
+        "confidence": 0,
+        "elapsedMs": 87,
+        "heapMB": 13
+      },
+      {
+        "filename": "08_qr_invalid_payload.png",
+        "profile": "field-psm13-threshold-whitelist",
+        "expectedFlight": "ZZ0906",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-15",
+        "ocrLines": [
+          "770906"
+        ],
+        "confidence": 0,
+        "elapsedMs": 59,
+        "heapMB": 13
+      },
+      {
+        "filename": "08_qr_invalid_payload.png",
+        "profile": "field-psm6-stretch-whitelist",
+        "expectedFlight": "ZZ0906",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-15",
+        "ocrLines": [
+          "70906"
+        ],
+        "confidence": 0,
+        "elapsedMs": 63,
+        "heapMB": 14
+      },
+      {
+        "filename": "08_qr_invalid_payload.png",
+        "profile": "field-psm6-raw-whitelist",
+        "expectedFlight": "ZZ0906",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-15",
+        "ocrLines": [
+          "70906"
+        ],
+        "confidence": 0,
+        "elapsedMs": 55,
+        "heapMB": 14
+      },
+      {
+        "filename": "08_qr_invalid_payload.png",
+        "profile": "field-psm6-threshold-whitelist",
+        "expectedFlight": "ZZ0906",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-15",
+        "ocrLines": [
+          "70906"
+        ],
+        "confidence": 0,
+        "elapsedMs": 45,
+        "heapMB": 15
+      },
+      {
+        "filename": "08_qr_invalid_payload.png",
+        "profile": "field-psm7-scale1",
+        "expectedFlight": "ZZ0906",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-15",
+        "ocrLines": [
+          "770906"
+        ],
+        "confidence": 55,
+        "elapsedMs": 25,
+        "heapMB": 15
+      },
+      {
+        "filename": "08_qr_invalid_payload.png",
+        "profile": "field-psm7-scale1.5",
+        "expectedFlight": "ZZ0906",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-15",
+        "ocrLines": [
+          "770906"
+        ],
+        "confidence": 24,
+        "elapsedMs": 24,
+        "heapMB": 15
+      },
+      {
+        "filename": "08_qr_invalid_payload.png",
+        "profile": "field-psm7-scale2",
+        "expectedFlight": "ZZ0906",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-15",
+        "ocrLines": [
+          "270906"
+        ],
+        "confidence": 33,
+        "elapsedMs": 42,
+        "heapMB": 15
+      },
+      {
+        "filename": "08_qr_invalid_payload.png",
+        "profile": "field-psm7-scale4",
+        "expectedFlight": "ZZ0906",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-15",
+        "ocrLines": [
+          "Z70906"
+        ],
+        "confidence": 0,
+        "elapsedMs": 50,
+        "heapMB": 16
+      },
+      {
+        "filename": "09_qr_occluded.png",
+        "profile": "field-psm7-stretch-whitelist",
+        "expectedFlight": "ZZ0901",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-10",
+        "ocrLines": [
+          "Z70901"
+        ],
+        "confidence": 0,
+        "elapsedMs": 35,
+        "heapMB": 17
+      },
+      {
+        "filename": "09_qr_occluded.png",
+        "profile": "field-psm7-raw-whitelist",
+        "expectedFlight": "ZZ0901",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-10",
+        "ocrLines": [
+          "Z70901"
+        ],
+        "confidence": 41,
+        "elapsedMs": 36,
+        "heapMB": 17
+      },
+      {
+        "filename": "09_qr_occluded.png",
+        "profile": "field-psm7-threshold-whitelist",
+        "expectedFlight": "ZZ0901",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-10",
+        "ocrLines": [
+          "Z70901"
+        ],
+        "confidence": 0,
+        "elapsedMs": 33,
+        "heapMB": 17
+      },
+      {
+        "filename": "09_qr_occluded.png",
+        "profile": "field-psm8-stretch-whitelist",
+        "expectedFlight": "ZZ0901",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-10",
+        "ocrLines": [],
+        "confidence": 0,
+        "elapsedMs": 48,
+        "heapMB": 18
+      },
+      {
+        "filename": "09_qr_occluded.png",
+        "profile": "field-psm8-raw-whitelist",
+        "expectedFlight": "ZZ0901",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-10",
+        "ocrLines": [],
+        "confidence": 0,
+        "elapsedMs": 49,
+        "heapMB": 18
+      },
+      {
+        "filename": "09_qr_occluded.png",
+        "profile": "field-psm8-threshold-whitelist",
+        "expectedFlight": "ZZ0901",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-10",
+        "ocrLines": [],
+        "confidence": 0,
+        "elapsedMs": 46,
+        "heapMB": 19
+      },
+      {
+        "filename": "09_qr_occluded.png",
+        "profile": "field-psm13-stretch-whitelist",
+        "expectedFlight": "ZZ0901",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-10",
+        "ocrLines": [],
+        "confidence": 0,
+        "elapsedMs": 50,
+        "heapMB": 19
+      },
+      {
+        "filename": "09_qr_occluded.png",
+        "profile": "field-psm13-raw-whitelist",
+        "expectedFlight": "ZZ0901",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-10",
+        "ocrLines": [],
+        "confidence": 0,
+        "elapsedMs": 49,
+        "heapMB": 19
+      },
+      {
+        "filename": "09_qr_occluded.png",
+        "profile": "field-psm13-threshold-whitelist",
+        "expectedFlight": "ZZ0901",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-10",
+        "ocrLines": [],
+        "confidence": 0,
+        "elapsedMs": 47,
+        "heapMB": 20
+      },
+      {
+        "filename": "09_qr_occluded.png",
+        "profile": "field-psm6-stretch-whitelist",
+        "expectedFlight": "ZZ0901",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-10",
+        "ocrLines": [
+          "Z70901"
+        ],
+        "confidence": 0,
+        "elapsedMs": 35,
+        "heapMB": 21
+      },
+      {
+        "filename": "09_qr_occluded.png",
+        "profile": "field-psm6-raw-whitelist",
+        "expectedFlight": "ZZ0901",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-10",
+        "ocrLines": [
+          "Z70901"
+        ],
+        "confidence": 41,
+        "elapsedMs": 34,
+        "heapMB": 21
+      },
+      {
+        "filename": "09_qr_occluded.png",
+        "profile": "field-psm6-threshold-whitelist",
+        "expectedFlight": "ZZ0901",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-10",
+        "ocrLines": [
+          "Z70901"
+        ],
+        "confidence": 0,
+        "elapsedMs": 31,
+        "heapMB": 21
+      },
+      {
+        "filename": "09_qr_occluded.png",
+        "profile": "field-psm7-scale1",
+        "expectedFlight": "ZZ0901",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-10",
+        "ocrLines": [
+          "770901"
+        ],
+        "confidence": 43,
+        "elapsedMs": 17,
+        "heapMB": 21
+      },
+      {
+        "filename": "09_qr_occluded.png",
+        "profile": "field-psm7-scale1.5",
+        "expectedFlight": "ZZ0901",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-10",
+        "ocrLines": [
+          "770901"
+        ],
+        "confidence": 66,
+        "elapsedMs": 21,
+        "heapMB": 22
+      },
+      {
+        "filename": "09_qr_occluded.png",
+        "profile": "field-psm7-scale2",
+        "expectedFlight": "ZZ0901",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-10",
+        "ocrLines": [
+          "270901"
+        ],
+        "confidence": 11,
+        "elapsedMs": 25,
+        "heapMB": 22
+      },
+      {
+        "filename": "09_qr_occluded.png",
+        "profile": "field-psm7-scale4",
+        "expectedFlight": "ZZ0901",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-10",
+        "ocrLines": [
+          "70901"
+        ],
+        "confidence": 0,
+        "elapsedMs": 50,
+        "heapMB": 23
+      },
+      {
+        "filename": "10_not_boarding_pass.png",
+        "profile": "field-psm7-stretch-whitelist",
+        "expectedFlight": "",
+        "exactFlightPresent": null,
+        "expectedDate": "",
+        "ocrLines": [],
+        "confidence": 0,
+        "elapsedMs": 45,
+        "heapMB": 23
+      },
+      {
+        "filename": "10_not_boarding_pass.png",
+        "profile": "field-psm7-raw-whitelist",
+        "expectedFlight": "",
+        "exactFlightPresent": null,
+        "expectedDate": "",
+        "ocrLines": [],
+        "confidence": 0,
+        "elapsedMs": 44,
+        "heapMB": 23
+      },
+      {
+        "filename": "10_not_boarding_pass.png",
+        "profile": "field-psm7-threshold-whitelist",
+        "expectedFlight": "",
+        "exactFlightPresent": null,
+        "expectedDate": "",
+        "ocrLines": [],
+        "confidence": 0,
+        "elapsedMs": 40,
+        "heapMB": 24
+      },
+      {
+        "filename": "10_not_boarding_pass.png",
+        "profile": "field-psm8-stretch-whitelist",
+        "expectedFlight": "",
+        "exactFlightPresent": null,
+        "expectedDate": "",
+        "ocrLines": [],
+        "confidence": 0,
+        "elapsedMs": 52,
+        "heapMB": 24
+      },
+      {
+        "filename": "10_not_boarding_pass.png",
+        "profile": "field-psm8-raw-whitelist",
+        "expectedFlight": "",
+        "exactFlightPresent": null,
+        "expectedDate": "",
+        "ocrLines": [],
+        "confidence": 0,
+        "elapsedMs": 49,
+        "heapMB": 24
+      },
+      {
+        "filename": "10_not_boarding_pass.png",
+        "profile": "field-psm8-threshold-whitelist",
+        "expectedFlight": "",
+        "exactFlightPresent": null,
+        "expectedDate": "",
+        "ocrLines": [],
+        "confidence": 0,
+        "elapsedMs": 64,
+        "heapMB": 25
+      },
+      {
+        "filename": "10_not_boarding_pass.png",
+        "profile": "field-psm13-stretch-whitelist",
+        "expectedFlight": "",
+        "exactFlightPresent": null,
+        "expectedDate": "",
+        "ocrLines": [],
+        "confidence": 0,
+        "elapsedMs": 61,
+        "heapMB": 25
+      },
+      {
+        "filename": "10_not_boarding_pass.png",
+        "profile": "field-psm13-raw-whitelist",
+        "expectedFlight": "",
+        "exactFlightPresent": null,
+        "expectedDate": "",
+        "ocrLines": [],
+        "confidence": 0,
+        "elapsedMs": 50,
+        "heapMB": 25
+      },
+      {
+        "filename": "10_not_boarding_pass.png",
+        "profile": "field-psm13-threshold-whitelist",
+        "expectedFlight": "",
+        "exactFlightPresent": null,
+        "expectedDate": "",
+        "ocrLines": [],
+        "confidence": 0,
+        "elapsedMs": 45,
+        "heapMB": 25
+      },
+      {
+        "filename": "10_not_boarding_pass.png",
+        "profile": "field-psm6-stretch-whitelist",
+        "expectedFlight": "",
+        "exactFlightPresent": null,
+        "expectedDate": "",
+        "ocrLines": [],
+        "confidence": 0,
+        "elapsedMs": 42,
+        "heapMB": 26
+      },
+      {
+        "filename": "10_not_boarding_pass.png",
+        "profile": "field-psm6-raw-whitelist",
+        "expectedFlight": "",
+        "exactFlightPresent": null,
+        "expectedDate": "",
+        "ocrLines": [],
+        "confidence": 0,
+        "elapsedMs": 42,
+        "heapMB": 26
+      },
+      {
+        "filename": "10_not_boarding_pass.png",
+        "profile": "field-psm6-threshold-whitelist",
+        "expectedFlight": "",
+        "exactFlightPresent": null,
+        "expectedDate": "",
+        "ocrLines": [],
+        "confidence": 0,
+        "elapsedMs": 39,
+        "heapMB": 26
+      },
+      {
+        "filename": "10_not_boarding_pass.png",
+        "profile": "field-psm7-scale1",
+        "expectedFlight": "",
+        "exactFlightPresent": null,
+        "expectedDate": "",
+        "ocrLines": [],
+        "confidence": 0,
+        "elapsedMs": 31,
+        "heapMB": 26
+      },
+      {
+        "filename": "10_not_boarding_pass.png",
+        "profile": "field-psm7-scale1.5",
+        "expectedFlight": "",
+        "exactFlightPresent": null,
+        "expectedDate": "",
+        "ocrLines": [],
+        "confidence": 0,
+        "elapsedMs": 36,
+        "heapMB": 26
+      },
+      {
+        "filename": "10_not_boarding_pass.png",
+        "profile": "field-psm7-scale2",
+        "expectedFlight": "",
+        "exactFlightPresent": null,
+        "expectedDate": "",
+        "ocrLines": [],
+        "confidence": 0,
+        "elapsedMs": 44,
+        "heapMB": 26
+      },
+      {
+        "filename": "10_not_boarding_pass.png",
+        "profile": "field-psm7-scale4",
+        "expectedFlight": "",
+        "exactFlightPresent": null,
+        "expectedDate": "",
+        "ocrLines": [],
+        "confidence": 0,
+        "elapsedMs": 53,
+        "heapMB": 27
+      }
+    ],
+    "externalRequests": []
+  },
+  "after": {
+    "ranAt": "2026-12-09T15:07:59.245Z",
+    "browser": "159.0.8154.58",
+    "results": [
+      {
+        "filename": "07_ocr_only.png",
+        "profile": "app-after",
+        "expectedFlight": "ZZ0905",
+        "exactFlightPresent": true,
+        "expectedDate": "2026-12-14",
+        "ocrLines": [
+          "FLIGHT / CHUYEN BAY DATE / NGAY BAY",
+          "770905 14 DEC 2026 NO BARCODE — OCR TEST",
+          "FLIGHT / CHUYEN BAY DATE / NGAY BAY",
+          "ZZ0905 14 DEC 2026 NOB;"
+        ],
+        "confidence": null,
+        "elapsedMs": 2628,
+        "heapMB": 27,
+        "assessedFlight": "ZZ0905",
+        "assessment": "AMBIGUOUS"
+      },
+      {
+        "filename": "08_qr_invalid_payload.png",
+        "profile": "app-after",
+        "expectedFlight": "ZZ0906",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-15",
+        "ocrLines": [
+          "FLIGHT / CHUYEN BAY DATE / NGAY BAY [=] [=]",
+          "Z70906 15 DEC 2026"
+        ],
+        "confidence": null,
+        "elapsedMs": 992,
+        "heapMB": 46,
+        "assessedFlight": "Z70906",
+        "assessment": "AMBIGUOUS"
+      },
+      {
+        "filename": "09_qr_occluded.png",
+        "profile": "app-after",
+        "expectedFlight": "ZZ0901",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-10",
+        "ocrLines": [
+          "FLIGHT / CHUYEN BAY DATE / NGAY BAY",
+          "Z70901 10 DEC 2026"
+        ],
+        "confidence": null,
+        "elapsedMs": 1028,
+        "heapMB": 21,
+        "assessedFlight": "Z70901",
+        "assessment": "AMBIGUOUS"
+      },
+      {
+        "filename": "10_not_boarding_pass.png",
+        "profile": "app-after",
+        "expectedFlight": "",
+        "exactFlightPresent": null,
+        "expectedDate": "",
+        "ocrLines": [],
+        "confidence": null,
+        "elapsedMs": 527,
+        "heapMB": 24,
+        "assessedFlight": null,
+        "assessment": null
+      }
+    ],
+    "externalRequests": []
+  },
+  "regression": {
+    "ranAt": "2026-12-09T15:08:25.106Z",
+    "browser": "159.0.8154.58",
+    "results": [
+      {
+        "filename": "01_qr_clean.png",
+        "profile": "app-regression",
+        "expectedFlight": "ZZ0901",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-10",
+        "ocrLines": [
+          "FLIGHT / CHUYEN BAY DATE / NGAY BAY .",
+          "770901 10 DEC 2026 <i Jd ."
+        ],
+        "confidence": null,
+        "elapsedMs": 2747,
+        "heapMB": 27,
+        "assessedFlight": "770901",
+        "assessment": "AMBIGUOUS"
+      },
+      {
+        "filename": "02_qr_mobile.png",
+        "profile": "app-regression",
+        "expectedFlight": "ZZ0902",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-11",
+        "ocrLines": [
+          "FLIGHT / CHUYEN BAY DATE / NGAY BAY",
+          "70902 11 DEC 2026"
+        ],
+        "confidence": null,
+        "elapsedMs": 2085,
+        "heapMB": 62,
+        "assessedFlight": "70902",
+        "assessment": "AMBIGUOUS"
+      },
+      {
+        "filename": "03_pdf417_clean.png",
+        "profile": "app-regression",
+        "expectedFlight": "ZZ0903",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-12",
+        "ocrLines": [
+          "FLIGHT / CHUYEN BAY DATE / NGAY BAY",
+          "Z70903 12 DEC 2026 I\" » ir"
+        ],
+        "confidence": null,
+        "elapsedMs": 937,
+        "heapMB": 21,
+        "assessedFlight": "Z70903",
+        "assessment": "AMBIGUOUS"
+      },
+      {
+        "filename": "04_pdf417_mobile.png",
+        "profile": "app-regression",
+        "expectedFlight": "ZZ0904",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-13",
+        "ocrLines": [
+          "FLIGHT / CHUYEN BAY DATE / NGAY BAY",
+          "70904 13 DEC 2026"
+        ],
+        "confidence": null,
+        "elapsedMs": 2022,
+        "heapMB": 37,
+        "assessedFlight": "70904",
+        "assessment": "AMBIGUOUS"
+      },
+      {
+        "filename": "05_qr_rotated.png",
+        "profile": "app-regression",
+        "expectedFlight": "ZZ0901",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-10",
+        "ocrLines": [
+          "euGHT/ CHUVEN BAY DATE / NGAY BAY or .",
+          "770901 10 DEC 2026 >",
+          "151001 qQre QP DATA ONY"
+        ],
+        "confidence": null,
+        "elapsedMs": 1021,
+        "heapMB": 26,
+        "assessedFlight": null,
+        "assessment": null
+      },
+      {
+        "filename": "06_qr_blur_lowlight.jpg",
+        "profile": "app-regression",
+        "expectedFlight": "ZZ0902",
+        "exactFlightPresent": false,
+        "expectedDate": "2026-12-11",
+        "ocrLines": [
+          "220902 11 DEC 2026"
+        ],
+        "confidence": null,
+        "elapsedMs": 961,
+        "heapMB": 48,
+        "assessedFlight": null,
+        "assessment": null
+      }
+    ],
+    "externalRequests": []
+  }
+}

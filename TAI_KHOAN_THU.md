@@ -1,12 +1,31 @@
 # Tài khoản thử Airrest theo actor
 
-Tạo bằng `npm run db:seed:accounts -w @airrest/backend` ([seedAccounts.ts](backend/database/scripts/seedAccounts.ts)), chạy lại an toàn. Ghi vào DB mà `backend/.env` đang trỏ tới (có thể là Supabase dùng chung: kiểm tra `DATABASE_URL` trước khi chạy). Chỉ dùng để thử, không dùng dữ liệu thật. Thứ tự dựng dữ liệu đầy đủ: `npm run db:migrate` → `npm run db:seed` → `npm run db:seed:accounts` (chạy lại an toàn; muốn nạp lại danh mục khách sạn trên DB đã có dữ liệu thì thêm `SEED_FORCE=1` cho `db:seed`).
+## Tài khoản đang hoạt động — cập nhật 09/12/2026
 
-**Mật khẩu chung: `ChangeMe123!`** (giá trị mặc định của `SEED_PASSWORD`). Khách đăng nhập bằng *username*, các actor còn lại bằng *email*.
+Đã seed lại **83 tài khoản** vào PostgreSQL Docker cục bộ (`db:5432/airrest`) phục vụ website [Airrest](https://airrest.dpdns.org/dang-nhap). Trước khi seed, bảng `accounts` có **0 bản ghi**, nên không có tài khoản cũ cần xóa.
 
-Từ migration 033, nhân viên khách sạn có bảng liên kết `account_hotels` (một nhân viên làm nhiều khách sạn, mỗi nơi một vai trò). Seed tự điền liên kết cho các tài khoản dưới đây.
+**Mật khẩu chung của 83 tài khoản: `DEfLdDC4X817a6MlF2bB65zS`**. Khách (PASSENGER) đăng nhập bằng **username**. Quản trị, khách sạn, tài xế và đơn vị chi trả đăng nhập bằng **email** ở tab **Nhân sự**.
 
-## Tài khoản từ `db:seed` (cùng mật khẩu chung, trừ khách `nguoidung`)
+| Loại tài khoản | Số lượng | Tài khoản có thể dùng để thử |
+|---|---:|---|
+| ADMIN | 12 | `sysadmin1@airrest.mo` |
+| HOTEL | 32 | `chu.han01@khachsan.mo` |
+| DRIVER | 16 | `taixe.han01.1@airrest.vn` |
+| PAYER | 13 | `dv.vna@chitra.mo` |
+| PASSENGER | 10 | `khach01` |
+| **Tổng cộng** | **83** | |
+
+Đã xác minh số lượng tài khoản trực tiếp trong PostgreSQL, cùng **24 liên kết `account_hotels`**, **16 hồ sơ `hotel_drivers`** và **22 doanh nghiệp**. Kiểm thử đăng nhập qua tên miền công khai chưa hoàn tất do lệnh kiểm thử bị hệ thống kiểm tra an toàn chặn, vì vậy chưa có kết quả xác nhận đăng nhập HTTP 200 cho các vai trò.
+
+Nguồn seed là [`backend/database/scripts/seedAccounts.ts`](backend/database/scripts/seedAccounts.ts). Các tài khoản trên được tạo với mật khẩu mạnh truyền qua biến môi trường `SEED_PASSWORD` khi chạy script trong container `api`. **Script không đồng bộ lại mật khẩu cho toàn bộ tài khoản đã tồn tại nếu chạy lần nữa.**
+
+Tài khoản và mật khẩu này chỉ dành cho môi trường thử nghiệm. Vì website có tên miền công khai, cần đổi hoặc vô hiệu hóa các tài khoản demo trước khi sử dụng dữ liệu thật. Không công khai tệp này trong repository hoặc tài liệu triển khai công cộng.
+
+Từ migration 033, nhân viên khách sạn có bảng liên kết `account_hotels` (một nhân viên có thể làm nhiều khách sạn, mỗi nơi một vai trò). Các nhóm tài khoản đã được seed nằm ở các bảng chi tiết bên dưới.
+
+## Tài khoản bổ sung từ `db:seed` — chưa nạp trong lần này
+
+Những tài khoản dưới đây được định nghĩa bởi script `db:seed` hoặc `db:seed:fleet`; **chúng chưa có trong database hiện tại**. Script `db:seed` dùng `SEED_PASSWORD` (mặc định `ChangeMe123!`), riêng khách `nguoidung` có mật khẩu `Demo@2026`.
 
 | Actor | Tài khoản | Ghi chú |
 |---|---|---|
@@ -262,7 +281,7 @@ Các tài khoản `chu.*` là **chủ doanh nghiệp** của sân bay tương �
 
 `db:seed` tạo **22 doanh nghiệp đã duyệt**, mỗi sân bay một doanh nghiệp (mã `BIZ-<IATA>`, ví dụ `BIZ-HAN` "Công ty TNHH Khách sạn Hà Nội (mô phỏng)", MST `0301345601`; `BIZ-SGN` MST `0302345602`; các sân bay khác theo quy luật `03NN345(600+NN)`; email liên hệ `lienhe.<iata>@doanhnghiep.mo`). Mọi khách sạn mã `<IATA>-*` thuộc doanh nghiệp tương ứng; tài khoản chủ (`chu.*`, `ql.*`) được gắn vào doanh nghiệp đó. Doanh nghiệp seed chưa có tài khoản "chủ doanh nghiệp" riêng: dùng `chu.<iata><nn>@khachsan.mo`.
 
-Muốn thử luồng đăng ký → duyệt từ đầu (doanh nghiệp mới): Đăng nhập > tab "Nhân sự" > "Đăng ký doanh nghiệp" (mật khẩu ≥ 12 ký tự, tự đặt); đăng nhập `sysadmin1@airrest.mo` > Quản trị > Doanh nghiệp > Duyệt; chủ đăng nhập bằng email vừa đăng ký > "Khách sạn của tôi" > Tạo khách sạn > Gửi hồ sơ; admin duyệt từng khách sạn ở tab Khách sạn. Thử trên DB cục bộ (Postgres nhúng cổng 54329), không dùng DB dùng chung.
+Muốn thử luồng đăng ký → duyệt từ đầu (doanh nghiệp mới): Đăng nhập > tab "Nhân sự" > "Đăng ký doanh nghiệp" (mật khẩu ≥ 12 ký tự, tự đặt); đăng nhập `sysadmin1@airrest.mo` > Quản trị > Doanh nghiệp > Duyệt; chủ đăng nhập bằng email vừa đăng ký > "Khách sạn của tôi" > Tạo khách sạn > Gửi hồ sơ; admin duyệt từng khách sạn ở tab Khách sạn. Thử trên PostgreSQL Docker cục bộ, không dùng DB dùng chung.
 
 ## Nhân viên làm nhiều khách sạn
 

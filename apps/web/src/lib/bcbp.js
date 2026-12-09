@@ -1,30 +1,64 @@
-// Đọc phần bắt buộc của thẻ lên tàu IATA BCBP (Resolution 792): chỉ lấy số hiệu chuyến bay và ngày bay.
-// Chỉ trả số hiệu, ngày và tuyến bay. Cố ý KHÔNG trả tên hành khách / mã đặt chỗ / ghế để chúng không bao giờ rời khỏi hàm này.
+// Chỉ trả thông tin chuyến bay từ IATA BCBP (Resolution 792).
+// Không đưa tên hành khách, mã đặt chỗ hoặc ghế vào kết quả.
 const pad = (n) => String(n).padStart(2, '0');
 
-// Ngày trong thẻ chỉ có số thứ tự trong năm (1-366), không có năm: chọn năm cho ngày bay gần hôm nay nhất.
+// BCBP chỉ ghi ngày thứ tự trong năm; năm bên dưới là suy đoán theo ngày hiện tại.
 export function ordinalToIso(ordinal, now = new Date()) {
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  if (!Number.isInteger(ordinal) || ordinal < 1 || ordinal > 366 || !Number.isFinite(now.getTime())) return null;
+  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
   let best = null;
-  for (const y of [today.getFullYear() - 1, today.getFullYear(), today.getFullYear() + 1]) {
-    const d = new Date(y, 0, ordinal);
-    if (d.getFullYear() !== y) continue; // 366 ở năm không nhuận tràn sang năm sau
-    if (!best || Math.abs(d - today) < Math.abs(best - today)) best = d;
+  for (const y of [now.getFullYear() - 1, now.getFullYear(), now.getFullYear() + 1]) {
+    const d = Date.UTC(y, 0, ordinal);
+    if (new Date(d).getUTCFullYear() !== y) continue; // 366 không hợp lệ ở năm không nhuận
+    if (best === null || Math.abs(d - today) < Math.abs(best - today)) best = d;
   }
-  return best ? `${best.getFullYear()}-${pad(best.getMonth() + 1)}-${pad(best.getDate())}` : null;
+  const date = best === null ? null : new Date(best);
+  return date ? `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}` : null;
 }
 
-// "M1DESMARAIS/LUC  EABC123 YULFRAAC 0834 226F001A0025 100" -> { flight: 'AC834', date: '2026-08-14', from: 'YUL', to: 'FRA' } hoặc null.
+// 23 ký tự header, sau đó mỗi chặng có 35 ký tự bắt buộc, 2 ký tự độ dài hex
+// và phần mở rộng có độ dài tương ứng. Giữ nguyên số 0 ở đầu khi hiển thị.
 export function parseBcbp(text, now = new Date()) {
   const s = String(text ?? '');
-  if (s.length < 58 || s[0] !== 'M' || !/^[1-9]$/.test(s[1])) return null;
-  const from = s.slice(30, 33);
-  const to = s.slice(33, 36);
-  const carrier = s.slice(36, 39).trim();
-  const number = s.slice(39, 44).trim();
-  const ordinal = Number(s.slice(44, 47));
-  if (!/^[A-Z]{3}$/.test(from) || !/^[A-Z]{3}$/.test(to) || !/^[A-Z0-9]{2,3}$/.test(carrier) || !/^\d{1,4}[A-Z]?$/.test(number) || !(ordinal >= 1 && ordinal <= 366)) return null;
-  const date = ordinalToIso(ordinal, now);
-  if (!date) return null;
-  return { flight: `${carrier}${number.replace(/^0+(?=\d)/, '')}`, date, from, to };
+  if (s.length < 60 || s[0] !== 'M' || !/^[1-4]$/.test(s[1])) return null;
+
+  const legs = [];
+  let offset = 23;
+  for (let index = 0; index < Number(s[1]); index += 1) {
+    if (s.length < offset + 37) return null;
+    const from = s.slice(offset + 7, offset + 10);
+    const to = s.slice(offset + 10, offset + 13);
+    const carrierCode = s.slice(offset + 13, offset + 16).trim();
+    const number = s.slice(offset + 16, offset + 21).trim();
+    const flightMatch = /^(\d{1,4})([A-Z]?)$/.exec(number);
+    const julian = s.slice(offset + 21, offset + 24);
+    const variableSize = s.slice(offset + 35, offset + 37);
+    if (!/^[A-Z]{3}$/.test(from) || !/^[A-Z]{3}$/.test(to) ||
+        !/^[A-Z0-9]{2,3}$/.test(carrierCode) || !flightMatch ||
+        !/^\d{3}$/.test(julian) || !/^[0-9A-Fa-f]{2}$/.test(variableSize)) return null;
+
+    const date = ordinalToIso(Number(julian), now);
+    if (!date) return null;
+    offset += 37 + parseInt(variableSize, 16);
+    if (offset > s.length) return null;
+
+    const flightNumberDigits = flightMatch[1];
+    const flightNumberSuffix = flightMatch[2] || '';
+    const rawFlightNumber = `${carrierCode}${number}`;
+    legs.push({
+      flight: rawFlightNumber, // Alias tương thích với ScanTicket/onResult.
+      rawFlightNumber,
+      displayFlightNumber: rawFlightNumber,
+      lookupFlightNumber: `${carrierCode}${flightNumberDigits.replace(/^0+(?=\d)/, '')}${flightNumberSuffix}`,
+      carrierCode,
+      flightNumberDigits,
+      flightNumberSuffix,
+      date,
+      dateYearInferred: true,
+      from,
+      to,
+    });
+  }
+
+  return { ...legs[0], legs, extractionSource: 'BARCODE', validationStatus: 'VALID', confidence: null };
 }

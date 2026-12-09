@@ -7,6 +7,7 @@ const now = new Date('2026-11-20T00:00:00Z');
 const ok = (o: unknown) => vi.fn(async () => new Response(JSON.stringify({ message: { content: JSON.stringify(o) } }), { status: 200 })) as unknown as typeof fetch;
 const full = { flight: 'VN7132', date: '2026-12-05', from: 'SGN', to: 'DAD', time: '20:05' };
 const SRC = 'BOARDING PASS Ho Chi Minh(SGN) Da Nang(DAD) 05 DEC VN 7132 Departure 20:05 Gate 12';
+const LABELED = 'BOARDING PASS Flight VN 7132 Date 05 DEC From SGN To DAD Departure 20:05';
 
 describe('safeTicket: mọi trường phải có căn cứ trong chữ OCR', () => {
   it('nhận kết quả đúng, gộp dấu cách của số hiệu', () => {
@@ -40,14 +41,19 @@ describe('safeTicket: mọi trường phải có căn cứ trong chữ OCR', () 
     expect(safeTicket(SRC, 'xin chào', now)).toBeNull();
     expect(safeTicket(SRC, null, now)).toBeNull();
   });
+  it('không lấy số hiệu là chuỗi con của mã khác hay chỉ xuất hiện ở PNR', () => {
+    expect(safeTicket('Flight VN71321 Date 05 DEC', full, now)).toBeNull();
+    expect(safeTicket('PNR: VN7132 Date 05 DEC', full, now)).toBeNull();
+    expect(safeTicket('PNR: VN7132 Flight VN 7132 Date 05 DEC', full, now)?.flight).toBe('VN7132');
+  });
 });
 
 describe('extractTicket', () => {
   it('AI trả đúng và có căn cứ thì nhận', async () => {
-    expect(await extractTicket(SRC, ok(full), now)).toEqual(full);
+    expect(await extractTicket(LABELED, ok(full), now)).toEqual(full);
   });
   it('AI bịa số hiệu thì null (không đưa kết quả sai cho khách)', async () => {
-    expect(await extractTicket(SRC, ok({ ...full, flight: 'QH1234' }), now)).toBeNull();
+    expect(await extractTicket(LABELED, ok({ ...full, flight: 'QH1234' }), now)).toBeNull();
   });
   it('Ollama lỗi/không phải JSON/quá hạn thì null, không ném lỗi', async () => {
     expect(await extractTicket(SRC, vi.fn(async () => new Response('x', { status: 500 })) as unknown as typeof fetch, now)).toBeNull();
@@ -61,11 +67,43 @@ describe('extractTicket', () => {
   });
   it('che mã đặt chỗ AR- và SĐT trước khi đưa cho model', async () => {
     const f = ok(full);
-    await extractTicket(`${SRC} AR-ABCD2345 0912345678`, f, now);
+    await extractTicket(`${LABELED} AR-ABCD2345 0912345678`, f, now);
     const body = JSON.parse((f as unknown as { mock: { calls: [string, { body: string }][] } }).mock.calls[0]![1].body) as { messages: { content: string }[] };
     const last = body.messages[body.messages.length - 1]!.content;
     expect(last).not.toContain('AR-ABCD2345');
     expect(last).not.toContain('0912345678');
+  });
+  it('không gửi văn bản còn nhãn tên khách hoặc PNR tới model', async () => {
+    const f = ok(full);
+    expect(await extractTicket(`${SRC} Name: NGUYEN VAN AN`, f, now)).toBeNull();
+    expect(await extractTicket(`${SRC} Booking ref: X7K9QP`, f, now)).toBeNull();
+    expect(await extractTicket(`${SRC} PNR ABC123`, f, now)).toBeNull();
+    expect(f).not.toHaveBeenCalled();
+  });
+  it('OCR có tên không nhãn dạng TEST/ECHO và tên viết thường cũng không truyền tới Ollama', async () => {
+    const f = ok(full);
+    expect(await extractTicket(`${LABELED}\nTEST/ECHO\nJane Doe\nX7K9QP`, f, now)).toEqual(full);
+    const body = JSON.parse((f as unknown as { mock: { calls: [string, { body: string }][] } }).mock.calls[0]![1].body) as { messages: { content: string }[] };
+    const sent = body.messages.at(-1)!.content;
+    expect(sent).toBe('Flight VN7132\nDate 05 DEC\nFrom SGN\nTo DAD\nDeparture 20:05');
+    expect(sent).not.toMatch(/TEST|ECHO|JANE|DOE|X7K9QP/i);
+  });
+  it('lọc mã sân bay lạ có thể là tên, không gửi phần chữ OCR không nhãn', async () => {
+    const f = ok({ flight: 'VJ456', date: '2026-12-05', from: null, to: null, time: '06:40' });
+    const raw = 'Flight VJ 456 Date: 05/12/2026 From JOE To SMY Dep 6:40 AM\nUNLABELED/ALICE BOOK1NG';
+    expect(await extractTicket(raw, f, now)).toEqual({ flight: 'VJ456', date: '2026-12-05', time: '06:40' });
+    const body = JSON.parse((f as unknown as { mock: { calls: [string, { body: string }][] } }).mock.calls[0]![1].body) as { messages: { content: string }[] };
+    expect(body.messages.at(-1)!.content).toBe('Flight VJ456\nDate 05/12/2026\nDeparture 6:40 AM');
+  });
+  it('thiếu ngày được gắn nhãn thì fail closed, không gọi Ollama', async () => {
+    const f = ok(full);
+    expect(await extractTicket('Flight VN7132 05 DEC departure 20:05', f, now)).toBeNull();
+    expect(f).not.toHaveBeenCalled();
+  });
+  it('mã giống số chuyến nhưng không được gắn nhãn FLIGHT thì không gửi lên Ollama', async () => {
+    const f = ok(full);
+    expect(await extractTicket(SRC, f, now)).toBeNull();
+    expect(f).not.toHaveBeenCalled();
   });
 });
 

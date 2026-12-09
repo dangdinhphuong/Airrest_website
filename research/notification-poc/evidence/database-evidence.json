@@ -1,0 +1,91 @@
+{
+  "taskId": "AIRREST-NOTIFICATION-POC-001",
+  "createdAt": "2026-12-09T13:34:16.834Z",
+  "description": "Pre/post reads performed within guarded isolated POC database",
+  "snapshots": {
+    "OB-001": {
+      "before": {
+        "business": "PENDING:0",
+        "outbox": "ABSENT",
+        "recipients": 0
+      },
+      "after": {
+        "business": "CONFIRMED:1",
+        "outbox": "PENDING:0",
+        "recipients": 0
+      }
+    },
+    "OB-002": {
+      "before": {
+        "business": "PENDING:0",
+        "outbox": "ABSENT",
+        "recipients": 0
+      },
+      "after": {
+        "business": "PENDING:0",
+        "outbox": "ABSENT",
+        "recipients": 0
+      }
+    },
+    "OB-003": {
+      "before": {
+        "business": "PENDING:0",
+        "outbox": "ABSENT",
+        "recipients": 0
+      },
+      "after": {
+        "business": "PENDING:0",
+        "outbox": "ABSENT",
+        "recipients": 0
+      }
+    },
+    "OB-004": {
+      "before": {
+        "business": "PENDING:0",
+        "outbox": "ABSENT",
+        "recipients": 0
+      },
+      "after": {
+        "business": "PENDING:0",
+        "outbox": "ABSENT",
+        "recipients": 0
+      }
+    },
+    "OB-005": {
+      "before": {
+        "business": "ABSENT",
+        "outbox": "PENDING:0",
+        "recipients": 0
+      },
+      "after": {
+        "business": "ABSENT",
+        "outbox": "PENDING:0",
+        "recipients": 0
+      }
+    },
+    "OB-006": {
+      "before": {
+        "business": "ABSENT",
+        "outbox": "PENDING:0",
+        "recipients": 0
+      },
+      "after": {
+        "business": "ABSENT",
+        "outbox": "DONE:1",
+        "recipients": 1
+      }
+    },
+    "OB-007": {
+      "before": {
+        "business": "ABSENT",
+        "outbox": "ABSENT",
+        "recipients": 0
+      },
+      "after": {
+        "business": "ABSENT",
+        "outbox": "ABSENT",
+        "recipients": 0
+      }
+    }
+  }
+}

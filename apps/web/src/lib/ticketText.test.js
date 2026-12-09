@@ -33,15 +33,27 @@ describe('parseTicketText', () => {
 });
 
 describe('redactTicketText', () => {
-  it('bỏ họ tên nhưng giữ số hiệu, ngày, sân bay, giờ để vẫn đọc được thẻ', () => {
+  it('không gửi bản OCR tự do khi thiếu nhãn số hiệu chuyến bay sát mã', () => {
     const out = redactTicketText(REAL);
-    expect(out).not.toMatch(/HA QUANG|DUNG/);
-    expect(parseTicketText(out, now)).toEqual(parseTicketText(REAL, now));
+    expect(out).toBe('');
   });
   it('bỏ mã đặt chỗ, số vé, SĐT, email; giữ số hiệu chuyến và ngày dạng 16AUG15', () => {
-    const out = redactTicketText('Name: NGUYEN VAN A  Booking ref X7K9QP  E-ticket 7382918374651  0912 345 678  a@b.vn  VN 7132  16AUG15  Dep 20:05  SGN DAD');
+    const out = redactTicketText('Name: NGUYEN VAN A  Booking ref X7K9QP  E-ticket 7382918374651  0912 345 678  a@b.vn  Flight VN7132  Date 16AUG15  Dep 20:05  SGN DAD');
     for (const bad of ['NGUYEN', 'X7K9QP', '7382918374651', '0912', 'a@b.vn']) expect(out).not.toContain(bad);
-    for (const good of ['VN 7132', '16AUG15', '20:05', 'SGN', 'DAD']) expect(out).toContain(good);
+    for (const good of ['VN7132', '16/08/2015', '20:05']) expect(out).toContain(good);
+    expect(out).not.toContain('SGN DAD'); // Tuyến không có cặp mã được xác thực.
+  });
+  it('không truyền tên dạng LAST/FIRST, PNR không nhãn và dữ liệu liên hệ vào AI fallback', () => {
+    const source = 'PASSENGER TEST/ECHO QP7T9K  flight ZZ0906  date 16 AUG 2026  Route HAN/SGN  ' +
+      'abc@example.com +84912345678 Booking C3K4R8';
+    const out = redactTicketText(source);
+    for (const privateValue of ['TEST', 'ECHO', 'QP7T9K', 'abc@', '84912345678', 'C3K4R8']) {
+      expect(out).not.toContain(privateValue);
+    }
+    expect(out).toContain('Flight ZZ0906');
+    expect(out).toContain('From HAN');
+    expect(out).toContain('To SGN');
+    expect(out).not.toContain('Route HAN/SGN');
   });
   it('chuỗi rỗng/không phải chuỗi thì trả rỗng', () => {
     expect(redactTicketText(undefined)).toBe('');

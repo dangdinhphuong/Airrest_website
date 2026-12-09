@@ -1,0 +1,14 @@
+{
+  "taskId": "AIRREST-NOTIFICATION-POC-001",
+  "createdAt": "2026-12-09T13:34:16.834Z",
+  "database": "airrest_notification_poc001",
+  "postgresMajor": 16,
+  "user": "poc_admin",
+  "container": "airrest_notification_poc001_db",
+  "network": "none",
+  "publishedPorts": 0,
+  "image": "postgres:16-alpine",
+  "provider": "isolated-postgresql-only",
+  "supabaseAuthPresent": false,
+  "supabaseRealtimePresent": false
+}
