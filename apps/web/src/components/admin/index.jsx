@@ -8,10 +8,10 @@ import Configs from './Configs';
 import Flights from './Flights';
 import Payments from './Payments';
 import Audit from './Audit';
-import PayerDelay from './PayerDelay';
-import PayerStatements from './PayerStatements';
+import PayerDelay from './PayerDelay.jsx';
+import PayerStatements from './PayerStatements.jsx';
 import AdminPayers from './AdminPayers';
-import AdminSettle from './AdminSettle';
+import AdminSettle from './AdminSettle.jsx';
 import Settings from '../settings/Settings';
 
 // id tab (lib/adminNav.js) -> component.

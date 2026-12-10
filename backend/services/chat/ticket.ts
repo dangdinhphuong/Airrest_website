@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { env } from '../../config/env';
+import { airportByIata } from '../../data/airports';
 import { logger } from '../../lib/logger';
 import { isBlocked, mask } from './understand';
 
@@ -31,15 +32,45 @@ const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', '
 const DAY_MS = 86_400_000;
 const num = (n: number) => `(?<!\\d)0?${n}(?!\\d)`;
 const validDate = (iso: string) => /^\d{4}-\d{2}-\d{2}$/.test(iso) && !Number.isNaN(Date.parse(`${iso}T00:00:00Z`)) && new Date(`${iso}T00:00:00Z`).toISOString().startsWith(iso);
+// Nếu frontend chưa che thông tin cá nhân thì dừng tại backend, trước khi gọi model.
+// Các tên không có nhãn vẫn cần lớp tối thiểu hóa OCR chặt hơn ở đầu vào frontend.
+const PERSONAL_FIELD = /\b(?:PNR|BOOKING\s*(?:REF(?:ERENCE)?|CODE)|RECORD\s+LOCATOR|E-?TICKET|PASSENGER(?:\s+NAME)?|FULL\s+NAME|NAME|PAX)\b|\b(?:MR|MRS|MS|MISS|MSTR)\.?\s+[A-ZÀ-Ỹ]{2,}/i;
+const BOOKING_CODE = /\b(?:PNR|BOOKING(?:\s+(?:REF(?:ERENCE)?|CODE))?|RECORD\s+LOCATOR)\b[\s:.#-]*[A-Z0-9]{4,8}\b/gi;
+
+// Only explicitly labeled, shape-checked flight data may cross the Ollama boundary.
+// Raw OCR can include unlabelled LAST/FIRST names and PNRs that redaction misses.
+const FLIGHT_FIELD = /(?:^|[^A-Z0-9])(?:FLIGHT(?:\s*(?:NO\.?|NUMBER))?|FLT|CHUYẾN\s+BAY|CHUYEN\s+BAY)\s*[:#.-]?\s*([A-Z0-9]{2}\s*\d{1,4})(?![A-Z0-9])/i;
+const DATE_FIELD = /(?:^|[^A-Z0-9])(?:DATE|NGÀY\s+BAY|NGAY\s+BAY)\s*[:#.-]?\s*(\d{4}-\d{1,2}-\d{1,2}|\d{1,2}\s*(?:JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)\s*(?:\d{2,4})?|\d{1,2}\s*[/.\-]\s*\d{1,2}\s*[/.\-]\s*\d{2,4})(?![A-Z0-9])/i;
+const DEPARTURE_FIELD = /(?:^|[^A-Z])(?:DEPARTURE|DEP)(?:\s+TIME)?\s*[:#.-]?\s*((?:[01]?\d|2[0-3]):[0-5]\d(?:\s*[AP]M)?)(?![A-Z0-9])/i;
+
+function allowlistedTicketText(src: string): string | null {
+  const flight = FLIGHT_FIELD.exec(src)?.[1]?.replace(/\s+/g, '').toUpperCase();
+  const date = DATE_FIELD.exec(src)?.[1]?.toUpperCase().replace(/\s+/g, ' ').trim();
+  if (!flight || !date) return null;
+
+  const fields = [`Flight ${flight}`, `Date ${date}`];
+  const airport = (label: string) => {
+    const value = new RegExp(`(?:^|[^A-Z])${label}\\s*[:#.-]?\\s*([A-Z]{3})(?![A-Z])`, 'i').exec(src)?.[1]?.toUpperCase();
+    return value && airportByIata(value) ? value : null;
+  };
+  const from = airport('FROM');
+  const to = airport('TO');
+  if (from && to && from !== to) fields.push(`From ${from}`, `To ${to}`);
+  const departure = DEPARTURE_FIELD.exec(src)?.[1]?.toUpperCase().replace(/\s+/g, ' ').trim();
+  if (departure) fields.push(`Departure ${departure}`);
+  return fields.join('\n');
+}
 
 // Mỗi trường phải thật sự xuất hiện trong chữ OCR (model bịa thì bỏ). Thiếu số hiệu hoặc ngày thì coi như không đọc được (null).
 export function safeTicket(src: string, out: unknown, now = new Date()): TicketFields | null {
   const p = outSchema.safeParse(out);
   if (!p.success) return null;
   const up = src.toUpperCase();
-  const compact = up.replace(/\s+/g, '');
   const flight = p.data.flight?.toUpperCase().replace(/\s+/g, '') ?? '';
-  if (!/^[A-Z0-9]{2}\d{1,4}$/.test(flight) || !compact.includes(flight)) return null;
+  const parts = /^([A-Z0-9]{2})(\d{1,4})$/.exec(flight);
+  if (!parts) return null;
+  const evidence = up.replace(BOOKING_CODE, ' ');
+  if (!new RegExp(`(?<![A-Z0-9])${parts[1]}\\s*${parts[2]}(?![A-Z0-9])`).test(evidence)) return null;
 
   const date = p.data.date ?? '';
   if (!validDate(date)) return null;
@@ -80,8 +111,11 @@ let pending = 0;
 // Không bao giờ ném lỗi: AI tắt/lỗi/quá hạn/kết quả không có căn cứ đều trả null (trình duyệt báo không đọc được và mời nhập tay).
 export async function extractTicket(text: string, fetchImpl: typeof fetch = fetch, now = new Date()): Promise<TicketFields | null> {
   if (!env.AI_CHAT_ENABLED || pending >= MAX_PENDING) return null;
-  const src = mask(text);
-  if (isBlocked(src)) return null;
+  if (PERSONAL_FIELD.test(text)) return null;
+  const masked = mask(text);
+  if (isBlocked(masked)) return null;
+  const src = allowlistedTicketText(masked);
+  if (!src) return null;
   pending += 1;
   const t0 = Date.now();
   try {

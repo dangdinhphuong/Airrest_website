@@ -46,7 +46,8 @@ function findFlight(text) {
     .map((m) => {
       // shortcut: OCR hay tách "V" thành "W" (VN272 -> WN272); chỉ sửa khi bản sửa là hãng quen thuộc, hãng thật bắt đầu bằng W (WN, W6...) không có ở các sân bay này.
       const carrier = !CARRIERS.has(m[1]) && CARRIERS.has(m[1].replace(/W/g, 'V')) ? m[1].replace(/W/g, 'V') : m[1];
-      return { code: `${carrier}${m[2].replace(/^0+(?=\d)/, '')}`, at: m.index, carrier };
+      // Giữ chính xác chuỗi số đọc được. Chuẩn hoá bỏ số 0 chỉ áp dụng cho lookup.
+      return { code: `${carrier}${m[2]}`, at: m.index, carrier };
     });
   const known = cands.find((c) => CARRIERS.has(c.carrier));
   if (known) return known.code;
@@ -85,22 +86,52 @@ export function parseTicketText(text, now = new Date()) {
   return out;
 }
 
-// Bỏ họ tên, mã đặt chỗ/số vé, số điện thoại, email khỏi chữ OCR TRƯỚC khi gửi cho AI của hệ thống (giữ nguyên lời hứa "tên và mã đặt chỗ không được gửi đi").
-// Giữ lại số hiệu chuyến (2 ký tự + 1-4 số), ngày (16AUG15), giờ, mã sân bay. Tên đứng sau danh xưng (MR/MRS/MS...) hoặc nhãn Name/Passenger, dừng ở nhãn khác;
-// mọi từ của tên đó (từ 3 chữ trở lên) bị xóa cả những chỗ khác vì thẻ thường in tên hai lần.
-const STOP = 'mr|mrs|ms|miss|mstr|mx|from|to|date|gate|flight|seat|boarding|departure|dep|class|economy|business|vietnam|airlines|name|passenger|pax';
-const NAME_WORD = `(?!(?:${STOP})\\b)[A-Za-zÀ-ỹ'-]+`;
-const NAME = new RegExp(`\\b(?:MR|MRS|MS|MISS|MSTR|MX|name|passenger|pax|tên|hành khách)\\b\\.?\\s*[:.]?\\s*((?:${NAME_WORD}\\s*){1,4})`, 'gi');
+// Kết quả OCR luôn cần xác nhận. Regex đúng định dạng không chứng minh rằng
+// ký tự đã được Tesseract đọc đúng (ví dụ Z7 thay cho ZZ).
+export function assessTicketText(text, now = new Date()) {
+  const parsed = parseTicketText(text, now);
+  const date = parsed?.date || findDate(String(text ?? ''), now);
+  let flight = parsed?.flight;
+
+  // Giữ ứng viên chưa thể phân tích để người dùng có thể sửa, không suy diễn
+  // chữ Z từ số 7. Chỉ xét dòng sau nhãn chuyến bay, tránh số PNR/điện thoại.
+  if (!flight && date) {
+    const lines = String(text ?? '').split(/\r?\n/);
+    const labelAt = lines.findIndex((line) => /\b(?:FLIGHT|FLT|CHUYEN BAY|CHUYẾN BAY)\b/i.test(line));
+    const window = labelAt < 0 ? [] : lines.slice(labelAt, labelAt + 3);
+    flight = window.join(' ').match(/(?<![A-Z0-9])\d{5,6}(?![A-Z0-9])/i)?.[0] || null;
+  }
+  if (!flight || !date) return null;
+  return {
+    ...(parsed || { date, ...findRoute(String(text ?? '')) }),
+    flight,
+    rawFlightNumber: flight,
+    displayFlightNumber: flight,
+    lookupFlightNumber: flight.replace(/^([A-Z0-9]{2,3})0+(?=\d)/, '$1'),
+    extractionSource: 'OCR',
+    validationStatus: 'AMBIGUOUS',
+    confidence: null,
+    ambiguousFields: ['flight'],
+  };
+}
+
+// Chỉ gửi các trường bay được cấu trúc lại. Không truyền bất kỳ dòng OCR tự do
+// nào vì tên dạng LAST/FIRST và PNR không nhãn không thể ẩn an toàn bằng regex.
 export function redactTicketText(text) {
-  let t = String(text ?? '');
-  const names = new Set();
-  t = t.replace(NAME, (_, w) => { w.trim().split(/\s+/).forEach((x) => x.length >= 3 && names.add(x.toLowerCase())); return ' '; });
-  if (names.size) t = t.replace(new RegExp(`\\b(?:${[...names].join('|')})\\b`, 'gi'), ' ');
-  return t
-    .replace(/\b(?:booking|ref(?:erence)?|pnr|record locator|mã đặt chỗ|mã đặt|e-?ticket|ticket|fqtv)\b[\s:.#-]*[A-Z0-9-]{4,}/gi, ' ')
-    .replace(/\b[A-Z0-9]{5,8}\b/g, (w) => (/\d/.test(w) && /[A-Z]/.test(w) && !/^[A-Z0-9]{2}\d{1,4}$/.test(w) && !/^\d{1,2}[A-Z]{3}\d{0,4}$/.test(w) ? ' ' : w))
-    .replace(/\d{8,}/g, ' ')
-    .replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, ' ')
-    .replace(/(?:\+?84|0)(?:[\s.-]?\d){9,10}/g, ' ')
-    .replace(/[ \t]+/g, ' ').trim();
+  const t = String(text ?? '');
+  if (!t.trim()) return '';
+  const labeledFlight = /\b(?:FLIGHT|FLT|CHUYẾN BAY|CHUYEN BAY)\s*(?:NO\.?|NUMBER|#)?\s*[:#.-]?\s*([A-Z0-9]{2,3}\s?\d{1,4}[A-Z]?)(?![A-Z0-9])/i.exec(t)?.[1];
+  const flight = labeledFlight ? findFlight(labeledFlight) : null;
+  const date = findDate(t, new Date());
+  const route = findRoute(t);
+  const time = findTime(t);
+  if (!flight || !date) return '';
+  const displayDate = date ? date.split('-').reverse().join('/') : null;
+  return [
+    flight && `Flight ${flight}`,
+    displayDate && `Date ${displayDate}`,
+    route.from && `From ${route.from}`,
+    route.to && `To ${route.to}`,
+    time && `Departure ${time}`,
+  ].filter(Boolean).join('\n');
 }

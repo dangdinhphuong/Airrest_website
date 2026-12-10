@@ -1,0 +1,468 @@
+{
+  "taskId": "AIRREST-NOTIFICATION-POC-001",
+  "createdAt": "2026-12-09T13:34:16.834Z",
+  "environment": {
+    "database": "airrest_notification_poc001",
+    "postgresMajor": 16,
+    "user": "poc_admin",
+    "container": "airrest_notification_poc001_db",
+    "network": "none",
+    "publishedPorts": 0,
+    "image": "postgres:16-alpine"
+  },
+  "scope": "synthetic PostgreSQL-only isolated technical POC; Supabase Auth and Realtime blocked",
+  "tests": [
+    {
+      "id": "GI-001",
+      "phase": "RLS",
+      "status": "PASS",
+      "detail": "Guest A can read own test inbox and own principal only."
+    },
+    {
+      "id": "GI-002",
+      "phase": "RLS",
+      "status": "PASS",
+      "detail": "Guest A cannot read Guest B inbox."
+    },
+    {
+      "id": "GI-003",
+      "phase": "RLS",
+      "status": "PASS",
+      "detail": "Guest A cannot mark Guest B inbox as read."
+    },
+    {
+      "id": "GI-004",
+      "phase": "RLS",
+      "status": "PASS",
+      "detail": "Guest A cannot read registered user inbox."
+    },
+    {
+      "id": "GI-005",
+      "phase": "RLS",
+      "status": "PASS",
+      "detail": "Registered A cannot read Registered B inbox."
+    },
+    {
+      "id": "GI-006",
+      "phase": "RLS",
+      "status": "PASS",
+      "detail": "Missing subject claim yields zero visible rows, including principal inventory."
+    },
+    {
+      "id": "GI-007",
+      "phase": "RLS",
+      "status": "PASS",
+      "detail": "Client-chosen target ID does not bypass recipient filter."
+    },
+    {
+      "id": "GI-008",
+      "phase": "RLS",
+      "status": "PASS",
+      "detail": "Anonymous claim cannot use registered-only partner alert policy."
+    },
+    {
+      "id": "GI-009",
+      "phase": "RLS",
+      "status": "PASS",
+      "detail": "Partner policies isolate tenants in simulated claim context."
+    },
+    {
+      "id": "GI-010",
+      "phase": "RLS",
+      "status": "PASS",
+      "detail": "Client INSERT without grant is rejected."
+    },
+    {
+      "id": "GI-011",
+      "phase": "AUTH",
+      "status": "BLOCKED",
+      "detail": "Supabase/Auth credential expiry, refresh and revocation require a real provider token and environment."
+    },
+    {
+      "id": "GI-012",
+      "phase": "AUTH",
+      "status": "BLOCKED",
+      "detail": "Deep-link permission enforcement requires the real HTTP UI/API flow."
+    },
+    {
+      "id": "GI-013",
+      "phase": "RLS",
+      "status": "PASS",
+      "detail": "A booking code alone is insufficient under simulated server-established subject."
+    },
+    {
+      "id": "GI-014",
+      "phase": "RLS",
+      "status": "PASS",
+      "detail": "Own unread count is correct."
+    },
+    {
+      "id": "GI-015",
+      "phase": "RLS",
+      "status": "PASS",
+      "detail": "Authorized mark-read modifies exactly own two rows inside rollback test transaction."
+    },
+    {
+      "id": "GI-016",
+      "phase": "AUTH",
+      "status": "BLOCKED",
+      "detail": "Provider JWT integrity and client claim-spoof prevention remain unverified (synthetic RLS scenario present=true)."
+    },
+    {
+      "id": "GI-017",
+      "phase": "SESSION",
+      "status": "BLOCKED",
+      "detail": "Supabase session persistence, multi-tab refresh, cross-device recovery, conversion/account linking need a real anonymous Auth provider and business approval."
+    },
+    {
+      "id": "GI-018",
+      "phase": "SESSION",
+      "status": "BLOCKED",
+      "detail": "Supabase session persistence, multi-tab refresh, cross-device recovery, conversion/account linking need a real anonymous Auth provider and business approval."
+    },
+    {
+      "id": "GI-019",
+      "phase": "SESSION",
+      "status": "BLOCKED",
+      "detail": "Supabase session persistence, multi-tab refresh, cross-device recovery, conversion/account linking need a real anonymous Auth provider and business approval."
+    },
+    {
+      "id": "GI-020",
+      "phase": "SESSION",
+      "status": "BLOCKED",
+      "detail": "Supabase session persistence, multi-tab refresh, cross-device recovery, conversion/account linking need a real anonymous Auth provider and business approval."
+    },
+    {
+      "id": "OB-001",
+      "phase": "OUTBOX",
+      "status": "PASS",
+      "detail": "Committed transition and event exist."
+    },
+    {
+      "id": "OB-002",
+      "phase": "OUTBOX",
+      "status": "PASS",
+      "detail": "Rejected business transition rolls back event."
+    },
+    {
+      "id": "OB-003",
+      "phase": "OUTBOX",
+      "status": "PASS",
+      "detail": "Unique-key event insert failure rolls back business update."
+    },
+    {
+      "id": "OB-004",
+      "phase": "OUTBOX",
+      "status": "PASS",
+      "detail": "Explicit transaction rollback leaves no event."
+    },
+    {
+      "id": "OB-005",
+      "phase": "OUTBOX",
+      "status": "PASS",
+      "detail": "Event persists with no running consumer."
+    },
+    {
+      "id": "OB-006",
+      "phase": "OUTBOX",
+      "status": "PASS",
+      "detail": "Previously pending event processed when consumer starts."
+    },
+    {
+      "id": "OB-007",
+      "phase": "OUTBOX",
+      "status": "PASS",
+      "detail": "Uncommitted event remains invisible and rollback clears it."
+    },
+    {
+      "id": "OB-008",
+      "phase": "RECOVERY",
+      "status": "PASS",
+      "detail": "Lease expiry reclaims event after simulated pre-insert crash."
+    },
+    {
+      "id": "OB-009",
+      "phase": "RECOVERY",
+      "status": "PASS",
+      "detail": "Crash after recipient commit before ACK does not duplicate recipient row."
+    },
+    {
+      "id": "OB-010",
+      "phase": "OUTBOX",
+      "status": "PASS",
+      "detail": "Repeated delivery has idempotent recipient effect."
+    },
+    {
+      "id": "OB-011",
+      "phase": "RECOVERY",
+      "status": "PASS",
+      "detail": "Two concurrent workers claim one event exactly once within lease.",
+      "claims": 1
+    },
+    {
+      "id": "OB-012",
+      "phase": "RECOVERY",
+      "status": "PASS",
+      "detail": "Network-isolated POC database stop/start recovers pending event."
+    },
+    {
+      "id": "OB-013",
+      "phase": "RECOVERY",
+      "status": "PASS",
+      "detail": "Simulated template error triggers retry and eventual delivery."
+    },
+    {
+      "id": "OB-014",
+      "phase": "RECOVERY",
+      "status": "PASS",
+      "detail": "Resolver failure creates no notification for wrong recipient."
+    },
+    {
+      "id": "OB-015",
+      "phase": "RECOVERY",
+      "status": "PASS",
+      "detail": "Expired lease is reclaimed."
+    },
+    {
+      "id": "OB-016",
+      "phase": "RECOVERY",
+      "status": "PASS",
+      "detail": "Max retries lead to inspectable DEAD state."
+    },
+    {
+      "id": "OB-017",
+      "phase": "OUTBOX",
+      "status": "PASS",
+      "detail": "Repeated payment callback enqueues one stable event."
+    },
+    {
+      "id": "OB-018",
+      "phase": "OUTBOX",
+      "status": "PASS",
+      "detail": "Out-of-order inbox fanout never mutates newer business state; UI staleness still requires revision checks."
+    },
+    {
+      "id": "PERF-100",
+      "phase": "PERFORMANCE",
+      "status": "PASS",
+      "detail": "Synthetic DB worker batch processed, no missing or duplicate recipients.",
+      "batch": 100,
+      "workers": 1,
+      "processed": 100,
+      "total": 100,
+      "done": 100,
+      "inbox": 100,
+      "seconds": 1.232,
+      "throughput": 81.19,
+      "p50ms": 822.3,
+      "p95ms": 823.2,
+      "p99ms": 823.2
+    },
+    {
+      "id": "PERF-1000",
+      "phase": "PERFORMANCE",
+      "status": "PASS",
+      "detail": "Synthetic DB worker batch processed, no missing or duplicate recipients.",
+      "batch": 1000,
+      "workers": 2,
+      "processed": 1000,
+      "total": 1000,
+      "done": 1000,
+      "inbox": 1000,
+      "seconds": 6.976,
+      "throughput": 143.34,
+      "p50ms": 3736.5,
+      "p95ms": 6386.7,
+      "p99ms": 6387.4
+    },
+    {
+      "id": "CLIENT-10",
+      "phase": "PERFORMANCE",
+      "status": "PASS",
+      "detail": "10/10 synthetic concurrent authenticated RLS reads succeeded."
+    },
+    {
+      "id": "CLIENT-50",
+      "phase": "PERFORMANCE",
+      "status": "PASS",
+      "detail": "50/50 synthetic concurrent authenticated RLS reads succeeded."
+    },
+    {
+      "id": "E2E-DB",
+      "phase": "E2E",
+      "status": "PASS",
+      "detail": "Synthetic business event → durable outbox → worker → inbox → RLS client list/unread."
+    },
+    {
+      "id": "E2E-HTTP",
+      "phase": "E2E",
+      "status": "BLOCKED",
+      "detail": "AIRREST application guest login, API, templates and real Supabase Auth cannot be validated from isolated database-only POC."
+    },
+    {
+      "id": "RT-001",
+      "phase": "REALTIME",
+      "status": "BLOCKED",
+      "detail": "Supabase Private Broadcast, token refresh, unauthorized joins and missed-event replay need separate Supabase testing stack."
+    },
+    {
+      "id": "AUTH-001",
+      "phase": "AUTH",
+      "status": "BLOCKED",
+      "detail": "Local PostgreSQL does not supply Supabase Auth identities, JWT signatures, conversion or recovery."
+    }
+  ],
+  "findings": [
+    {
+      "id": "GUEST-TRUST-BOUNDARY",
+      "detail": "Direct PostgreSQL clients able to set arbitrary request.jwt.claim.* session variables could impersonate principals; only a trusted JWT-auth gateway may set those claims. No Supabase Auth guarantee established."
+    }
+  ],
+  "metrics": {
+    "databaseSnapshots": {
+      "OB-001": {
+        "before": {
+          "business": "PENDING:0",
+          "outbox": "ABSENT",
+          "recipients": 0
+        },
+        "after": {
+          "business": "CONFIRMED:1",
+          "outbox": "PENDING:0",
+          "recipients": 0
+        }
+      },
+      "OB-002": {
+        "before": {
+          "business": "PENDING:0",
+          "outbox": "ABSENT",
+          "recipients": 0
+        },
+        "after": {
+          "business": "PENDING:0",
+          "outbox": "ABSENT",
+          "recipients": 0
+        }
+      },
+      "OB-003": {
+        "before": {
+          "business": "PENDING:0",
+          "outbox": "ABSENT",
+          "recipients": 0
+        },
+        "after": {
+          "business": "PENDING:0",
+          "outbox": "ABSENT",
+          "recipients": 0
+        }
+      },
+      "OB-004": {
+        "before": {
+          "business": "PENDING:0",
+          "outbox": "ABSENT",
+          "recipients": 0
+        },
+        "after": {
+          "business": "PENDING:0",
+          "outbox": "ABSENT",
+          "recipients": 0
+        }
+      },
+      "OB-005": {
+        "before": {
+          "business": "ABSENT",
+          "outbox": "PENDING:0",
+          "recipients": 0
+        },
+        "after": {
+          "business": "ABSENT",
+          "outbox": "PENDING:0",
+          "recipients": 0
+        }
+      },
+      "OB-006": {
+        "before": {
+          "business": "ABSENT",
+          "outbox": "PENDING:0",
+          "recipients": 0
+        },
+        "after": {
+          "business": "ABSENT",
+          "outbox": "DONE:1",
+          "recipients": 1
+        }
+      },
+      "OB-007": {
+        "before": {
+          "business": "ABSENT",
+          "outbox": "ABSENT",
+          "recipients": 0
+        },
+        "after": {
+          "business": "ABSENT",
+          "outbox": "ABSENT",
+          "recipients": 0
+        }
+      }
+    },
+    "coreOutboxTests": 18,
+    "syntheticRecipientInserts": 19,
+    "workerStyle": "PostgreSQL SKIP LOCKED + lease + retry + INSERT ON CONFLICT",
+    "benchmarks": [
+      {
+        "batch": 100,
+        "workers": 1,
+        "processed": 100,
+        "total": 100,
+        "done": 100,
+        "inbox": 100,
+        "seconds": 1.232,
+        "throughput": 81.19,
+        "p50ms": 822.3,
+        "p95ms": 823.2,
+        "p99ms": 823.2
+      },
+      {
+        "batch": 1000,
+        "workers": 2,
+        "processed": 1000,
+        "total": 1000,
+        "done": 1000,
+        "inbox": 1000,
+        "seconds": 6.976,
+        "throughput": 143.34,
+        "p50ms": 3736.5,
+        "p95ms": 6386.7,
+        "p99ms": 6387.4
+      }
+    ],
+    "concurrentClients": [
+      {
+        "clients": 10,
+        "passed": 10,
+        "wallMs": 3244.5
+      },
+      {
+        "clients": 50,
+        "passed": 50,
+        "wallMs": 17059.2
+      }
+    ],
+    "dbContainerStats": "CPU=0.04% MEMORY=22.72MiB / 15.54GiB",
+    "singleQueryUnreadMs": 415.6,
+    "finalDbState": {
+      "outboxByStatus": {
+        "DEAD": 1,
+        "DONE": 1112
+      },
+      "duplicateRecipientPairs": 0,
+      "doneWithoutInbox": 0,
+      "deadWithInbox": 0
+    }
+  },
+  "sourceFiles": [
+    "db/001_schema.sql",
+    "scripts/run.mjs",
+    "scripts/cleanup.ps1"
+  ]
+}

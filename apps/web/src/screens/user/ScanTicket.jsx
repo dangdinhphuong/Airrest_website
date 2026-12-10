@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Camera, ImageUp, X } from 'lucide-react';
 import { parseBcbp } from '../../lib/bcbp';
 import { ocrImage, terminateOcr } from '../../lib/ocr';
-import { parseTicketText, redactTicketText } from '../../lib/ticketText';
+import { assessTicketText, redactTicketText } from '../../lib/ticketText';
 import { extractTicket, extractTicketFromImage } from '../../data/user';
 
 // Bộ giải mã (~1,4 MB wasm) chỉ tải khi người dùng mở cửa sổ quét; wasm phục vụ cùng origin, không qua CDN.
@@ -58,16 +58,32 @@ async function shrink(file) {
 }
 
 const NOT_FOUND = 'Không đọc được mã vạch hay chữ số hiệu và ngày bay trong ảnh này. Hãy thử ảnh rõ và lớn hơn, hoặc nhập số hiệu chuyến bay thủ công.';
+const IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+const MAX_IMAGE_SIZE = 15 * 1024 * 1024;
+
+function validFlightDate(value) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00.000Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
+}
+
+function normalizedLookup(flight) {
+  // Giữ nguyên mã hiển thị. Giá trị lookup có thể khác theo nguồn dữ liệu chuyến bay.
+  const match = flight.match(/^([A-Z0-9]{2}|[A-Z]{3})(0+)(\d{1,4}[A-Z]?)$/);
+  return match ? `${match[1]}${match[3]}` : flight;
+}
 
 // Cửa sổ quét thẻ lên tàu: camera hoặc ảnh. onResult({ flight, date }) chỉ nhận số hiệu và ngày bay.
 export default function ScanTicket({ onResult, onClose }) {
   const video = useRef(null);
   const stream = useRef(null);
-  const [state, setState] = useState('starting'); // starting | scanning | busy | nocam
+  const [state, setState] = useState('starting'); // starting | scanning | busy | review | nocam
   const [msg, setMsg] = useState('');
   const [denied, setDenied] = useState(false); // chỉ trong app APK: chưa cấp quyền camera -> popup dẫn tới cài đặt
   const [busyMsg, setBusyMsg] = useState('Đang đọc ảnh…');
   const [shot, setShot] = useState(null); // ảnh vừa chụp/tải lên: giữ trên màn hình (chỉ trong bộ nhớ trình duyệt, không gửi đi) và xử lý trên đúng ảnh này
+  const [review, setReview] = useState(null);
+  const [reviewError, setReviewError] = useState('');
   const runId = useRef(0); // đổi số này khi Quét lại: kết quả của lần xử lý cũ bị bỏ
   const frozen = useRef(false); // true khi đang giữ ảnh: tạm dừng quét video để không tranh kết quả với ảnh đã chụp
 
@@ -75,7 +91,67 @@ export default function ScanTicket({ onResult, onClose }) {
   const done = (text) => {
     const p = parseBcbp(text);
     if (!p) return false;
+    // Ngày Julian của BCBP không chứa năm. Cần xác nhận năm được suy ra và
+    // chọn đúng chặng bay trước khi kích hoạt tra cứu.
+    if (p.dateYearInferred || p.legs?.length > 1) {
+      frozen.current = true;
+      requireConfirmation(p, 'barcode');
+      return true;
+    }
     stop(); onResult(p); return true;
+  };
+
+  const requireConfirmation = (parsed, source) => {
+    const legs = Array.isArray(parsed.legs) ? parsed.legs : [];
+    setReview({
+      flight: String(parsed.flight || parsed.displayFlightNumber || '').toUpperCase(),
+      date: String(parsed.date || ''),
+      from: String(parsed.from || '').toUpperCase(),
+      to: String(parsed.to || '').toUpperCase(),
+      time: String(parsed.time || ''),
+      rawFlightNumber: parsed.rawFlightNumber || parsed.flight || '',
+      dateYearInferred: Boolean(parsed.dateYearInferred),
+      legs,
+      legIndex: 0,
+      source,
+    });
+    setReviewError('');
+    setState('review');
+  };
+
+  const confirmReview = () => {
+    if (!review) return;
+    const flight = review.flight.trim().toUpperCase().replace(/\s+/g, '');
+    const date = review.date.trim();
+    const from = review.from.trim().toUpperCase();
+    const to = review.to.trim().toUpperCase();
+    const time = review.time.trim();
+    if (!/^(?:[A-Z0-9]{2}|[A-Z]{3})\d{1,4}[A-Z]?$/.test(flight)) {
+      setReviewError('Kiểm tra lại số hiệu chuyến bay trên thẻ, ví dụ VN0218.');
+      return;
+    }
+    if (!validFlightDate(date)) {
+      setReviewError('Ngày bay chưa hợp lệ. Vui lòng đối chiếu với thẻ lên tàu.');
+      return;
+    }
+    if ((from && !/^[A-Z]{3}$/.test(from)) || (to && !/^[A-Z]{3}$/.test(to)) || (from && to && from === to)) {
+      setReviewError('Mã sân bay cần có 3 chữ cái, và điểm đi phải khác điểm đến.');
+      return;
+    }
+    if (time && (!/^\d{2}:\d{2}$/.test(time) || Number(time.slice(0, 2)) > 23 || Number(time.slice(3)) > 59)) {
+      setReviewError('Giờ khởi hành cần đúng định dạng HH:MM.');
+      return;
+    }
+    stop();
+    onResult({
+      flight, date, source: review.source,
+      rawFlightNumber: review.rawFlightNumber,
+      displayFlightNumber: flight,
+      lookupFlightNumber: normalizedLookup(flight),
+      extractionSource: review.source.toUpperCase(),
+      validationStatus: 'USER_CONFIRMED',
+      ...(from && { from }), ...(to && { to }), ...(time && { time }),
+    });
   };
 
   useEffect(() => {
@@ -88,7 +164,10 @@ export default function ScanTicket({ onResult, onClose }) {
         const [readBarcodes, s] = await Promise.all([loadReader(), navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false })]);
         if (!alive) { s.getTracks().forEach((t) => t.stop()); return; }
         stream.current = s; video.current.srcObject = s; await video.current.play();
-        setState('scanning');
+        if (!alive) { stop(); return; }
+        // Người dùng có thể tải ảnh trong khi lời hứa cấp quyền camera còn pending.
+        // Không để kết quả camera trả về muộn ghi đè màn hình đọc ảnh/xác nhận.
+        if (!frozen.current) setState('scanning');
         const canvas = document.createElement('canvas');
         const ctx = canvas.getContext('2d', { willReadFrequently: true });
         let seen = '';
@@ -100,7 +179,7 @@ export default function ScanTicket({ onResult, onClose }) {
             ctx.drawImage(v, 0, 0, canvas.width, canvas.height);
             const hits = await readBarcodes(ctx.getImageData(0, 0, canvas.width, canvas.height), OPTS);
             const text = firstBcbp(hits);
-            if (text && done(text)) return;
+            if (alive && !frozen.current && text && done(text)) return;
             const other = hits.find((h) => h.isValid);
             if (other && other.text !== seen) {
               seen = other.text;
@@ -110,20 +189,21 @@ export default function ScanTicket({ onResult, onClose }) {
           await new Promise((r) => setTimeout(r, 250));
         }
       } catch (e) {
-        if (!alive) return;
+        stop();
+        if (!alive || frozen.current) return;
         setState('nocam');
         if (e?.name === 'NotAllowedError' && window.Capacitor?.isNativePlatform?.()) setDenied(true);
         setMsg(e?.name === 'NotAllowedError' ? 'Bạn chưa cho phép dùng camera. Hãy cấp quyền hoặc tải ảnh thẻ lên tàu.' : 'Không mở được camera trên thiết bị này. Hãy tải ảnh thẻ lên tàu.');
       }
     })();
-    return () => { alive = false; window.removeEventListener('keydown', onKey); stop(); terminateOcr(); setShot((u) => { if (u) URL.revokeObjectURL(u); return null; }); };
+    return () => { alive = false; runId.current += 1; frozen.current = true; window.removeEventListener('keydown', onKey); stop(); terminateOcr(); setShot((u) => { if (u) URL.revokeObjectURL(u); return null; }); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Ảnh tải lên hoặc ảnh vừa chụp: mã vạch -> OCR + bộ regex -> nhờ AI đọc giúp (chỉ gửi chữ đã bỏ tên/mã đặt chỗ, không gửi ảnh).
   const processImage = async (file) => {
     frozen.current = true; const my = ++runId.current; const stale = () => my !== runId.current;
     setShot((u) => { if (u) URL.revokeObjectURL(u); return URL.createObjectURL(file); });
-    setState('busy'); setMsg(''); setBusyMsg('Đang đọc mã vạch…');
+    setReview(null); setReviewError(''); setState('busy'); setMsg(''); setBusyMsg('Đang đọc mã vạch…');
     try {
       const readBarcodes = await loadReader();
       const text = await decodeFile(file, readBarcodes);
@@ -136,12 +216,13 @@ export default function ScanTicket({ onResult, onClose }) {
       setBusyMsg('AI chưa đọc được, đang đọc chữ in trên ảnh ngay trên máy (vài giây)…');
       const ocrText = await ocrImage(file);
       if (stale()) return;
-      const parsed = parseTicketText(ocrText);
-      if (parsed) { stop(); onResult({ ...parsed, source: 'ocr' }); return; }
+      const parsed = assessTicketText(ocrText);
+      if (parsed) { requireConfirmation(parsed, 'ocr'); return; }
       setBusyMsg('Đang nhờ AI đọc giúp chữ trên ảnh…');
-      const ai = await extractTicket(redactTicketText(ocrText));
+      const safeText = redactTicketText(ocrText);
+      const ai = safeText ? await extractTicket(safeText) : null;
       if (stale()) return;
-      if (ai) { stop(); onResult({ ...ai, source: 'ai' }); return; }
+      if (ai?.flight && ai?.date) { requireConfirmation(ai, 'ai'); return; }
       setMsg(NOT_FOUND);
     } catch { if (stale()) return; setMsg('Không xử lý được ảnh này. Hãy thử ảnh khác.'); }
     if (stale()) return;
@@ -149,12 +230,13 @@ export default function ScanTicket({ onResult, onClose }) {
   };
 
   // Bỏ ảnh đang giữ để chụp lại (quay về xem camera trực tiếp nếu còn).
-  const retake = () => { runId.current += 1; frozen.current = false; setState(stream.current ? 'scanning' : 'nocam'); setShot((u) => { if (u) URL.revokeObjectURL(u); return null; }); setMsg(''); };
+  const retake = () => { runId.current += 1; frozen.current = false; setReview(null); setReviewError(''); setState(stream.current ? 'scanning' : 'nocam'); setShot((u) => { if (u) URL.revokeObjectURL(u); return null; }); setMsg(''); };
 
   const fromFile = async (e) => {
     const file = e.target.files?.[0]; e.target.value = '';
     if (!file) return;
-    if (!file.type.startsWith('image/')) { setMsg('Vui lòng chọn tệp ảnh (JPG, PNG, WebP).'); return; }
+    if (!IMAGE_TYPES.has(file.type)) { setMsg('Vui lòng chọn tệp ảnh JPG, PNG hoặc WebP.'); return; }
+    if (file.size === 0 || file.size > MAX_IMAGE_SIZE) { setMsg('Ảnh phải có dữ liệu và dung lượng không quá 15 MB.'); return; }
     await processImage(file);
   };
 
@@ -188,8 +270,45 @@ export default function ScanTicket({ onResult, onClose }) {
           )}
           {shot && (
             <div className="tw:mt-3 tw:flex tw:items-center tw:justify-between tw:gap-3">
-              <span className="tw:text-sm tw:font-semibold tw:text-slate-700">{state === 'busy' ? 'Đang tìm chuyến bay…' : 'Chưa tìm thấy chuyến bay'}</span>
+              <span className="tw:text-sm tw:font-semibold tw:text-slate-700">{state === 'busy' ? 'Đang tìm chuyến bay…' : state === 'review' ? 'Vui lòng kiểm tra thông tin' : 'Chưa tìm thấy chuyến bay'}</span>
               <button type="button" onClick={retake} data-testid="scan-retake" className="tw:flex tw:min-h-11 tw:items-center tw:gap-2 tw:rounded-xl tw:border tw:border-blue-300 tw:px-4 tw:text-sm tw:font-bold tw:text-blue-700 tw:hover:bg-blue-50"><Camera size={17} /> Quét lại</button>
+            </div>
+          )}
+          {state === 'review' && review && (
+            <div data-testid="scan-review" data-scan-source={review.source} className="tw:mt-4 tw:rounded-2xl tw:border tw:border-amber-200 tw:bg-amber-50 tw:p-4">
+              <h3 className="tw:text-sm tw:font-extrabold tw:text-amber-950">Xác nhận thông tin trên thẻ</h3>
+              <p className="tw:mt-1 tw:text-xs tw:leading-5 tw:text-amber-900">Chữ in trên ảnh có thể bị đọc sai, đặc biệt là số hiệu chuyến bay. Hãy đối chiếu từng trường với ảnh phía trên và sửa nếu cần. AIRREST chỉ tra cứu sau khi bạn xác nhận.</p>
+              {review.dateYearInferred && <p className="tw:mt-2 tw:text-xs tw:font-semibold tw:text-amber-950">Thẻ mã vạch chỉ ghi ngày trong năm. Vui lòng kiểm tra kỹ năm của ngày bay được gợi ý.</p>}
+              {review.legs.length > 1 && (
+                <label className="tw:mt-3 tw:grid tw:gap-1 tw:text-xs tw:font-semibold tw:text-slate-800">
+                  <span>Chọn chặng bay cần tra cứu</span>
+                  <select data-testid="scan-leg" value={review.legIndex} onChange={(e) => {
+                    const legIndex = Number(e.target.value);
+                    const leg = review.legs[legIndex];
+                    setReview((current) => ({ ...current, legIndex, flight: leg.flight, date: leg.date, from: leg.from, to: leg.to, rawFlightNumber: leg.rawFlightNumber, dateYearInferred: Boolean(leg.dateYearInferred) }));
+                    setReviewError('');
+                  }} className="tw:min-h-11 tw:w-full tw:rounded-lg tw:border tw:border-amber-300 tw:bg-white tw:px-3 tw:text-sm">
+                    {review.legs.map((leg, index) => <option value={index} key={index}>{`Chặng ${index + 1}: ${leg.from} → ${leg.to} · ${leg.flight}`}</option>)}
+                  </select>
+                </label>
+              )}
+              <div className="tw:mt-3 tw:grid tw:gap-3 tw:sm:grid-cols-2">
+                {[
+                  ['flight', 'Số hiệu chuyến bay', 'text', true],
+                  ['date', 'Ngày bay', 'date', true],
+                  ['from', 'Sân bay đi', 'text', false],
+                  ['to', 'Sân bay đến', 'text', false],
+                  ['time', 'Giờ khởi hành', 'time', false],
+                ].map(([field, label, type, required]) => (
+                  <label key={field} className="tw:grid tw:gap-1 tw:text-xs tw:font-semibold tw:text-slate-800">
+                    <span>{label}{required && <span className="tw:ml-1 tw:text-amber-700">· Kiểm tra</span>}</span>
+                    <input type={type} value={review[field]} required={required} onChange={(e) => { setReview((current) => ({ ...current, [field]: e.target.value })); setReviewError(''); }}
+                      autoComplete="off" className="tw:min-h-11 tw:w-full tw:rounded-lg tw:border tw:border-amber-300 tw:bg-white tw:px-3 tw:text-sm tw:font-semibold tw:text-slate-900" />
+                  </label>
+                ))}
+              </div>
+              {reviewError && <p role="alert" className="tw:mt-3 tw:text-xs tw:font-semibold tw:text-red-700">{reviewError}</p>}
+              <button type="button" onClick={confirmReview} data-testid="scan-confirm" className="tw:mt-4 tw:min-h-11 tw:w-full tw:rounded-xl tw:bg-blue-700 tw:px-4 tw:text-sm tw:font-bold tw:text-white">Xác nhận và tra cứu chuyến bay</button>
             </div>
           )}
           {state === 'scanning' && !shot && <button type="button" onClick={capture} data-testid="scan-capture" className="tw:mt-3 tw:flex tw:min-h-11 tw:w-full tw:items-center tw:justify-center tw:gap-2 tw:rounded-xl tw:bg-blue-600 tw:px-4 tw:text-sm tw:font-bold tw:text-white tw:hover:bg-blue-700"><Camera size={17} /> Chụp và đọc thẻ</button>}
@@ -200,8 +319,9 @@ export default function ScanTicket({ onResult, onClose }) {
           {msg && state !== 'nocam' && <p role="alert" className="tw:sr-only">{msg}</p>}
           <label className="tw:mt-4 tw:flex tw:min-h-11 tw:cursor-pointer tw:items-center tw:justify-center tw:gap-2 tw:rounded-xl tw:border tw:border-slate-300 tw:px-4 tw:text-sm tw:font-bold tw:text-slate-700 tw:hover:bg-slate-50">
             <ImageUp size={17} /> Tải ảnh thẻ lên tàu
-            <input type="file" accept="image/*" className="tw:sr-only" onChange={fromFile} />
+            <input type="file" accept="image/jpeg,image/png,image/webp" className="tw:sr-only" onChange={fromFile} />
           </label>
+          {state !== 'review' && <button type="button" onClick={onClose} className="tw:mt-2 tw:min-h-11 tw:w-full tw:rounded-xl tw:text-xs tw:font-semibold tw:text-slate-500 tw:hover:bg-slate-50">Nhập số hiệu chuyến bay thủ công</button>}
         </div>
       </section>
       {denied && (

@@ -93,7 +93,7 @@ export default function Home() {
 
   const runFlightSearch = async (code, day, scan) => {
     setResult({ s: 'loading' });
-    try { setResult({ s: 'found', f: await lookupFlight(code, day) }); }
+    try { setResult({ s: 'found', f: await lookupFlight(scan?.lookupFlightNumber || code, day) }); }
     catch (err) { setResult({ s: err.status === 404 ? 'notfound' : 'error', q: { code, day, ...scan } }); }
   };
   const searchFlight = (e) => { e.preventDefault(); runFlightSearch(flight.trim().toUpperCase(), date); };

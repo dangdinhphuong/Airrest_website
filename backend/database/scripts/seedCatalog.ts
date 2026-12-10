@@ -87,7 +87,7 @@ export async function seedBusinesses(): Promise<number> {
 }
 
 // Chạy lại nhiều lần an toàn (upsert theo mã khách sạn / email).
-export async function seedCatalog(password: string): Promise<{ hotels: number }> {
+export async function seedCatalog(password: string, { withAccounts = true }: { withAccounts?: boolean } = {}): Promise<{ hotels: number }> {
   const catalog = buildCatalog();
   for (const h of catalog) {
     const policy = {
@@ -146,20 +146,22 @@ export async function seedCatalog(password: string): Promise<{ hotels: number }>
   }
 
   // Tài khoản thử theo vai trò (mật khẩu = SEED_PASSWORD): quản lý khách sạn HAN-01/SGN-01, nhân viên HAN-01 và 4 vai trò quản trị.
-  await ensureSystemRoles();
-  const role = async (key: string) => (await db.query<{ id: string }>('SELECT id FROM roles WHERE key = $1 AND hotel_id IS NULL', [key])).rows[0]!.id;
-  const pw = await hashPassword(password);
-  for (const [email, code, name] of [['ql.han01@khachsan.mo', 'HAN-01', 'Quản lý Sao Mai'], ['ql.sgn01@khachsan.mo', 'SGN-01', 'Quản lý Ánh Dương'], ['ql.dad01@khachsan.mo', 'DAD-01', 'Quản lý Đà Nẵng'], ['ql.cxr01@khachsan.mo', 'CXR-01', 'Quản lý Cam Ranh'], ['ql.pqc01@khachsan.mo', 'PQC-01', 'Quản lý Phú Quốc']] as const) {
-    const hotelId = (await db.query<{ id: string }>('SELECT id FROM hotels WHERE code = $1', [code])).rows[0]!.id;
-    await db.query(`INSERT INTO accounts (type, email, password_hash, full_name, status, hotel_id, role_ids, is_owner) VALUES ('HOTEL', $1, $2, $3, 'ACTIVE', $4, $5::uuid[], true) ON CONFLICT (email) DO NOTHING`, [email, pw, name, hotelId, [await role('hotel_owner')]]);
-  }
-  const han01 = (await db.query<{ id: string }>("SELECT id FROM hotels WHERE code = 'HAN-01'")).rows[0]!.id;
-  const staffRole = (await db.query<{ id: string }>(
-    `INSERT INTO roles (key, name, scope, hotel_id, permissions, system) VALUES ('frontdesk', 'Nhân viên', 'HOTEL', $1, $2, true)
-     ON CONFLICT (hotel_id, key) WHERE hotel_id IS NOT NULL DO UPDATE SET permissions = EXCLUDED.permissions RETURNING id`, [han01, [PERM.BOOKING_READ, PERM.BOOKING_CHECKIN, PERM.SHUTTLE_HANDLE]])).rows[0]!.id;
-  await db.query(`INSERT INTO accounts (type, email, password_hash, full_name, status, hotel_id, role_ids) VALUES ('HOTEL', 'nv.han01@khachsan.mo', $1, 'Nhân viên Sao Mai', 'ACTIVE', $2, $3::uuid[]) ON CONFLICT (email) DO NOTHING`, [pw, han01, [staffRole]]);
-  for (const [email, adminRole, name] of [['quantri@airrest.mo', 'SYSADMIN', 'Quản trị hệ thống'], ['vanhanh@airrest.mo', 'OPS', 'Điều phối xe'], ['hotro@airrest.mo', 'SUPPORT', 'CSKH'], ['taichinh@airrest.mo', 'FINANCE', 'Kế toán']] as const) {
-    await db.query(`INSERT INTO accounts (type, email, password_hash, full_name, status, role_ids, admin_role) VALUES ('ADMIN', $1, $2, $3, 'ACTIVE', $4::uuid[], $5) ON CONFLICT (email) DO NOTHING`, [email, pw, name, [await role(adminRole)], adminRole]);
+  if (withAccounts) {
+    await ensureSystemRoles();
+    const role = async (key: string) => (await db.query<{ id: string }>('SELECT id FROM roles WHERE key = $1 AND hotel_id IS NULL', [key])).rows[0]!.id;
+    const pw = await hashPassword(password);
+    for (const [email, code, name] of [['ql.han01@khachsan.mo', 'HAN-01', 'Quản lý Sao Mai'], ['ql.sgn01@khachsan.mo', 'SGN-01', 'Quản lý Ánh Dương'], ['ql.dad01@khachsan.mo', 'DAD-01', 'Quản lý Đà Nẵng'], ['ql.cxr01@khachsan.mo', 'CXR-01', 'Quản lý Cam Ranh'], ['ql.pqc01@khachsan.mo', 'PQC-01', 'Quản lý Phú Quốc']] as const) {
+      const hotelId = (await db.query<{ id: string }>('SELECT id FROM hotels WHERE code = $1', [code])).rows[0]!.id;
+      await db.query(`INSERT INTO accounts (type, email, password_hash, full_name, status, hotel_id, role_ids, is_owner) VALUES ('HOTEL', $1, $2, $3, 'ACTIVE', $4, $5::uuid[], true) ON CONFLICT (email) DO NOTHING`, [email, pw, name, hotelId, [await role('hotel_owner')]]);
+    }
+    const han01 = (await db.query<{ id: string }>("SELECT id FROM hotels WHERE code = 'HAN-01'")).rows[0]!.id;
+    const staffRole = (await db.query<{ id: string }>(
+      `INSERT INTO roles (key, name, scope, hotel_id, permissions, system) VALUES ('frontdesk', 'Nhân viên', 'HOTEL', $1, $2, true)
+       ON CONFLICT (hotel_id, key) WHERE hotel_id IS NOT NULL DO UPDATE SET permissions = EXCLUDED.permissions RETURNING id`, [han01, [PERM.BOOKING_READ, PERM.BOOKING_CHECKIN, PERM.SHUTTLE_HANDLE]])).rows[0]!.id;
+    await db.query(`INSERT INTO accounts (type, email, password_hash, full_name, status, hotel_id, role_ids) VALUES ('HOTEL', 'nv.han01@khachsan.mo', $1, 'Nhân viên Sao Mai', 'ACTIVE', $2, $3::uuid[]) ON CONFLICT (email) DO NOTHING`, [pw, han01, [staffRole]]);
+    for (const [email, adminRole, name] of [['quantri@airrest.mo', 'SYSADMIN', 'Quản trị hệ thống'], ['vanhanh@airrest.mo', 'OPS', 'Điều phối xe'], ['hotro@airrest.mo', 'SUPPORT', 'CSKH'], ['taichinh@airrest.mo', 'FINANCE', 'Kế toán']] as const) {
+      await db.query(`INSERT INTO accounts (type, email, password_hash, full_name, status, role_ids, admin_role) VALUES ('ADMIN', $1, $2, $3, 'ACTIVE', $4::uuid[], $5) ON CONFLICT (email) DO NOTHING`, [email, pw, name, [await role(adminRole)], adminRole]);
+    }
   }
   return { hotels: catalog.length };
 }
