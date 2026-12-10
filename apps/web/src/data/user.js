@@ -220,6 +220,15 @@ export async function extractTicket(text) {
   try { return (await api.post('/api/v1/chat/ticket', { text }, { auth: false }))?.ticket ?? null; } catch { return null; }
 }
 
+// Gửi ảnh thẻ lên tàu (đã thu nhỏ) cho AI thị giác của hệ thống đọc; server chỉ giữ ảnh trong RAM và xóa ngay sau khi đọc. null = AI tắt/lỗi/không đọc được (quay về đọc chữ trên máy).
+export async function extractTicketFromImage(blob, signal) {
+  if (!apiBase) return null;
+  try {
+    const res = await fetch(`${apiBase}/api/v1/chat/ticket-image`, { method: 'POST', headers: { 'Content-Type': blob.type || 'image/jpeg', Accept: 'application/json' }, body: blob, signal });
+    return res.ok ? ((await res.json())?.ticket ?? null) : null;
+  } catch { return null; }
+}
+
 export async function understandText(text) {
   try { return await api.post('/api/v1/chat/understand', { text }, { auth: false }); } catch { return null; }
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('../config/env', () => ({ env: { LOG_LEVEL: 'silent', AI_CHAT_ENABLED: true, OLLAMA_URL: 'http://ollama.test', OLLAMA_VISION_MODEL: 'v', AI_VISION_TIMEOUT_MS: 5000 } }));
-import { extractTicketFromImage, isImage } from '../services/chat/ticketImage';
+import { extractTicketFromImage, isImage, toIsoDate } from '../services/chat/ticketImage';
 
 const now = new Date('2026-11-21T00:00:00Z');
 const jpeg = () => Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4, 5]);
@@ -18,7 +18,21 @@ describe('isImage: kiểm byte đầu tệp', () => {
   });
 });
 
+describe('toIsoDate: ngày như in trên vé', () => {
+  it('đổi các dạng thường gặp sang YYYY-MM-DD', () => {
+    expect(toIsoDate('24APR', now)).toBe('2026-04-24');
+    expect(toIsoDate('24 Apr 2027', now)).toBe('2027-04-24');
+    expect(toIsoDate('05/12/2026', now)).toBe('2026-12-05');
+    expect(toIsoDate('2026-12-05', now)).toBe('2026-12-05');
+    expect(toIsoDate('hôm qua', now)).toBeNull();
+  });
+});
+
 describe('extractTicketFromImage', () => {
+  it('thẻ in "24APR" không có năm: model trả đúng như in, server chọn năm gần nhất (như vé thật VN272)', async () => {
+    const r = await extractTicketFromImage(jpeg(), ok({ text: 'VN272', flight: 'VN272', date: '24APR', from: 'HO CHI MINH CITY', to: 'HANOI', time: '19:50' }), now);
+    expect(r).toEqual({ flight: 'VN272', date: '2027-04-24', time: '19:50' });
+  });
   it('đọc đúng, gửi ảnh dạng base64 tới model thị giác rồi xóa ảnh khỏi bộ nhớ', async () => {
     const img = jpeg(); const f = ok(good);
     const r = await extractTicketFromImage(img, f, now);

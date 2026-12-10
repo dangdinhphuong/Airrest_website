@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import Photo from './Photo';
 import { BedDouble, ChevronDown, MapPin, ShoppingBag, Star, X } from 'lucide-react';
 import { useApp } from '../../state/store';
@@ -11,6 +11,8 @@ import RoomRow from './RoomRow';
 import GuestsPicker from './GuestsPicker';
 import PriceRange from '../../components/PriceRange';
 import Select from '../../components/Select';
+
+const HotelsMap = lazy(() => import('../../components/HotelsMap'));
 
 const DISTANCES = [3, 5, 7];
 const SORTS = { distance: 'Gần sân bay nhất', price: 'Giá thấp nhất', rating: 'Đánh giá cao nhất' };
@@ -45,6 +47,9 @@ export default function Stays() {
   const [tick, setTick] = useState(0);
   const [chips, setChips] = useState(intent?.chips ?? []);
   const [maxKm, setMaxKm] = useState('');
+  const [name, setName] = useState(''); // ô gõ tên khách sạn
+  const [q, setQ] = useState(''); // từ khóa gửi backend (trễ 300ms sau khi gõ)
+  const [mapOpen, setMapOpen] = useState(false); // bản đồ toàn màn hình
   const [fOpen, setFOpen] = useState(false); // bộ lọc thu gọn trên màn nhỏ (từ lg luôn mở)
   const [sort, setSort] = useState(intent?.sort && SORTS[intent.sort] ? intent.sort : 'distance');
   const [price, setPrice] = useState(null); // null = cả khoảng; { min, max } (VND/đêm)
@@ -58,10 +63,11 @@ export default function Stays() {
 
   useEffect(() => { listAirports().then(setAirports).catch(() => setAirports([])); }, []);
   useEffect(() => { saveCart(cart); }, [cart]);
+  useEffect(() => { const t = window.setTimeout(() => setQ(name.trim()), 300); return () => window.clearTimeout(t); }, [name]);
   const people = party.adults + party.children;
   const nights = Math.max(1, Math.round((new Date(dates.checkOut) - new Date(dates.checkIn)) / 86400000));
   const win = windowQuery(dates);
-  const search = { sort, ...win, maxKm, minPrice: price?.min, maxPrice: price?.max, ...Object.assign({}, ...chips.map((id) => CHIPS.find((c) => c.id === id).param)) };
+  const search = { sort, ...win, maxKm, q, minPrice: price?.min, maxPrice: price?.max, ...Object.assign({}, ...chips.map((id) => CHIPS.find((c) => c.id === id).param)) };
   const searchKey = JSON.stringify(search);
   useEffect(() => {
     const ctl = new AbortController();
@@ -88,6 +94,26 @@ export default function Stays() {
   }, [cartHotelId, tick, searchKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const shown = hotels.filter((h) => h.rooms.length);
+  // Bản đồ cần đủ khách sạn của sân bay (API trả tối đa 50 mỗi trang): mở bản đồ thì nạp các trang kế theo cùng bộ lọc.
+  const [more, setMore] = useState({ items: [], loading: false });
+  useEffect(() => {
+    setMore({ items: [], loading: false });
+    const total = hotels.total ?? hotels.length;
+    if (!mapOpen || state !== 'ok' || hotels.length >= total) return undefined;
+    const ctl = new AbortController(); const base = JSON.parse(searchKey);
+    (async () => {
+      let acc = [];
+      setMore({ items: acc, loading: true });
+      for (let off = hotels.length; off < total && off < 1000; off += 50) {
+        const page = await listHotels(airport, ctl.signal, { ...base, offset: off });
+        if (!page.length) break;
+        acc = [...acc, ...page]; setMore({ items: acc, loading: true });
+      }
+      setMore({ items: acc, loading: false });
+    })().catch(() => { if (!ctl.signal.aborted) setMore((m) => ({ ...m, loading: false })); });
+    return () => ctl.abort();
+  }, [mapOpen, state, airport, searchKey, hotels]); // eslint-disable-line react-hooks/exhaustive-deps
+  const mapHotels = [...hotels, ...more.items.filter((x) => !hotels.some((h) => h.id === x.id))].filter((h) => h.rooms.length);
   // Mở sẵn khách sạn đầu (hoặc khách sạn từ trang chủ); khách sạn từ trang chủ nằm ngoài danh sách thì nạp thêm lên đầu.
   useEffect(() => {
     if (state !== 'ok' || openId !== undefined) return;
@@ -105,8 +131,12 @@ export default function Stays() {
     window.setTimeout(() => document.getElementById(`hotel-${intent.hotelId}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
   }, [hotels]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const openFromMap = (id) => { // bấm "Xem phòng" ở thẻ nổi trên bản đồ: đóng bản đồ, sổ khách sạn đó trong danh sách
+    setMapOpen(false); setOpenId(id);
+    window.setTimeout(() => document.getElementById(`hotel-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+  };
   const toggleChip = (id) => setChips((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id]));
-  const filtering = chips.length > 0 || !!maxKm || !!price;
+  const filtering = chips.length > 0 || !!maxKm || !!price || !!q;
   const options = airports.length ? airports.map((a) => <option key={a.iata} value={a.iata}>{a.name} ({a.iata})</option>) : <option value="HAN">Nội Bài (HAN)</option>;
 
   const changeQty = (h, room, q, opt) => {
@@ -125,6 +155,21 @@ export default function Stays() {
   const autoBooked = useRef(false);
   useEffect(() => { if (intent?.book && bookingHotel && !autoBooked.current) { autoBooked.current = true; setBooking(bookingHotel); } }, [bookingHotel]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const filterPanel = (
+    <>
+            <label className="tw:mb-6 tw:block"><span className="tw:mb-1 tw:block tw:text-sm tw:font-bold">Tên khách sạn</span>
+            <input type="search" aria-label="Tìm theo tên khách sạn" placeholder="Nhập tên khách sạn" maxLength={100} value={name} onChange={(e) => setName(e.target.value)} className="tw:min-h-11 tw:w-full tw:rounded-lg tw:border tw:border-slate-300 tw:px-3 tw:text-sm tw:text-[#10203a] tw:outline-none tw:focus:border-blue-500" /></label>
+            {bounds && bounds.max > bounds.min && <div className="tw:mb-6"><h2 className="tw:mb-4 tw:text-sm tw:font-bold">Giá mỗi đêm</h2><PriceRange bounds={bounds} value={price} onChange={setPrice} /></div>}
+            <h2 className="tw:text-sm tw:font-bold">Bộ lọc phổ biến</h2>
+            <div className="tw:mt-3 tw:grid tw:gap-2.5">
+              {CHIPS.map((c) => <label key={c.id} className="tw:flex tw:cursor-pointer tw:items-center tw:gap-2 tw:text-sm tw:text-slate-700"><input type="checkbox" checked={chips.includes(c.id)} onChange={() => toggleChip(c.id)} className="tw:size-4" />{c.label}</label>)}
+            </div>
+            <label className="tw:mt-4 tw:block"><span className="tw:mb-1 tw:block tw:text-xs tw:font-semibold tw:text-slate-500">Khoảng cách tới sân bay</span>
+            <Select aria-label="Khoảng cách tới sân bay" value={maxKm} onChange={(e) => setMaxKm(e.target.value)} className="tw:w-full"><option value="">Mọi khoảng cách</option>{DISTANCES.map((km) => <option key={km} value={km}>Trong {km} km</option>)}</Select></label>
+            {filtering && <button type="button" onClick={() => { setChips([]); setMaxKm(''); setPrice(null); setName(''); setQ(''); }} className="tw:mt-3 tw:text-xs tw:font-bold tw:text-blue-600 tw:underline">Xóa bộ lọc</button>}
+    </>
+  );
+
   return (
     <div className="tw:min-h-screen tw:bg-white">
       <div className="tw:bg-[#062253] tw:py-4">
@@ -138,18 +183,14 @@ export default function Stays() {
       <div className="tw:mx-auto tw:grid tw:max-w-[1180px] tw:gap-6 tw:px-5 tw:py-6 tw:lg:grid-cols-[250px_minmax(0,1fr)]">
         <aside aria-label="Bộ lọc" className="tw:self-start">
           <button type="button" onClick={() => setFOpen((o) => !o)} aria-expanded={fOpen} aria-controls="stays-filters" className="tw:flex tw:min-h-11 tw:w-full tw:items-center tw:justify-between tw:rounded-xl tw:border tw:border-slate-200 tw:bg-white tw:px-4 tw:text-sm tw:font-bold tw:text-slate-800 tw:lg:hidden">
-            <span>Bộ lọc{(chips.length + (maxKm ? 1 : 0) + (price ? 1 : 0)) > 0 && <span className="tw:ml-2 tw:rounded-full tw:bg-blue-600 tw:px-2 tw:py-0.5 tw:text-[11px] tw:text-white">{chips.length + (maxKm ? 1 : 0) + (price ? 1 : 0)}</span>}</span>
+            <span>Bộ lọc{(chips.length + (maxKm ? 1 : 0) + (price ? 1 : 0) + (q ? 1 : 0)) > 0 && <span className="tw:ml-2 tw:rounded-full tw:bg-blue-600 tw:px-2 tw:py-0.5 tw:text-[11px] tw:text-white">{chips.length + (maxKm ? 1 : 0) + (price ? 1 : 0) + (q ? 1 : 0)}</span>}</span>
             <ChevronDown size={18} aria-hidden="true" className={`tw:text-slate-500 tw:transition-transform ${fOpen ? 'tw:rotate-180' : ''}`} />
           </button>
           <div id="stays-filters" className={`tw:mt-4 tw:lg:mt-0 tw:lg:block ${fOpen ? '' : 'tw:hidden'}`}>
-          {bounds && bounds.max > bounds.min && <div className="tw:mb-6"><h2 className="tw:mb-4 tw:text-sm tw:font-bold">Giá mỗi đêm</h2><PriceRange bounds={bounds} value={price} onChange={setPrice} /></div>}
-          <h2 className="tw:text-sm tw:font-bold">Bộ lọc phổ biến</h2>
-          <div className="tw:mt-3 tw:grid tw:gap-2.5">
-            {CHIPS.map((c) => <label key={c.id} className="tw:flex tw:cursor-pointer tw:items-center tw:gap-2 tw:text-sm tw:text-slate-700"><input type="checkbox" checked={chips.includes(c.id)} onChange={() => toggleChip(c.id)} className="tw:size-4" />{c.label}</label>)}
-          </div>
-          <label className="tw:mt-4 tw:block"><span className="tw:mb-1 tw:block tw:text-xs tw:font-semibold tw:text-slate-500">Khoảng cách tới sân bay</span>
-          <Select aria-label="Khoảng cách tới sân bay" value={maxKm} onChange={(e) => setMaxKm(e.target.value)} className="tw:w-full"><option value="">Mọi khoảng cách</option>{DISTANCES.map((km) => <option key={km} value={km}>Trong {km} km</option>)}</Select></label>
-          {filtering && <button type="button" onClick={() => { setChips([]); setMaxKm(''); setPrice(null); }} className="tw:mt-3 tw:text-xs tw:font-bold tw:text-blue-600 tw:underline">Xóa bộ lọc</button>}
+          <button type="button" onClick={() => setMapOpen(true)} disabled={state !== 'ok' || !shown.length} data-testid="open-map" className="tw:mb-6 tw:flex tw:h-28 tw:w-full tw:items-center tw:justify-center tw:rounded-xl tw:border tw:border-slate-200 tw:bg-[linear-gradient(135deg,#dbeafe,#e0f2fe_45%,#dcfce7)] tw:disabled:opacity-60">
+            <span className="tw:flex tw:min-h-11 tw:items-center tw:gap-2 tw:rounded-lg tw:bg-blue-600 tw:px-4 tw:text-sm tw:font-bold tw:text-white tw:shadow"><MapPin size={16} aria-hidden="true" />Hiển thị trên bản đồ</span>
+          </button>
+          {filterPanel}
           </div>
         </aside>
 
@@ -201,7 +242,7 @@ export default function Stays() {
               })}
             </div>
           ) : (
-            <div className="tw:mt-5 tw:rounded-2xl tw:border tw:border-dashed tw:border-slate-300 tw:p-10 tw:text-center"><BedDouble className="tw:mx-auto tw:text-slate-400" /><h3 className="tw:mt-4 tw:font-bold">Chưa có phòng phù hợp</h3><p className="tw:mt-2 tw:text-xs tw:text-slate-500">Hãy đổi sân bay hoặc bỏ bớt bộ lọc.</p></div>
+            <div className="tw:mt-5 tw:rounded-2xl tw:border tw:border-dashed tw:border-slate-300 tw:p-10 tw:text-center"><BedDouble className="tw:mx-auto tw:text-slate-400" /><h3 className="tw:mt-4 tw:font-bold">Chưa có phòng phù hợp</h3><p className="tw:mt-2 tw:text-xs tw:text-slate-500">{q ? `Không có nơi nghỉ nào tên “${q}”. Hãy thử từ khóa khác hoặc bỏ bớt bộ lọc.` : 'Hãy đổi sân bay hoặc bỏ bớt bộ lọc.'}</p></div>
           )}
         </section>
       </div>
@@ -217,6 +258,7 @@ export default function Stays() {
           </div>
         </div>
       )}
+      {mapOpen && <Suspense fallback={<div role="status" className="tw:fixed tw:inset-0 tw:z-[80] tw:grid tw:place-items-center tw:bg-white tw:text-sm tw:text-slate-500">Đang tải bản đồ…</div>}><HotelsMap hotels={mapHotels} filters={filterPanel} fitKey={searchKey} loading={more.loading} onClose={() => setMapOpen(false)} onOpen={openFromMap} /></Suspense>}
       {booking && <BookingModal hotel={booking} cart={cart} onCart={setCart} dates={dates} people={people} onClose={() => setBooking(null)} onRefresh={() => setTick((t) => t + 1)} onNotice={setNotice} />}
     </div>
   );

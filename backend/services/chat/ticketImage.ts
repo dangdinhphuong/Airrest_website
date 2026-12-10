@@ -15,7 +15,7 @@ export const isImage = (b: Buffer) =>
 
 const SYSTEM = `Bạn đọc ảnh thẻ lên tàu / vé máy bay. Trả JSON gồm:
 text: chép nguyên văn CHỈ dòng chữ in trên ảnh có số hiệu chuyến bay, ngày bay, giờ khởi hành và tên thành phố/mã sân bay. KHÔNG chép họ tên hành khách, mã đặt chỗ, số vé, số ghế.
-flight: số hiệu chuyến (VN272, VJ456; bỏ dấu cách). date: YYYY-MM-DD, ngày KHỞI HÀNH. from, to: mã sân bay 3 chữ in hoa nếu ảnh có. time: HH:MM giờ khởi hành 24 giờ.
+flight: số hiệu chuyến (VN272, VJ456; bỏ dấu cách). date: ngày KHỞI HÀNH, GIỮ NGUYÊN dạng in trên ảnh (24APR, 05/12/2026), không tự đổi dạng, không tự thêm năm. from, to: mã sân bay 3 chữ in hoa nếu ảnh có. time: HH:MM giờ khởi hành 24 giờ.
 Chỉ lấy thứ NHÌN THẤY trong ảnh, KHÔNG suy đoán. Không chắc hoặc không có thì null. Không lấy giờ ra cổng/giờ lên tàu làm giờ khởi hành. Ảnh không phải thẻ lên tàu thì tất cả null.`;
 const nullable = (type: string) => ({ type: [type, 'null'] });
 const FORMAT = {
@@ -23,7 +23,20 @@ const FORMAT = {
   properties: { text: { type: 'string' }, flight: nullable('string'), date: nullable('string'), from: nullable('string'), to: nullable('string'), time: nullable('string') },
   required: ['text', 'flight', 'date', 'from', 'to', 'time'], additionalProperties: false,
 };
-const outSchema = z.object({ text: z.string().catch('') }).passthrough();
+const outSchema = z.object({ text: z.string().catch(''), date: z.string().nullable().catch(null), time: z.string().nullable().catch(null) }).passthrough();
+
+const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+const pad = (n: number) => String(n).padStart(2, '0');
+// Ngày model chép như in trên vé (24APR, 05/12/2026, 2026-12-05) -> YYYY-MM-DD. Thiếu năm thì lấy năm hiện tại; safeTicket sẽ chọn lại năm gần nhất khi chữ không có năm.
+export function toIsoDate(raw: string | null, now: Date): string | null {
+  const s = (raw ?? '').trim().toUpperCase();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  const yr = (y?: string) => (y ? (y.length === 2 ? 2000 + Number(y) : Number(y)) : now.getUTCFullYear());
+  const a = /^(\d{1,2})\s*[-/ ]?\s*([A-Z]{3})[A-Z]*\.?\s*[-/ ,]?\s*(\d{4}|\d{2})?$/.exec(s);
+  if (a && MONTHS.includes(a[2]!)) return `${yr(a[3])}-${pad(MONTHS.indexOf(a[2]!) + 1)}-${pad(Number(a[1]))}`;
+  const n = /^(\d{1,2})[/.-](\d{1,2})(?:[/.-](\d{4}|\d{2}))?$/.exec(s);
+  return n ? `${yr(n[3])}-${pad(Number(n[2]))}-${pad(Number(n[1]))}` : null;
+}
 
 export const ticketImageRequest = (b64: string) => ({
   model: env.OLLAMA_VISION_MODEL, stream: false, keep_alive: '30m', format: FORMAT,
@@ -49,8 +62,9 @@ export async function extractTicketFromImage(img: Buffer, fetchImpl: typeof fetc
     if (!res.ok) throw new Error(`ollama ${res.status}`);
     const data = (await res.json()) as { message?: { content?: string } };
     const out = JSON.parse(data.message?.content ?? '');
-    const text = outSchema.parse(out).text;
-    const ticket = safeTicket(text, out, now);
+    const o = outSchema.parse(out);
+    // Căn cứ = đoạn chữ model chép + ngày + giờ model đọc ra (ảnh không còn để đối chiếu); safeTicket vẫn kiểm định dạng, ngày hợp lệ, năm và số hiệu.
+    const ticket = safeTicket([o.text, o.date, o.time].filter(Boolean).join(' '), { ...o, date: toIsoDate(o.date, now) }, now);
     logger.info({ ok: !!ticket, ms: Date.now() - t0, bytes: img.length }, 'chat.ticketImage'); // không ghi nội dung ảnh/chữ
     return ticket;
   } catch (e) {

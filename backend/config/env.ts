@@ -49,6 +49,8 @@ const schema = z.object({
   OLLAMA_URL: z.string().url().default('http://127.0.0.1:11434'), // Ollama chỉ nghe localhost; KHÔNG đưa cổng này qua tunnel
   OLLAMA_MODEL: z.string().default('qwen2.5:3b-instruct'),
   AI_CHAT_TIMEOUT_MS: z.coerce.number().int().min(1000).max(60000).default(15000),
+  OLLAMA_VISION_MODEL: z.string().default('qwen2.5vl:3b'), // đọc ảnh thẻ lên tàu (POST /chat/ticket-image); phải `ollama pull` sẵn
+  AI_VISION_TIMEOUT_MS: z.coerce.number().int().min(5000).max(180000).default(90000), // CPU: đọc một ảnh mất vài chục giây
 
   // --- Cloudflare R2 (lưu media, tương thích S3). Thiếu thì API media trả 503, phần còn lại vẫn chạy.
   R2_ACCOUNT_ID: z.string().optional(),

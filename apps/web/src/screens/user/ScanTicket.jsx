@@ -3,7 +3,7 @@ import { Camera, ImageUp, X } from 'lucide-react';
 import { parseBcbp } from '../../lib/bcbp';
 import { ocrImage, terminateOcr } from '../../lib/ocr';
 import { parseTicketText, redactTicketText } from '../../lib/ticketText';
-import { extractTicket } from '../../data/user';
+import { extractTicket, extractTicketFromImage } from '../../data/user';
 
 // Bộ giải mã (~1,4 MB wasm) chỉ tải khi người dùng mở cửa sổ quét; wasm phục vụ cùng origin, không qua CDN.
 let readerPromise;
@@ -44,6 +44,17 @@ async function decodeFile(file, readBarcodes) {
     }
   } finally { bmp.close?.(); }
   return null;
+}
+
+// Thu nhỏ ảnh (cạnh dài <= 1280 px, JPEG) trước khi gửi: AI chạy bằng CPU nên ảnh lớn rất chậm, và đỡ tốn băng thông.
+async function shrink(file) {
+  const bmp = await createImageBitmap(file);
+  try {
+    const k = Math.min(1, 1280 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    return (await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.85))) ?? file;
+  } finally { bmp.close?.(); }
 }
 
 const NOT_FOUND = 'Không đọc được mã vạch hay chữ số hiệu và ngày bay trong ảnh này. Hãy thử ảnh rõ và lớn hơn, hoặc nhập số hiệu chuyến bay thủ công.';
@@ -118,7 +129,11 @@ export default function ScanTicket({ onResult, onClose }) {
       const text = await decodeFile(file, readBarcodes);
       if (stale()) return;
       if (text && done(text)) return;
-      setBusyMsg('Không thấy mã vạch, đang đọc chữ in trên ảnh (vài giây)…');
+      setBusyMsg('Đang gửi ảnh cho AI của hệ thống đọc (có thể mất vài chục giây)…');
+      const seen = await extractTicketFromImage(await shrink(file));
+      if (stale()) return;
+      if (seen) { stop(); onResult({ ...seen, source: 'ai' }); return; }
+      setBusyMsg('AI chưa đọc được, đang đọc chữ in trên ảnh ngay trên máy (vài giây)…');
       const ocrText = await ocrImage(file);
       if (stale()) return;
       const parsed = parseTicketText(ocrText);
@@ -180,7 +195,7 @@ export default function ScanTicket({ onResult, onClose }) {
           {state === 'scanning' && !shot && <button type="button" onClick={capture} data-testid="scan-capture" className="tw:mt-3 tw:flex tw:min-h-11 tw:w-full tw:items-center tw:justify-center tw:gap-2 tw:rounded-xl tw:bg-blue-600 tw:px-4 tw:text-sm tw:font-bold tw:text-white tw:hover:bg-blue-700"><Camera size={17} /> Chụp và đọc thẻ</button>}
           <p className="tw:mt-3 tw:text-xs tw:leading-5 tw:text-slate-500">
             {state === 'nocam' ? <Camera size={14} className="tw:mr-1 tw:inline" /> : null}
-            {msg || 'Đưa mã vạch/QR trên thẻ lên tàu vào khung, hoặc bấm Chụp để đọc chữ in trên thẻ. Chỉ số hiệu chuyến bay, ngày bay, sân bay và giờ được dùng. Tên và mã đặt chỗ được loại bỏ ngay trên máy bạn, không lưu; nếu cần, chữ còn lại được gửi tới AI chạy trong hệ thống AIRREST để đọc giúp, ảnh không bao giờ rời khỏi máy.'}
+            {msg || 'Đưa mã vạch/QR trên thẻ lên tàu vào khung, hoặc bấm Chụp để đọc chữ in trên thẻ. Chỉ số hiệu chuyến bay, ngày bay, sân bay và giờ được dùng. Nếu không đọc được mã vạch, ảnh được gửi tới AI chạy trong hệ thống AIRREST để đọc; ảnh chỉ nằm trong bộ nhớ lúc xử lý và bị xóa ngay sau đó, không lưu. Hệ thống chỉ lấy số hiệu, ngày bay, sân bay và giờ, không lấy tên hay mã đặt chỗ.'}
           </p>
           {msg && state !== 'nocam' && <p role="alert" className="tw:sr-only">{msg}</p>}
           <label className="tw:mt-4 tw:flex tw:min-h-11 tw:cursor-pointer tw:items-center tw:justify-center tw:gap-2 tw:rounded-xl tw:border tw:border-slate-300 tw:px-4 tw:text-sm tw:font-bold tw:text-slate-700 tw:hover:bg-slate-50">

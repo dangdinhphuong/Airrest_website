@@ -1,8 +1,10 @@
-import { Router } from 'express';
+import express, { Router } from 'express';
 import { z } from 'zod';
 import { normalize, normalizeBodySchema } from '../../../services/chat/normalize';
 import { compose, directiveSchema, historySchema } from '../../../services/chat/reply';
 import { extractTicket, ticketBodySchema } from '../../../services/chat/ticket';
+import { extractTicketFromImage, IMAGE_MAX_BYTES, IMAGE_TYPES, isImage } from '../../../services/chat/ticketImage';
+import { AppError } from '../../../lib/errors';
 import { understand } from '../../../services/chat/understand';
 import { chatAiRateLimit } from '../../middleware/rateLimit';
 import { validate } from '../../middleware/validate';
@@ -31,4 +33,12 @@ chatRouter.post('/normalize', chatAiRateLimit, validate({ body: normalizeBodySch
 chatRouter.post('/ticket', chatAiRateLimit, validate({ body: ticketBodySchema }), async (req, res) => {
   const { text } = req.valid.body as z.infer<typeof ticketBodySchema>;
   res.json({ ticket: await extractTicket(text) });
+});
+
+// Ảnh thẻ lên tàu gửi thẳng (body = byte ảnh): AI thị giác của hệ thống đọc rồi XÓA ngay. Ảnh chỉ nằm trong RAM của request, không ghi đĩa, không ghi log.
+chatRouter.post('/ticket-image', chatAiRateLimit, express.raw({ type: IMAGE_TYPES, limit: IMAGE_MAX_BYTES }), async (req, res) => {
+  const img = req.body;
+  if (!Buffer.isBuffer(img) || img.length === 0) throw new AppError(415, 'UNSUPPORTED_MEDIA_TYPE', 'Chỉ nhận ảnh JPEG, PNG hoặc WebP.');
+  if (!isImage(img)) throw new AppError(415, 'UNSUPPORTED_MEDIA_TYPE', 'Tệp không phải ảnh JPEG, PNG hoặc WebP hợp lệ.');
+  res.json({ ticket: await extractTicketFromImage(img) });
 });
