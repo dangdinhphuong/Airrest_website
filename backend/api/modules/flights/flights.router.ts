@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { flightCodeSchema, flightDateSchema } from '@airrest/validation';
-import { flightBoardSummary, getFlight, listFlightBoard } from '../../../services/flights/flights.service';
+import { createPublicDemoFlights, flightBoardSummary, getFlight, listFlightBoard } from '../../../services/flights/flights.service';
 import { strictRateLimit } from '../../middleware/rateLimit';
 import { validate } from '../../middleware/validate';
 
@@ -27,6 +27,20 @@ flightsRouter.get('/', validate({ query: boardQuery }), async (req, res) => {
 
 flightsRouter.get('/summary', validate({ query: z.object({ date: flightDateSchema.optional() }) }), async (req, res) => {
   res.json(await flightBoardSummary((req.valid.query as { date?: string }).date));
+});
+
+flightsRouter.post('/demo-data', strictRateLimit, validate({
+  query: z.object({
+    airport: iata,
+    date: flightDateSchema,
+    direction: z.enum(['departures', 'arrivals']).default('departures'),
+  }),
+}), async (req, res) => {
+  res.status(201).json(await createPublicDemoFlights({
+    airport: (req.valid.query as { airport: string }).airport,
+    date: (req.valid.query as { date: string }).date,
+    direction: (req.valid.query as { direction: 'departures' | 'arrivals' }).direction,
+  }));
 });
 
 flightsRouter.get('/:code', strictRateLimit, validate({ params: z.object({ code: flightCodeSchema }), query: z.object({ date: flightDateSchema.optional() }) }), async (req, res) => {

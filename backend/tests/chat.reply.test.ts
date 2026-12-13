@@ -45,7 +45,7 @@ describe('compose', () => {
     const f = ok('Mình hiểu rồi, bạn cần chỗ gần Nội Bài nhỉ. Bạn nhận phòng ngày nào?');
     const out = await compose({ ...d, userText: 'gọi 0912345678 nhé, tôi cần phòng gần Nội Bài' }, [{ role: 'user', text: 'AR-7K3M9P2Q của mình' }], f);
     expect(out).toMatch(/Nội Bài/);
-    const body = JSON.parse((vi.mocked(f).mock.calls[0][1] as RequestInit).body as string);
+    const body = JSON.parse((vi.mocked(f).mock.calls[0]![1] as RequestInit).body as string);
     expect(body.options.temperature).toBe(0.3);
     const prompt = body.messages.at(-1).content as string; // tin cuối = tin thật (trước đó là các ví dụ mẫu)
     expect(prompt).toContain('<SDT>');

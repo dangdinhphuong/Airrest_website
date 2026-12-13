@@ -18,6 +18,7 @@ import {
 } from '../../../services/passengers/passengers.service';
 import { addFavorite, hotelIdParams, listFavorites, listNotifications, listVouchers, markNotificationsRead, removeFavorite } from '../../../services/passengers/extras';
 import type { z } from 'zod';
+import { claimBookingBody, claimVerifiedGuestBooking, exchangeGoogleSession, googleExchangeBody, googleLinkBody, linkGoogleToPasswordAccount } from '../../../services/passengers/googleAuth.service';
 
 // /api/v1/auth/passenger/{register,login}: công khai, rate limit chặt.
 export const passengerAuthRouter = Router();
@@ -27,10 +28,19 @@ passengerAuthRouter.post('/register', passengerAuthRateLimit, validate({ body: r
 passengerAuthRouter.post('/login', passengerAuthRateLimit, validate({ body: loginBody }), async (req, res) => {
   res.json(await loginPassenger(req.valid.body as z.infer<typeof loginBody>));
 });
+passengerAuthRouter.post('/google', passengerAuthRateLimit, validate({ body: googleExchangeBody }), async (req, res) => {
+  res.json(await exchangeGoogleSession((req.valid.body as z.infer<typeof googleExchangeBody>).accessToken));
+});
+passengerAuthRouter.post('/google/link', passengerAuthRateLimit, validate({ body: googleLinkBody }), async (req, res) => {
+  res.json(await linkGoogleToPasswordAccount(req.valid.body as z.infer<typeof googleLinkBody>));
+});
 
 // /api/v1/me/*: chỉ tài khoản khách đã đăng nhập; mọi truy vấn khóa theo sub trong token.
 export const meRouter = Router();
 meRouter.use(authenticate, requirePassenger);
+meRouter.post('/bookings/claim', passengerAuthRateLimit, validate({ body: claimBookingBody }), async (req, res) => {
+  res.json(await claimVerifiedGuestBooking(req.auth!.sub, req.valid.body as z.infer<typeof claimBookingBody>));
+});
 meRouter.patch('/password', passengerAuthRateLimit, validate({ body: changePasswordBody }), async (req, res) => {
   await changePassengerPassword(req.auth!.sub, req.valid.body as z.infer<typeof changePasswordBody>, String(req.id));
   res.status(204).end();

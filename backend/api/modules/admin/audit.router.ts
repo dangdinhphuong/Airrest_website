@@ -24,6 +24,18 @@ const auditQuery = z
   })
   .refine((q) => !q.entityId || q.entityType, { message: 'entityId cần đi kèm entityType', path: ['entityType'] });
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const ACTOR_TYPE_LABELS: Record<string, string> = {
+  GUEST: 'Khách vãng lai',
+  USER: 'Người dùng',
+  HOTEL: 'Nhân viên khách sạn',
+  ADMIN: 'Quản trị viên',
+  DRIVER: 'Tài xế',
+  PASSENGER: 'Khách hàng',
+  PAYER: 'Đơn vị chi trả',
+  SYSTEM: 'Hệ thống',
+};
+
 auditRouter.get('/audit-logs', requirePermission(PERM.AUDIT_READ), validate({ query: auditQuery }), async (req, res) => {
   const q = req.valid.query as z.infer<typeof auditQuery>;
   const where: string[] = [];
@@ -40,11 +52,55 @@ auditRouter.get('/audit-logs', requirePermission(PERM.AUDIT_READ), validate({ qu
   if (q.cursor !== undefined) add('id < ?', q.cursor);
 
   const rows = (
-    await db.query<{ id: number; entityType: string; entityId: string }>(
+    await db.query<{
+      id: number;
+      entityType: string;
+      entityId: string;
+      actor?: { type?: string; id?: string; [key: string]: unknown };
+    }>(
       `SELECT * FROM audit_logs ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY id DESC LIMIT ${q.limit + 1}`,
       params,
     )
   ).rows;
-  const items = rows.slice(0, q.limit).map(({ entityType, entityId, ...r }) => ({ ...r, entity: { type: entityType, id: entityId } }));
+  const page = rows.slice(0, q.limit);
+  const actorIds = [...new Set(page
+    .map((row) => row.actor?.id)
+    .filter((id): id is string => !!id && UUID_RE.test(id)))];
+  const profiles = actorIds.length
+    ? (await db.query<{
+      id: string;
+      fullName: string;
+      email?: string;
+      adminRole?: string;
+      roleNames: string[];
+    }>(
+      `SELECT a.id, a.full_name, a.email, a.admin_role,
+        COALESCE(array_agg(DISTINCT r.name) FILTER (WHERE r.name IS NOT NULL), ARRAY[]::text[]) AS role_names
+       FROM accounts a
+       LEFT JOIN roles r ON r.id = ANY(a.role_ids)
+       WHERE a.id = ANY($1::uuid[])
+       GROUP BY a.id`,
+      [actorIds],
+    )).rows
+    : [];
+  const profilesById = new Map(profiles.map((profile) => [profile.id, profile]));
+  const items = page.map(({ entityType, entityId, ...row }) => {
+    const actor = row.actor || {};
+    const profile = actor.id ? profilesById.get(actor.id) : undefined;
+    const fallback = ACTOR_TYPE_LABELS[actor.type || ''] || 'Không rõ tài khoản';
+    const roleNames = profile?.roleNames || [];
+    return {
+      ...row,
+      actor: {
+        ...actor,
+        name: profile?.fullName || fallback,
+        fullName: profile?.fullName || fallback,
+        email: profile?.email,
+        roleName: roleNames.join(', ') || profile?.adminRole || fallback,
+        profileIsCurrent: !!profile,
+      },
+      entity: { type: entityType, id: entityId },
+    };
+  });
   res.json({ items, nextCursor: rows.length > q.limit ? items[items.length - 1]!.id : null });
 });

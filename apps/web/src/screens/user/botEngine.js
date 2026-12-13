@@ -90,7 +90,11 @@ async function trackReply({ ref, phone }, mem) {
     const d = (iso) => new Date(iso).toLocaleDateString('vi-VN');
     const when = b.stay.type === 'HOURLY' ? L(mem, `${d(b.stay.from)} (theo giờ)`, `${d(b.stay.from)} (hourly)`, `${d(b.stay.from)}（钟点房）`, `${d(b.stay.from)} (시간제)`) : `${d(b.stay.from)} → ${d(b.stay.to)}`;
     const st = statusIn(mem, b.status, statusCopy(b.status));
-    const why = b.decision?.reason ? L(mem, ` Lý do: ${b.decision.reason}.`, ` Reason: ${b.decision.reason}.`, ` 原因：${b.decision.reason}。`, ` 사유: ${b.decision.reason}.`) : '';
+    const why = b.decision?.reason
+      ? L(mem, ` Lý do: ${b.decision.reason}.`, ` Reason: ${b.decision.reason}.`, ` 原因：${b.decision.reason}。`, ` 사유: ${b.decision.reason}.`)
+      : b.cancellation?.reason
+        ? L(mem, ` Lý do hủy: ${b.cancellation.reason}.`, ` Cancellation reason: ${b.cancellation.reason}.`, ` 取消原因：${b.cancellation.reason}。`, ` 취소 사유: ${b.cancellation.reason}.`)
+        : '';
     return { text: L(mem, `Booking ${b.code}: ${b.hotel?.name} (${bookingRooms(b)}), ${when}. Trạng thái: ${st}.${why}`, `Booking ${b.code}: ${b.hotel?.name} (${bookingRooms(b)}), ${when}. Status: ${st}.${why}`, `订单 ${b.code}：${b.hotel?.name}（${bookingRooms(b)}），${when}。状态：${st}。${why}`, `예약 ${b.code}: ${b.hotel?.name} (${bookingRooms(b)}), ${when}. 상태: ${st}.${why}`), actions: open, chips: [C(mem, 'Hủy / đổi ngày', 'Cancel / change dates', '取消 / 改期', '취소 / 날짜 변경'), C(mem, 'Xe đưa đón', 'Airport shuttle', '机场接送', '공항 셔틀'), C(mem, 'Gửi khiếu nại', 'Send a complaint', '提交投诉', '불만 접수')] }; // các luồng này sẽ hỏi SĐT
   } catch (e) {
     return { text: e.status === 404 ? L(mem, 'Mình không tìm thấy booking khớp thông tin này. Bạn kiểm tra lại mã giúp mình nhé.', "I couldn't find a booking matching this information. Please double-check the code.", '没有找到与这些信息匹配的订单，请核对订单号。', '이 정보와 일치하는 예약을 찾지 못했어요. 예약 번호를 다시 확인해 주세요.') : describeError(e), actions: open };

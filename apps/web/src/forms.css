@@ -39,6 +39,29 @@
 
 /* Nhãn và chú thích dùng chung */
 :where(label) { font-size: 13px; }
+.ui-req { white-space: nowrap; }
+
+/*
+ * Nhãn bắt buộc phải giữ phần chữ và dấu * trên cùng một hàng.
+ * Nhiều màn người dùng dùng label dạng CSS Grid (tw:grid), khiến RequiredMark
+ * trở thành một grid item riêng và rơi xuống hàng mới. Chuyển riêng các label
+ * có RequiredMark sang flex-wrap: phần chữ + * ở hàng đầu, mọi control/hint
+ * trực tiếp bên trong label bắt đầu ở hàng kế tiếp và chiếm đủ chiều rộng.
+ */
+label:has(> .ui-req) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0;
+}
+label:has(> .ui-req) > .ui-req {
+  flex: 0 0 auto;
+  margin-left: 2px;
+}
+label:has(> .ui-req) > :not(.ui-req) {
+  flex: 1 0 100%;
+  min-width: 0;
+}
 .ui-hint { font-size: 12px; color: #64748b; }
 .ui-error { font-size: 12px; font-weight: 600; color: #be123c; }
 

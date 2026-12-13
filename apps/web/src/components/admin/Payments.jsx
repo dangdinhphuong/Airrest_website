@@ -9,7 +9,7 @@ import { Act, cols, dt, pagedProps, shortId, useRun, usePaged } from './kit';
 import Select from '../Select';
 
 const TONE = { SUCCEEDED: 'ok', COMPLETED: 'ok', PENDING: 'warn', FAILED: 'error', MANUAL_REQUIRED: 'error' };
-const GATE = { SEPAY: 'SePay', VNPAY: 'VNPay (cũ)', MOMO: 'MoMo (cũ)' }; // VNPAY/MOMO chỉ để hiển thị giao dịch cũ
+const GATE = { SEPAY: 'SePay' };
 const MAP = Object.fromEntries(Object.entries(TONE).map(([k, t]) => [k, [k, t]]));
 const St = ({ s }) => <StatusBadge status={s} map={MAP} />;
 

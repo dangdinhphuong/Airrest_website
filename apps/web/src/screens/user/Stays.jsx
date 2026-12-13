@@ -5,9 +5,8 @@ import { useApp } from '../../state/store';
 import { describeApiError, getHotel, listAirports, listHotels, peekHotels } from '../../data/user';
 import { isoDate, money } from '../../lib/time';
 import { peekStaysIntent, clearStaysIntent, partyFromPrefs } from './data';
-import { cartTotal, emptyCart, hasNight, loadCart, reconcile, saveCart, setQty, switchesPlan, totalRooms, changesHotel } from './cart';
+import { cartTotal, emptyCart, hasNight, loadCart, reconcile, saveCart, totalRooms } from './cart';
 import BookingModal from './BookingModal';
-import RoomRow from './RoomRow';
 import GuestsPicker from './GuestsPicker';
 import PriceRange from '../../components/PriceRange';
 import Select from '../../components/Select';
@@ -32,7 +31,7 @@ const nextDay = (iso) => new Date(Date.parse(`${iso}T00:00:00Z`) + 86400000).toI
 // Cửa sổ lưu trú cố định theo ngày (nhận 14:00, trả 12:00 giờ VN); không dùng Date.now() để khóa tìm kiếm không đổi mỗi lần render.
 const windowQuery = ({ checkIn, checkOut }) => ({ from: new Date(`${checkIn}T14:00:00+07:00`).toISOString(), to: new Date(`${checkOut}T12:00:00+07:00`).toISOString() });
 
-// Danh sách nơi nghỉ theo sân bay: bấm cả thẻ để sổ danh sách loại phòng, bấm + thêm phòng vào giỏ, thanh dưới chốt đơn.
+// Danh sách nơi nghỉ theo sân bay: bấm thẻ để mở chi tiết khách sạn và chọn phòng tại đó.
 export default function Stays() {
   const { state: app, dispatch } = useApp();
   const [intent] = useState(peekStaysIntent);
@@ -54,7 +53,6 @@ export default function Stays() {
   const [sort, setSort] = useState(intent?.sort && SORTS[intent.sort] ? intent.sort : 'distance');
   const [price, setPrice] = useState(null); // null = cả khoảng; { min, max } (VND/đêm)
   const [bounds, setBounds] = useState(null); // biên thanh kéo giá của sân bay hiện tại
-  const [openId, setOpenId] = useState(intent?.hotelId); // undefined = chưa quyết định (mở khách sạn đầu), null = đã thu hết
   const [cart, setCart] = useState(loadCart);
   const [cartHotel, setCartHotel] = useState(null); // khách sạn của giỏ khi không nằm trong danh sách đang xem
   const [booking, setBooking] = useState(null); // khách sạn đang đặt (chụp lúc bấm Đặt ngay để modal không mất khi giỏ được xóa sau khi tạo đơn)
@@ -114,11 +112,7 @@ export default function Stays() {
     return () => ctl.abort();
   }, [mapOpen, state, airport, searchKey, hotels]); // eslint-disable-line react-hooks/exhaustive-deps
   const mapHotels = [...hotels, ...more.items.filter((x) => !hotels.some((h) => h.id === x.id))].filter((h) => h.rooms.length);
-  // Mở sẵn khách sạn đầu (hoặc khách sạn từ trang chủ); khách sạn từ trang chủ nằm ngoài danh sách thì nạp thêm lên đầu.
-  useEffect(() => {
-    if (state !== 'ok' || openId !== undefined) return;
-    setOpenId(shown[0]?.id ?? null);
-  }, [state, openId]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Khách sạn từ trang chủ nằm ngoài danh sách thì nạp thêm lên đầu.
   useEffect(() => {
     if (state !== 'ok' || !intent?.hotelId || shown.some((h) => h.id === intent.hotelId)) return undefined;
     const ctl = new AbortController();
@@ -131,20 +125,15 @@ export default function Stays() {
     window.setTimeout(() => document.getElementById(`hotel-${intent.hotelId}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
   }, [hotels]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const openFromMap = (id) => { // bấm "Xem phòng" ở thẻ nổi trên bản đồ: đóng bản đồ, sổ khách sạn đó trong danh sách
-    setMapOpen(false); setOpenId(id);
-    window.setTimeout(() => document.getElementById(`hotel-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+  const openHotel = (id) => {
+    setMapOpen(false);
+    dispatch({ type: 'openProperty', id });
+    window.scrollTo({ top: 0 });
   };
   const toggleChip = (id) => setChips((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id]));
   const filtering = chips.length > 0 || !!maxKm || !!price || !!q;
   const options = airports.length ? airports.map((a) => <option key={a.iata} value={a.iata}>{a.name} ({a.iata})</option>) : <option value="HAN">Nội Bài (HAN)</option>;
 
-  const changeQty = (h, room, q, opt) => {
-    if (changesHotel(cart, h) && q > 0) setNotice(`Mỗi đơn chỉ đặt một khách sạn: giỏ của ${cart.hotelName} đã được thay bằng giỏ của ${h.name}.`);
-    else if (q > 0 && opt?.plan && cart.hotelId === h.id && switchesPlan(cart, opt.plan)) setNotice('Một đơn chỉ dùng một mức giá: các phòng theo đêm đã chọn ở mức khác đã được bỏ khỏi giỏ.');
-    else setNotice('');
-    setCart((c) => setQty(c, h, room, q, Date.now(), opt));
-  };
   const cartRooms = totalRooms(cart);
   useEffect(() => { // báo cho khung trang đẩy nút chat lên khỏi thanh chốt đơn
     const el = document.querySelector('.airrest-user');
@@ -174,7 +163,7 @@ export default function Stays() {
     <div className="tw:min-h-screen tw:bg-white">
       <div className="tw:bg-[#062253] tw:py-4">
         <div className="tw:mx-auto tw:grid tw:max-w-[1180px] tw:gap-3 tw:px-5 tw:sm:grid-cols-2 tw:lg:grid-cols-4">
-          <label className={BAR_LABEL}><span className={BAR_TEXT}>Sân bay</span><Select aria-label="Sân bay" value={airport} onChange={(e) => { setAirport(e.target.value); dispatch({ type: 'setBrowseAirport', airport: e.target.value }); setPrice(null); setBounds(null); setOpenId(undefined); }}>{options}</Select></label>
+          <label className={BAR_LABEL}><span className={BAR_TEXT}>Sân bay</span><Select aria-label="Sân bay" value={airport} onChange={(e) => { setAirport(e.target.value); dispatch({ type: 'setBrowseAirport', airport: e.target.value }); setPrice(null); setBounds(null); }}>{options}</Select></label>
           <div className={BAR_LABEL}><span className={BAR_TEXT}>Số khách</span><GuestsPicker hideRooms label="Số khách" value={{ ...party, rooms: 1 }} onChange={(v) => setParty({ adults: v.adults, children: v.children })} /></div>
           <label className={BAR_LABEL}><span className={BAR_TEXT}>Nhận phòng</span><input className={DATE_INPUT} type="date" aria-label="Ngày nhận phòng" min={isoDate(0)} value={dates.checkIn} onChange={(e) => { const v = e.target.value; if (v) setDates((d) => ({ checkIn: v, checkOut: d.checkOut <= v ? nextDay(v) : d.checkOut })); }} /></label>
           <label className={BAR_LABEL}><span className={BAR_TEXT}>Trả phòng</span><input className={DATE_INPUT} type="date" aria-label="Ngày trả phòng" min={nextDay(dates.checkIn)} value={dates.checkOut} onChange={(e) => e.target.value && setDates((d) => ({ ...d, checkOut: e.target.value }))} /></label>
@@ -207,12 +196,11 @@ export default function Stays() {
           ) : shown.length ? (
             <div className="tw:mt-4 tw:grid tw:gap-4">
               {shown.map((h) => {
-                const open = openId === h.id;
                 const inCart = cart.hotelId === h.id ? totalRooms(cart) : 0;
                 return (
-                  <article key={h.id} id={`hotel-${h.id}`} data-testid="hotel-card" className={`tw:scroll-mt-24 tw:overflow-hidden tw:rounded-xl tw:border tw:bg-white tw:shadow-sm ${open ? 'tw:border-blue-300' : 'tw:border-slate-200'}`}>
+                  <article key={h.id} id={`hotel-${h.id}`} data-testid="hotel-card" className="tw:scroll-mt-24 tw:overflow-hidden tw:rounded-xl tw:border tw:border-slate-200 tw:bg-white tw:shadow-sm">
                     <h2>
-                      <button type="button" aria-expanded={open} aria-controls={`rooms-${h.id}`} onClick={() => setOpenId(open ? null : h.id)} className="tw:flex tw:w-full tw:flex-col tw:text-left tw:hover:bg-slate-50 tw:sm:flex-row">
+                      <button type="button" aria-label={`Xem chi tiết ${h.name}`} onClick={() => openHotel(h.id)} className="tw:flex tw:w-full tw:flex-col tw:text-left tw:hover:bg-slate-50 tw:focus-visible:outline-2 tw:focus-visible:outline-offset-[-2px] tw:focus-visible:outline-blue-600 tw:sm:flex-row">
                         <span className="tw:relative tw:block tw:h-40 tw:shrink-0 tw:sm:h-auto tw:sm:w-56"><Photo src={h.image} alt={`Không gian tại ${h.name}`} size={40} /></span>
                         <span className="tw:flex tw:min-w-0 tw:flex-1 tw:items-start tw:justify-between tw:gap-3 tw:p-4">
                           <span className="tw:block tw:min-w-0">
@@ -224,19 +212,10 @@ export default function Stays() {
                           <span className="tw:flex tw:shrink-0 tw:flex-col tw:items-end tw:gap-2">
                             {h.rating ? <span className="tw:flex tw:items-center tw:gap-1 tw:rounded-lg tw:bg-emerald-50 tw:px-2 tw:py-1.5 tw:text-xs tw:font-bold tw:text-emerald-700"><Star size={12} fill="currentColor" /> {h.rating}</span> : null}
                             <span className="tw:text-right"><span className="tw:block tw:text-[11px] tw:font-normal tw:text-slate-500">Từ / đêm</span><span className="tw:block tw:text-xl tw:font-extrabold">{money(h.room.price)}</span></span>
-                            <ChevronDown size={20} aria-hidden="true" className={`tw:text-slate-500 tw:transition-transform ${open ? 'tw:rotate-180' : ''}`} />
                           </span>
                         </span>
                       </button>
                     </h2>
-                    {open && (
-                      <div id={`rooms-${h.id}`} role="region" aria-label={`Loại phòng tại ${h.name}`} className="tw:border-t tw:border-slate-200 tw:bg-slate-50 tw:p-3 tw:sm:p-4">
-                        <ul className="tw:grid tw:gap-2">
-                          {h.rooms.map((r) => <RoomRow key={r.id} hotel={h} room={r} people={people} cart={cart} date={dates.checkIn} onQty={(q, opt) => changeQty(h, r, q, opt)} />)}
-                        </ul>
-                        <button type="button" onClick={() => { dispatch({ type: 'openProperty', id: h.id }); window.scrollTo({ top: 0 }); }} className="tw:mt-3 tw:min-h-11 tw:text-xs tw:font-bold tw:text-blue-600">Xem chi tiết khách sạn</button>
-                      </div>
-                    )}
                   </article>
                 );
               })}
@@ -258,7 +237,7 @@ export default function Stays() {
           </div>
         </div>
       )}
-      {mapOpen && <Suspense fallback={<div role="status" className="tw:fixed tw:inset-0 tw:z-[80] tw:grid tw:place-items-center tw:bg-white tw:text-sm tw:text-slate-500">Đang tải bản đồ…</div>}><HotelsMap hotels={mapHotels} filters={filterPanel} fitKey={searchKey} loading={more.loading} onClose={() => setMapOpen(false)} onOpen={openFromMap} /></Suspense>}
+      {mapOpen && <Suspense fallback={<div role="status" className="tw:fixed tw:inset-0 tw:z-[80] tw:grid tw:place-items-center tw:bg-white tw:text-sm tw:text-slate-500">Đang tải bản đồ…</div>}><HotelsMap hotels={mapHotels} filters={filterPanel} fitKey={searchKey} loading={more.loading} onClose={() => setMapOpen(false)} onOpen={openHotel} /></Suspense>}
       {booking && <BookingModal hotel={booking} cart={cart} onCart={setCart} dates={dates} people={people} onClose={() => setBooking(null)} onRefresh={() => setTick((t) => t + 1)} onNotice={setNotice} />}
     </div>
   );

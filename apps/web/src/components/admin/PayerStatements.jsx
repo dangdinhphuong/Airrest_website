@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Notice } from '../Common';
-import { DataTable, ErrorState, Loading, Modal, PageHeader, StatusBadge } from '../ui';
+import { DataTable, ErrorState, Loading, Modal, PageHeader, RequiredMark, StatusBadge } from '../ui';
 import { useApp } from '../../state/store';
 import { hasPerm } from '../../lib/access';
 import { PERM } from '../../lib/perms';
@@ -65,7 +65,7 @@ function Detail({ id, onBack }) {
         <Modal open={open} onClose={() => setOpen(false)} title="Khiếu nại bảng kê" size="sm" locked={busy}
           footer={<><button type="button" className="btn btn-sm" onClick={() => setOpen(false)}>Huỷ</button><button type="button" className="btn btn-sm btn-danger" disabled={busy} onClick={dispute} data-testid="dispute-submit">{busy ? 'Đang gửi…' : 'Gửi khiếu nại'}</button></>}>
           {msg?.tone === 'error' && <p className="field-error" role="alert">{msg.text}</p>}
-          <div className="field"><label htmlFor="dispute-reason">Lý do khiếu nại</label>
+          <div className="field"><label htmlFor="dispute-reason">Lý do khiếu nại<RequiredMark /></label>
             <input id="dispute-reason" aria-label="Lý do khiếu nại" placeholder="Lý do khiếu nại (5 đến 1000 ký tự)" maxLength={1000} value={reason} onChange={(e) => setReason(e.target.value)} data-testid="dispute-reason" data-autofocus /></div>
         </Modal>
       </section>

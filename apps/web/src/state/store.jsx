@@ -1,4 +1,5 @@
-import React, { createContext, useContext, useEffect, useMemo, useReducer, useRef } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef } from 'react';
+import { signOutGoogle } from '../lib/googleAuth';
 import { getGuestToken, hasStaffToken, setAuthToken, setGuestToken, setOnUnauthorized } from '../lib/api';
 import { fetchMe } from '../data/user';
 import { restoreStaff } from '../data/auth';
@@ -29,7 +30,7 @@ function reducer(s, a) {
     case 'openProperty': return { ...s, propertyId: a.id, screen: 'detail' };
     case 'partnerTab': return { ...s, partnerTab: a.id };
     case 'login': return { ...s, partnerTab: null, session: a.session, user: null, screen: a.session.area };
-    case 'userLogin': return { ...s, partnerTab: null, session: null, user: a.user, browseAirport: a.user.preferences?.airport ?? s.browseAirport, screen: a.screen ?? 'home' };
+    case 'userLogin': return { ...s, partnerTab: a.partnerTab ?? null, session: null, user: a.user, browseAirport: a.user.preferences?.airport ?? s.browseAirport, screen: a.screen ?? 'home' };
     case 'restoreUser': return s.session || s.user ? s : { ...s, user: a.user, browseAirport: a.user.preferences?.airport ?? s.browseAirport };
     case 'setUser': return s.user ? { ...s, user: a.user, browseAirport: a.user.preferences?.airport ?? s.browseAirport } : s; // sau khi khách sửa hồ sơ/cấu hình
     case 'unauthorized': return s.session || s.user ? { ...s, session: null, user: null, partnerTab: null, screen: 'login' } : s;
@@ -85,7 +86,15 @@ export function AppProvider({ children }) {
       .catch((e) => { if (e?.status === 401 || e?.status === 403) setAuthToken(null); if (alive) dispatch({ type: 'bootDone' }); });
     return () => { alive = false; };
   }, []);
-  useEffect(() => { setOnUnauthorized(() => dispatch({ type: 'unauthorized' })); }, []);
+  useEffect(() => {
+    setOnUnauthorized(() => {
+      setAuthToken(null);
+      setGuestToken(null);
+      void signOutGoogle().catch(() => undefined);
+      dispatch({ type: 'unauthorized' });
+    });
+    return () => setOnUnauthorized(null);
+  }, []);
 
   // Khôi phục phiên khách sau khi tải lại trang: token trong sessionStorage + /api/v1/auth/me. Token hỏng/hết hạn thì xóa.
   const restored = useRef(false);
@@ -93,13 +102,22 @@ export function AppProvider({ children }) {
     let alive = true;
     if (!getGuestToken()) { restored.current = true; return undefined; }
     fetchMe().then((u) => { if (alive) dispatch({ type: 'restoreUser', user: u }); })
-      .catch((e) => { if (e?.status === 401 || e?.status === 403 || e?.name !== 'ApiError') setGuestToken(null); })
+      .catch((e) => {
+        if (e?.status === 401 || e?.status === 403 || e?.name !== 'ApiError') {
+          setGuestToken(null);
+          if (e?.status !== 401) void signOutGoogle().catch(() => undefined);
+        }
+      })
       .finally(() => { restored.current = true; });
     return () => { alive = false; };
   }, []);
   // Hết phiên khách (đăng xuất, 401, đăng nhập nhân sự) thì xóa token khách.
   useEffect(() => { if (!state.user && restored.current) setGuestToken(null); }, [state.user]);
 
-  const value = useMemo(() => ({ state, dispatch }), [state]);
+  const safeDispatch = useCallback((action) => {
+    if (action.type === 'logout' || action.type === 'unauthorized') void signOutGoogle().catch(() => undefined);
+    dispatch(action);
+  }, []);
+  const value = useMemo(() => ({ state, dispatch: safeDispatch }), [state, safeDispatch]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

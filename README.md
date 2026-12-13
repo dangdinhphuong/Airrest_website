@@ -51,3 +51,99 @@ npm run dev:web                  # cần apps/web/.env (VITE_API_BASE_URL)
 npm run dev:db                 # in ra DATABASE_URL; đặt vào backend/.env rồi: npm run db:seed
 npm run typecheck && npm test    # npm run test:db: thêm test tích hợp (tự bật Postgres nhúng, không cần Docker)
 ```
+
+## Chạy lại toàn bộ dự án bằng Docker trên Windows (PowerShell)
+
+Lần đầu hoặc sau khi thay cấu hình, chạy tại thư mục gốc `E:\Airrest_website`:
+
+```powershell
+# 1. Cài Docker Desktop và bật Docker Engine
+docker version
+
+# 2. Cài phụ thuộc một lần cho monorepo
+npm install
+
+# 3. Kiểm tra các file môi trường
+Copy-Item apps/web/.env.example apps/web/.env -ErrorAction SilentlyContinue
+Copy-Item backend/.env.example backend/.env -ErrorAction SilentlyContinue
+```
+
+Khai báo tối thiểu trong `apps/web/.env`:
+
+```dotenv
+VITE_API_BASE_URL=http://localhost:3000
+VITE_SUPABASE_URL=https://YOUR_PROJECT.supabase.co
+VITE_SUPABASE_PUBLISHABLE_KEY=YOUR_PUBLISHABLE_KEY
+VITE_CHATBOT_ENABLED=true
+```
+
+Khai báo kết nối dữ liệu trong `backend/.env`. Dùng publishable key của Supabase cho web, không dùng `service_role` key:
+
+```dotenv
+DATABASE_URL=postgres://postgres.YOUR_PROJECT:YOUR_DATABASE_PASSWORD@aws-0-YOUR_REGION.pooler.supabase.com:5432/postgres
+CORS_ORIGINS=http://localhost:5174,http://localhost:5173
+SUPABASE_URL=https://YOUR_PROJECT.supabase.co
+SUPABASE_PUBLISHABLE_KEY=YOUR_PUBLISHABLE_KEY
+```
+
+Khởi động và cập nhật migration:
+
+```powershell
+# Khởi động API, web dev, AI local và Ollama
+docker compose up -d api web ollama
+
+# Áp dụng migration mới nhất
+docker compose exec api sh -c "cd /app/backend && npx tsx database/scripts/migrate.ts"
+
+# Khởi động lại web sau khi sửa apps/web/.env
+docker compose restart web
+
+# Xem tình trạng
+docker compose ps
+```
+
+Địa chỉ sau khi khởi động:
+
+- Giao diện Docker dev: http://localhost:5174
+- Giao diện Docker production preview: http://localhost:5175 (chỉ sau khi chạy `docker compose up -d web-prod`)
+- API: http://localhost:3000
+- Kiểm tra API: http://localhost:3000/health
+- Swagger: http://localhost:3000/docs
+
+Kiểm tra nhanh bằng PowerShell:
+
+```powershell
+Invoke-RestMethod -Uri http://localhost:3000/health
+Invoke-WebRequest -Uri http://localhost:5174 -UseBasicParsing
+```
+
+Chạy web/API trực tiếp trên máy thay vì Docker:
+
+```powershell
+npm run dev:api
+npm run dev:web
+```
+
+Trong PowerShell, nếu máy chặn `npx.ps1`, dùng `npx.cmd` thay cho `npx`, hoặc chạy `npm.cmd`:
+
+```powershell
+npx.cmd e2e guide setup
+npm.cmd run build:web
+npm.cmd run typecheck
+```
+
+Lệnh vận hành Docker hữu ích:
+
+```powershell
+# Xem log API/web
+docker compose logs -f api web
+
+# Dừng dự án
+docker compose down
+
+# Dừng và xóa cả volume database local
+docker compose down -v
+
+# Chạy lại sau thay Dockerfile hoặc dependency
+docker compose up -d --build api web ollama
+```

@@ -48,7 +48,7 @@ export interface RoleDoc {
 
 // Tài khoản nhận tiền của khách sạn. Chi tiết (số TK...) luôn mã hóa, không bao giờ trả ra API; chỉ trả labelMasked.
 export interface PayoutAccountData {
-  type: 'MOMO' | 'BANK';
+  type: 'BANK';
   labelMasked: string;
   detailsEnc: string;
 }
@@ -244,6 +244,8 @@ export interface ShuttleRequestDoc {
   distanceKm: number;
   pickupAt: Date;
   location?: string;
+  pickupLat?: number;
+  pickupLng?: number;
   note?: string;
   priceVnd: number;
   configVersion: number;
@@ -338,7 +340,7 @@ export interface BookingDoc {
   shuttle: { tripType: 'NONE' | 'ONE_WAY' | 'ROUND_TRIP'; legCount: number };
   expiresAt?: Date;
   checkedInAt?: Date;
-  statusHistory: Array<{ from?: BookingStatus; to: BookingStatus; at: Date | string; by: Actor; reasonCode?: string }>;
+  statusHistory: Array<{ from?: BookingStatus; to: BookingStatus; at: Date | string; by: Actor; reasonCode?: string; reasonNote?: string }>;
   changeCount: number;
   // cancellationTemplate: chính sách hủy chốt lúc đặt (đổi chính sách khách sạn sau đó không ảnh hưởng đơn cũ); đơn cũ không có -> dùng chính sách hiện tại của khách sạn
   flags: { disputeOpen: boolean; payoutHeld: boolean; needsCall: boolean; cancellationTemplate?: 'FLEXIBLE' | 'STANDARD' | 'NON_REFUNDABLE' };
@@ -389,15 +391,13 @@ export interface PaymentDoc {
   seq: number;
   bookingId: string;
   hotelId: string;
-  method: 'VNPAY' | 'MOMO' | 'SEPAY';
+  method: 'SEPAY';
   amountVnd: Money;
   status: PaymentStatus;
   gateway: {
-    tmnCode?: string; // chỉ VNPay
-    orderId: string; // = vnp_TxnRef / MoMo orderId, unique (cột txn_ref)
+    orderId: string; // Mã giao dịch SePay, unique (cột txn_ref)
     requestId: string;
-    createDate?: string; // chỉ VNPay: vnp_CreateDate (yyyyMMddHHmmss GMT+7), cần cho querydr/refund
-    transId?: number; // vnp_TransactionNo
+    transId?: number;
     payUrl?: string;
     invoices?: string[]; // chỉ SePay: mọi order_invoice_number đã dùng cho giao dịch này (mỗi lần mở trang thanh toán một mã mới)
     sepayTransactionId?: string; // chỉ SePay
@@ -420,7 +420,7 @@ export interface RefundDoc {
   key: string; // unique: chống hoàn kép (BR-CXL-12)
   amountVnd: Money;
   reasonCode: 'LATE_PAYMENT' | 'DUPLICATE_PAYMENT' | 'HOTEL_REJECTED' | 'HOTEL_NO_RESPONSE' | 'CANCEL_APPROVED' | 'CHANGE_DOWNSIZE' | 'SHUTTLE_CANCELLED';
-  method: 'VNPAY' | 'MOMO' | 'SEPAY';
+  method: 'SEPAY';
   status: RefundStatus;
   attempts: Array<{ at: Date | string; ok: boolean; code?: number; message?: string }>;
   gateway: { orderId: string; requestId: string; refundTransId?: number; resultCode?: number };
@@ -555,6 +555,8 @@ export interface DelayFlightPaxDoc {
   age: number;
   category: PaxCategory;
   isRepresentative: boolean;
+  gender?: 'MALE' | 'FEMALE';
+  citizenId?: string;
   email?: string;
   phone?: string;
   contactEmail?: string; // bản sửa của quầy, chỉ áp dụng cho đơn

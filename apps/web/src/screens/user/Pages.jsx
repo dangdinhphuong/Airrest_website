@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  ArrowLeft, CalendarDays, Car, Check, CheckCircle2, Clock3, Headphones, Hotel, LogOut, MapPin, Search, Send, ShieldCheck, Star, UserRound,
+  ArrowLeft, CalendarDays, Car, Check, CheckCircle2, Clock3, Headphones, Hotel, LogOut, MapPin, RefreshCw, Search, Send, ShieldCheck, Star, UserRound,
 } from 'lucide-react';
 import { useApp } from '../../state/store';
-import { ATTACH, airportName, attachFile, createTicket, describeApiError, getHotel, getPaymentLink, listAirports, lookupBooking, lookupBookingFull, lookupGroup, lookupTicket, replyTicket, simulateSepayPayment, readLastBooking, clearLastBooking, saveLastBooking, PAY_LABEL, changePassword, describeAuthError, listMyBookings, PASSWORD_MIN, PASSWORD_MAX } from '../../data/user';
+import { readGuestBookingClaims, setBookingLogin } from '../../data/user';
+import { ATTACH, airportName, attachFile, claimGuestBooking, createTicket, describeApiError, getHotel, getPaymentLink, listAirports, lookupBooking, lookupBookingFull, lookupGroup, lookupTicket, replyTicket, simulateSepayPayment, readLastBooking, clearLastBooking, removeGuestBookingClaim, saveLastBooking, PAY_LABEL, changePassword, describeAuthError, listMyBookings, PASSWORD_MIN, PASSWORD_MAX } from '../../data/user';
 import { money } from '../../lib/time';
 import BookingActions from './BookingActions';
 import ShuttleTracker from './ShuttleTracker';
@@ -13,6 +14,7 @@ import { parseTrack, scrollToId, setTrackPrefill, takeSupportPrefill, takeTicket
 import { EditProfile, MyTickets } from './AccountSections';
 import { ACCOUNT_TABS, DEFAULT_TAB, tabLabel } from './accountTabs';
 import { FavoritesPanel, NotificationsPanel, VouchersPanel } from './AccountExtras';
+import { RequiredMark } from '../../components/ui';
 
 const PAGE = 'tw:min-h-screen tw:bg-slate-50 tw:px-5 tw:py-8 tw:sm:py-14';
 const BACK = 'tw:inline-flex tw:items-center tw:gap-2 tw:text-xs tw:font-bold tw:text-blue-700';
@@ -56,7 +58,7 @@ function PhoneGate({ onUnlock }) {
   };
   return (
     <form onSubmit={submit} data-testid="phone-gate" className="tw:mt-5 tw:grid tw:gap-3 tw:rounded-xl tw:border tw:border-slate-200 tw:bg-slate-50 tw:p-4 tw:text-xs">
-      <label className="tw:grid tw:gap-2 tw:font-semibold tw:text-slate-700">Cần thanh toán, hủy, đổi hoặc xem xe đưa đón? Nhập số điện thoại đã dùng khi đặt<input name="phone" type="tel" inputMode="tel" required pattern="[0-9+ ]{9,15}" autoComplete="tel" placeholder="0912345678" /></label>
+      <label className="tw:grid tw:gap-2 tw:font-semibold tw:text-slate-700">Cần thanh toán, hủy, đổi hoặc xem xe đưa đón? Nhập số điện thoại đã dùng khi đặt<RequiredMark /><input name="phone" type="tel" inputMode="tel" required pattern="[0-9+ ]{9,15}" autoComplete="tel" placeholder="0912345678" /></label>
       {err && <p role="alert" className="tw:rounded-lg tw:bg-rose-50 tw:p-2 tw:font-semibold tw:text-rose-700">{err}</p>}
       <button disabled={busy} className="tw:min-h-11 tw:rounded-xl tw:bg-blue-600 tw:font-bold tw:text-white tw:disabled:opacity-60">{busy ? 'Đang xác minh…' : 'Xác minh số điện thoại'}</button>
     </form>
@@ -67,6 +69,15 @@ function BookingDetail({ b, phone, track, onPay, payError, onRelookup, onUnlock 
   const go = useGo();
   const lines = b.lines?.length ? b.lines : [{ roomTypeName: b.roomTypeName, qty: b.qty ?? 1 }]; // đơn nhiều loại phòng: một dòng mỗi loại
   const rooms = lines.reduce((n, l) => n + (l.qty ?? 1), 0);
+  const terminal = ['CANCELLED', 'REJECTED', 'EXPIRED', 'NO_SHOW'].includes(b.status);
+  const terminalReason = b.cancellation?.reason || b.decision?.reason;
+  const refundLabel = b.payment?.status === 'PENDING_REFUND'
+    ? 'Đang chờ hoàn tiền'
+    : b.payment?.status === 'REFUNDED'
+      ? 'Đã hoàn tiền'
+      : b.payment?.status === 'PARTIALLY_REFUNDED'
+        ? 'Đã hoàn một phần'
+        : null;
   return (
     <section className="tw:mt-6 tw:rounded-3xl tw:border tw:border-slate-200 tw:bg-white tw:p-6 tw:shadow-lg tw:sm:p-9">
       <div className="tw:flex tw:flex-col tw:justify-between tw:gap-4 tw:border-b tw:border-slate-100 tw:pb-6 tw:sm:flex-row tw:sm:items-center"><div><small className="tw:text-slate-500">Mã booking</small><h2 className="tw:mt-1 tw:text-xl tw:font-extrabold tw:tracking-wider">{b.code}</h2></div><span className={`tw:w-fit tw:rounded-full tw:px-4 tw:py-2 tw:text-[11px] tw:font-bold ${TONE[statusTone(b.status)]}`}>{statusCopy(b.status)}</span></div>
@@ -74,17 +85,30 @@ function BookingDetail({ b, phone, track, onPay, payError, onRelookup, onUnlock 
         <div className="tw:flex tw:gap-3 tw:rounded-xl tw:bg-slate-50 tw:p-4"><Hotel className="tw:shrink-0 tw:text-blue-600" /><div><small className="tw:text-slate-500">Nơi nghỉ</small><p className="tw:mt-1 tw:text-sm tw:font-bold">{b.hotel?.name}</p><ul data-testid="detail-lines" className="tw:text-xs tw:text-slate-500">{lines.map((l, i) => <li key={`${l.roomTypeId ?? i}-${l.kind ?? 'NIGHT'}`}>{lineText(l)}</li>)}</ul><p data-testid="detail-guests" className="tw:mt-1 tw:text-xs tw:text-slate-600">{b.guests ?? 1} người{b.children > 0 ? ` (trong đó ${b.children} trẻ em)` : ''} · {rooms} phòng</p></div></div>
         <div className="tw:flex tw:gap-3 tw:rounded-xl tw:bg-slate-50 tw:p-4"><CalendarDays className="tw:shrink-0 tw:text-blue-600" /><div><small className="tw:text-slate-500">{b.stay.type === 'HOURLY' ? 'Thời gian ở (theo giờ)' : 'Thời gian lưu trú'}</small><p data-testid="detail-stay" className="tw:mt-1 tw:text-xs tw:font-bold">{stayText(b)}</p></div></div>
       </div>
-      <div className="tw:mt-5 tw:divide-y tw:divide-slate-100 tw:rounded-xl tw:border tw:border-slate-200 tw:px-4 tw:text-xs"><div className="tw:flex tw:justify-between tw:py-3"><span className="tw:text-slate-500">Tiền phòng</span><span>{money(b.pricing.roomVnd)}</span></div>{(b.pricing.shuttleVnd > 0 || b.shuttle?.legCount > 0) && <div className="tw:flex tw:justify-between tw:py-3"><span className="tw:text-slate-500">Xe đưa đón{b.shuttle?.legCount ? ` (${b.shuttle.legCount} chiều)` : ''}</span><span>{b.pricing.shuttleVnd > 0 ? money(b.pricing.shuttleVnd) : 'Miễn phí'}</span></div>}<div className="tw:flex tw:justify-between tw:py-3"><span className="tw:text-slate-500">Phí dịch vụ</span><span>{money(b.pricing.serviceFeeVnd)}</span></div>{b.pricing.discountVnd > 0 && <div className="tw:flex tw:justify-between tw:py-3"><span className="tw:text-slate-500">Giảm giá</span><span>-{money(b.pricing.discountVnd)}</span></div>}<div className="tw:flex tw:justify-between tw:py-3"><span className="tw:text-slate-500">Tổng tiền</span><strong>{money(b.pricing.totalVnd)}</strong></div><div className="tw:flex tw:justify-between tw:py-3"><span className="tw:text-slate-500">Thanh toán</span><strong>{PAY_LABEL[b.payment.method] ?? b.payment.method} · {{ UNPAID: 'chưa thanh toán', PENDING: 'đang xử lý', PAID: 'đã thanh toán', REFUNDED: 'đã hoàn tiền' }[b.payment.status] ?? b.payment.status}</strong></div></div>
-      <div className="tw:mt-5 tw:flex tw:items-start tw:gap-3 tw:rounded-xl tw:bg-blue-50 tw:p-4"><Clock3 className="tw:shrink-0 tw:text-blue-600" /><p className="tw:text-xs tw:leading-6 tw:text-slate-600"><strong className="tw:text-slate-900">Trạng thái hiện tại: {statusCopy(b.status)}.</strong><br />Trạng thái do khách sạn cập nhật và hiển thị tại đây.</p></div>
+      <div className="tw:mt-5 tw:divide-y tw:divide-slate-100 tw:rounded-xl tw:border tw:border-slate-200 tw:px-4 tw:text-xs"><div className="tw:flex tw:justify-between tw:py-3"><span className="tw:text-slate-500">Tiền phòng</span><span>{money(b.pricing.roomVnd)}</span></div>{(b.pricing.shuttleVnd > 0 || b.shuttle?.legCount > 0) && <div className="tw:flex tw:justify-between tw:py-3"><span className="tw:text-slate-500">Xe đưa đón{b.shuttle?.legCount ? ` (${b.shuttle.legCount} chiều)` : ''}</span><span>{b.pricing.shuttleVnd > 0 ? money(b.pricing.shuttleVnd) : 'Miễn phí'}</span></div>}<div className="tw:flex tw:justify-between tw:py-3"><span className="tw:text-slate-500">Phí dịch vụ</span><span>{money(b.pricing.serviceFeeVnd)}</span></div>{b.pricing.discountVnd > 0 && <div className="tw:flex tw:justify-between tw:py-3"><span className="tw:text-slate-500">Giảm giá</span><span>-{money(b.pricing.discountVnd)}</span></div>}<div className="tw:flex tw:justify-between tw:py-3"><span className="tw:text-slate-500">Tổng tiền</span><strong>{money(b.pricing.totalVnd)}</strong></div><div className="tw:flex tw:justify-between tw:py-3"><span className="tw:text-slate-500">Thanh toán</span><strong>{PAY_LABEL[b.payment.method] ?? b.payment.method} · {{ UNPAID: 'chưa thanh toán', PENDING: 'đang xử lý', PAID: 'đã thanh toán', PENDING_REFUND: 'đang chờ hoàn tiền', PARTIALLY_REFUNDED: 'đã hoàn một phần', REFUNDED: 'đã hoàn tiền' }[b.payment.status] ?? b.payment.status}</strong></div></div>
+      <div className={`tw:mt-5 tw:flex tw:items-start tw:gap-3 tw:rounded-xl tw:p-4 ${terminal ? 'tw:bg-rose-50' : 'tw:bg-blue-50'}`}>
+        <Clock3 className={`tw:shrink-0 ${terminal ? 'tw:text-rose-700' : 'tw:text-blue-600'}`} />
+        <p className="tw:text-xs tw:leading-6 tw:text-slate-600">
+          <strong className={terminal ? 'tw:text-rose-900' : 'tw:text-slate-900'}>Trạng thái hiện tại: {statusCopy(b.status)}.</strong>
+          {terminalReason && <><br /><strong>Lý do:</strong> {terminalReason}</>}
+          {refundLabel && <><br /><strong>Nhãn hoàn tiền:</strong> {refundLabel}</>}
+          {!terminal && <><br />Trạng thái do khách sạn cập nhật và hiển thị tại đây.</>}
+        </p>
+      </div>
       {b.decision?.reason && <p className="tw:mt-4 tw:rounded-xl tw:bg-amber-50 tw:p-4 tw:text-xs tw:text-amber-900">Lý do: {b.decision.reason}</p>}
       {phone && b.status === 'PENDING_PAYMENT' && b.payment.method !== 'AT_HOTEL' && <button type="button" onClick={onPay} className="tw:mt-4 tw:flex tw:min-h-11 tw:w-full tw:items-center tw:justify-center tw:rounded-xl tw:bg-emerald-600 tw:text-xs tw:font-bold tw:text-white">Thanh toán / lấy lại liên kết {PAY_LABEL[b.payment.method]}</button>}
       {payError && <p role="alert" className="tw:mt-3 tw:rounded-xl tw:bg-rose-50 tw:p-3 tw:text-xs tw:font-semibold tw:text-rose-700">{payError}</p>}
-      {!phone && b.shuttle?.legCount > 0 && <p role="note" data-testid="shuttle-teaser" className="tw:mt-4 tw:flex tw:items-start tw:gap-3 tw:rounded-xl tw:bg-amber-50 tw:p-4 tw:text-xs tw:leading-6 tw:text-amber-900"><Car className="tw:shrink-0" size={18} /><span><strong>Đơn này có đặt xe đưa đón ({b.shuttle.legCount} chiều).</strong> Nhập số điện thoại đã dùng khi đặt ở bên dưới để xem tiến trình, tài xế, biển số xe và bản đồ xe đang tới.</span></p>}
-      {!phone && <PhoneGate onUnlock={onUnlock} />}
+      {!terminal && !phone && b.shuttle?.legCount > 0 && <p role="note" data-testid="shuttle-teaser" className="tw:mt-4 tw:flex tw:items-start tw:gap-3 tw:rounded-xl tw:bg-amber-50 tw:p-4 tw:text-xs tw:leading-6 tw:text-amber-900"><Car className="tw:shrink-0" size={18} /><span><strong>Đơn này có đặt xe đưa đón ({b.shuttle.legCount} chiều).</strong> Nhập số điện thoại đã dùng khi đặt ở bên dưới để xem tiến trình, tài xế, biển số xe và bản đồ xe đang tới.</span></p>}
+      {!terminal && !phone && <PhoneGate onUnlock={onUnlock} />}
       {phone && <ShuttleTracker booking={b} phone={phone} initial={track} token={track.guestToken} onRelookup={onRelookup}>
         {(refresh) => <BookingActions booking={b} phone={phone} onShuttleChange={refresh} />}
       </ShuttleTracker>}
-      <div className="tw:mt-6 tw:flex tw:flex-col tw:gap-3 tw:sm:flex-row"><button type="button" onClick={() => go('support')} className="tw:flex tw:min-h-11 tw:flex-1 tw:items-center tw:justify-center tw:gap-2 tw:rounded-xl tw:border tw:border-blue-200 tw:text-xs tw:font-bold tw:text-blue-700"><ShieldCheck size={17} /> Yêu cầu hỗ trợ</button><span className="tw:flex tw:min-h-11 tw:flex-1 tw:items-center tw:justify-center tw:gap-2 tw:rounded-xl tw:bg-emerald-50 tw:text-xs tw:font-bold tw:text-emerald-700"><CheckCircle2 size={17} /> Đã xác minh thông tin</span></div>
+      <div className="tw:mt-6 tw:flex tw:flex-col tw:gap-3 tw:sm:flex-row">
+        <button type="button" onClick={() => go('support')} className="tw:flex tw:min-h-11 tw:flex-1 tw:items-center tw:justify-center tw:gap-2 tw:rounded-xl tw:border tw:border-blue-200 tw:text-xs tw:font-bold tw:text-blue-700"><ShieldCheck size={17} /> Yêu cầu hỗ trợ</button>
+        {terminal
+          ? <button type="button" onClick={() => go('stays')} className="tw:flex tw:min-h-11 tw:flex-1 tw:items-center tw:justify-center tw:gap-2 tw:rounded-xl tw:bg-blue-600 tw:text-xs tw:font-bold tw:text-white"><RefreshCw size={17} /> Đặt lại</button>
+          : <span className="tw:flex tw:min-h-11 tw:flex-1 tw:items-center tw:justify-center tw:gap-2 tw:rounded-xl tw:bg-emerald-50 tw:text-xs tw:font-bold tw:text-emerald-700"><CheckCircle2 size={17} /> Đã xác minh thông tin</span>}
+      </div>
     </section>
   );
 }
@@ -142,7 +166,7 @@ export function Track() {
         <div className="tw:mt-6 tw:overflow-hidden tw:rounded-3xl tw:border tw:border-slate-200 tw:bg-white tw:shadow-xl">
           <div className="tw:bg-[#062253] tw:px-6 tw:py-8 tw:text-white tw:sm:px-9"><span className="tw:text-[11px] tw:font-bold tw:uppercase tw:tracking-[.16em] tw:text-blue-200">Tra cứu nhanh</span><h1 className="tw:mt-2 tw:text-3xl tw:font-bold tw:tracking-tight">Theo dõi booking</h1><p className="tw:mt-3 tw:max-w-xl tw:text-xs tw:leading-6 tw:text-blue-100">Nhập mã booking để xem trạng thái đơn, không cần đăng nhập.</p></div>
           <form ref={form} onSubmit={submit} className="tw:grid tw:gap-4 tw:p-6 tw:sm:p-9">
-            <label className="tw:grid tw:gap-2 tw:text-[13px] tw:font-semibold tw:text-slate-700">Mã booking<input name="query" required autoComplete="off" defaultValue={prefill} placeholder="AR-XXXXXXXX" /></label>
+            <label className="tw:grid tw:gap-2 tw:text-[13px] tw:font-semibold tw:text-slate-700">Mã booking<RequiredMark /><input name="query" required autoComplete="off" defaultValue={prefill} placeholder="AR-XXXXXXXX" /></label>
             <p className="tw:-mt-2 tw:text-[11px] tw:leading-4 tw:text-slate-500">Chỉ cần mã booking, ví dụ AR-XXXXXXXX. Mã nhóm NH-XXXXXXXX cần thêm số điện thoại của người đại diện.</p>
             <button disabled={busy} className="tw:flex tw:min-h-11 tw:items-center tw:justify-center tw:gap-2 tw:rounded-xl tw:bg-blue-600 tw:text-xs tw:font-bold tw:text-white tw:disabled:opacity-60"><Search size={17} /> {busy ? 'Đang tra cứu…' : 'Tra cứu booking'}</button>
             {error && <p role="alert" className="tw:rounded-xl tw:bg-rose-50 tw:p-4 tw:text-xs tw:font-semibold tw:text-rose-700">{error}</p>}
@@ -246,8 +270,8 @@ function TicketLookup({ initialCode = '', initialPhone = '' }) {
       <h2 className="tw:mt-2 tw:text-2xl tw:font-bold tw:tracking-tight">Tra cứu ticket</h2>
       <p className="tw:mt-2 tw:text-xs tw:leading-6 tw:text-slate-500">Nhập mã ticket (SP-XXXXXXXX) kèm số điện thoại đã dùng khi gửi để xem phản hồi và trả lời.</p>
       <form onSubmit={lookup} className="tw:mt-5 tw:grid tw:gap-4 tw:sm:grid-cols-[1fr_1fr_auto] tw:sm:items-end">
-        <label className="tw:grid tw:gap-2 tw:text-[13px] tw:font-semibold tw:text-slate-700">Mã ticket<input name="code" required defaultValue={initialCode} maxLength={11} autoComplete="off" placeholder="SP-XXXXXXXX" className="tw:uppercase" /></label>
-        <label className="tw:grid tw:gap-2 tw:text-[13px] tw:font-semibold tw:text-slate-700">Số điện thoại<input name="phone" type="tel" inputMode="tel" required defaultValue={initialPhone} autoComplete="tel" placeholder="0912345678" /></label>
+        <label className="tw:grid tw:gap-2 tw:text-[13px] tw:font-semibold tw:text-slate-700">Mã ticket<RequiredMark /><input name="code" required defaultValue={initialCode} maxLength={11} autoComplete="off" placeholder="SP-XXXXXXXX" className="tw:uppercase" /></label>
+        <label className="tw:grid tw:gap-2 tw:text-[13px] tw:font-semibold tw:text-slate-700">Số điện thoại<RequiredMark /><input name="phone" type="tel" inputMode="tel" required defaultValue={initialPhone} autoComplete="tel" placeholder="0912345678" /></label>
         <button disabled={busy} className="tw:flex tw:min-h-11 tw:items-center tw:justify-center tw:gap-2 tw:rounded-xl tw:bg-blue-600 tw:px-5 tw:text-xs tw:font-bold tw:text-white tw:disabled:opacity-60"><Search size={16} /> {busy ? 'Đang tra cứu…' : 'Tra cứu'}</button>
       </form>
       {error && <p role="alert" className="tw:mt-4 tw:rounded-xl tw:bg-rose-50 tw:p-3 tw:text-xs tw:font-semibold tw:text-rose-700">{error}</p>}
@@ -261,7 +285,7 @@ function TicketLookup({ initialCode = '', initialPhone = '' }) {
           {tk.attachments?.length > 0 && <ul className="tw:mt-4 tw:grid tw:gap-2 tw:text-xs" aria-label="Tệp đính kèm">{tk.attachments.map((a) => <li key={a.id} className="tw:rounded-xl tw:bg-slate-50 tw:p-3">{a.url ? (a.contentType.startsWith('video/') ? <video src={a.url} controls preload="none" className="tw:max-h-48 tw:w-full tw:rounded-lg" /> : <a href={a.url} target="_blank" rel="noreferrer"><img src={a.url} alt="Ảnh đính kèm" loading="lazy" className="tw:max-h-48 tw:rounded-lg" /></a>) : <span>{a.contentType} · {(a.sizeBytes / 1048576).toFixed(1)} MB</span>}</li>)}</ul>}
           {!closed && <div className="tw:mt-4"><AttachPicker code={tk.code} phone={t.phone} onDone={async () => setT({ ticket: await lookupTicket(tk.code, t.phone), phone: t.phone })} /></div>}
           <form onSubmit={send} className="tw:mt-5 tw:grid tw:gap-3">
-            <label className="tw:grid tw:gap-2 tw:text-[13px] tw:font-semibold tw:text-slate-700">Trả lời<textarea value={reply} onChange={(e) => setReply(e.target.value)} disabled={closed} maxLength={2000} rows={3} placeholder={closed ? 'Ticket đã giải quyết, không thể trả lời thêm.' : 'Nhập nội dung trả lời…'} /></label>
+            <label className="tw:grid tw:gap-2 tw:text-[13px] tw:font-semibold tw:text-slate-700">Trả lời<RequiredMark /><textarea value={reply} onChange={(e) => setReply(e.target.value)} disabled={closed} maxLength={2000} rows={3} placeholder={closed ? 'Ticket đã giải quyết, không thể trả lời thêm.' : 'Nhập nội dung trả lời…'} /></label>
             <button disabled={closed || rBusy} className="tw:flex tw:min-h-11 tw:items-center tw:justify-center tw:gap-2 tw:rounded-xl tw:bg-blue-600 tw:text-xs tw:font-bold tw:text-white tw:disabled:opacity-60"><Send size={16} /> {rBusy ? 'Đang gửi…' : 'Gửi trả lời'}</button>
           </form>
           {rMsg.text && <p role={rMsg.ok ? 'status' : 'alert'} className={`tw:mt-3 tw:rounded-xl tw:p-3 tw:text-xs tw:font-semibold ${rMsg.ok ? 'tw:bg-emerald-50 tw:text-emerald-800' : 'tw:bg-rose-50 tw:text-rose-700'}`}>{rMsg.text}</p>}
@@ -299,12 +323,12 @@ export function Support() {
             <div className="tw:grid tw:place-items-center tw:p-8 tw:text-center"><div><span className="tw:mx-auto tw:grid tw:size-16 tw:place-items-center tw:rounded-full tw:bg-emerald-50 tw:text-emerald-600"><Check size={30} /></span><h2 className="tw:mt-5 tw:text-2xl tw:font-bold">Đã tiếp nhận yêu cầu</h2><p className="tw:mt-3 tw:text-xs tw:leading-6 tw:text-slate-500">Mã ticket của bạn là</p><p className="tw:mt-2 tw:text-xl tw:font-extrabold tw:tracking-wider tw:text-blue-700">{ticket}</p><p className="tw:mt-2 tw:text-[11px] tw:text-slate-500">Lưu mã này cùng số điện thoại để theo dõi phản hồi.</p><button type="button" onClick={() => setTicket('')} className="tw:mt-6 tw:rounded-xl tw:bg-blue-600 tw:px-5 tw:py-3 tw:text-xs tw:font-bold tw:text-white">Tạo ticket khác</button></div></div>
           ) : (
             <form onSubmit={submit} className="tw:grid tw:gap-4 tw:p-6 tw:sm:grid-cols-2 tw:sm:p-9">
-              <label className="tw:grid tw:gap-2 tw:text-[13px] tw:font-semibold tw:text-slate-700">Họ và tên<input name="fullName" required minLength={2} maxLength={100} autoComplete="name" /></label>
-              <label className="tw:grid tw:gap-2 tw:text-[13px] tw:font-semibold tw:text-slate-700">Số điện thoại<input name="phone" type="tel" inputMode="tel" required pattern="[0-9+ ]{9,15}" title="Từ 9 đến 15 chữ số" autoComplete="tel" defaultValue={pre.phone} /></label>
+              <label className="tw:grid tw:gap-2 tw:text-[13px] tw:font-semibold tw:text-slate-700">Họ và tên<RequiredMark /><input name="fullName" required minLength={2} maxLength={100} autoComplete="name" /></label>
+              <label className="tw:grid tw:gap-2 tw:text-[13px] tw:font-semibold tw:text-slate-700">Số điện thoại<RequiredMark /><input name="phone" type="tel" inputMode="tel" required pattern="[0-9+ ]{9,15}" title="Từ 9 đến 15 chữ số" autoComplete="tel" defaultValue={pre.phone} /></label>
               <label className="tw:grid tw:gap-2 tw:text-[13px] tw:font-semibold tw:text-slate-700">Email (không bắt buộc)<input name="email" type="email" maxLength={200} autoComplete="email" /></label>
               <label className="tw:grid tw:gap-2 tw:text-[13px] tw:font-semibold tw:text-slate-700">Mã booking (nếu có)<input name="bookingCode" pattern="[Aa][Rr]-[0-9A-Za-z]{8}|" title="Dạng AR-7K3M9P2Q" maxLength={11} className="tw:uppercase" defaultValue={pre.bookingCode} /></label>
-              <label className="tw:grid tw:gap-2 tw:text-[13px] tw:font-semibold tw:text-slate-700 tw:sm:col-span-2">Tiêu đề<input name="subject" required minLength={3} maxLength={150} defaultValue={pre.subject} /></label>
-              <label className="tw:grid tw:gap-2 tw:text-[13px] tw:font-semibold tw:text-slate-700 tw:sm:col-span-2">Mô tả<textarea name="message" required minLength={3} maxLength={2000} rows={6} /></label>
+              <label className="tw:grid tw:gap-2 tw:text-[13px] tw:font-semibold tw:text-slate-700 tw:sm:col-span-2">Tiêu đề<RequiredMark /><input name="subject" required minLength={3} maxLength={150} defaultValue={pre.subject} /></label>
+              <label className="tw:grid tw:gap-2 tw:text-[13px] tw:font-semibold tw:text-slate-700 tw:sm:col-span-2">Mô tả<RequiredMark /><textarea name="message" required minLength={3} maxLength={2000} rows={6} /></label>
               <button disabled={busy} className="tw:flex tw:min-h-11 tw:items-center tw:justify-center tw:gap-2 tw:rounded-xl tw:bg-blue-600 tw:text-xs tw:font-bold tw:text-white tw:disabled:opacity-60 tw:sm:col-span-2"><Send size={16} /> {busy ? 'Đang gửi…' : 'Gửi yêu cầu hỗ trợ'}</button>
               {error && <p role="alert" className="tw:rounded-xl tw:bg-rose-50 tw:p-3 tw:text-xs tw:text-rose-700 tw:sm:col-span-2">{error}</p>}
             </form>
@@ -321,6 +345,7 @@ export function Support() {
 const POLL_MS = 8000;
 const POLL_MAX = 4; // ~32 giây, dưới giới hạn 10 yêu cầu/phút
 export function PaymentResult() {
+  const { state } = useApp();
   const q = new URLSearchParams(window.location.search);
   const gate = 'SePay';
   const mockOrder = q.get('mock') === '1' ? q.get('orderId') : null;
@@ -333,7 +358,11 @@ export function PaymentResult() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const tries = useRef(0);
-  const toTrack = () => window.location.assign('/tra-cuu');
+  const toTrack = () => window.location.assign(state.user ? '/tai-khoan/don-dat-phong' : '/tra-cuu');
+  const toBookings = () => {
+    if (state.user) window.location.assign('/tai-khoan/don-dat-phong');
+    else { setBookingLogin(true); window.location.assign('/dang-nhap'); }
+  };
 
   const check = async () => {
     if (!saved) return;
@@ -370,7 +399,7 @@ export function PaymentResult() {
     catch (err) { setError(describeApiError(err)); setBusy(false); }
   };
 
-  const ok = info.s === 'done' && (statusTone(status) === 'ok' || status === 'PENDING');
+  const ok = info.s === 'done' && statusTone(status) === 'ok' && info.booking.payment?.status === 'PAID';
   const failed = info.s === 'done' && statusTone(status) === 'bad';
   const pendingTimeout = waiting && (tries.current >= POLL_MAX || stopPoll);
   const BOX_OK = 'tw:mt-4 tw:rounded-xl tw:bg-emerald-50 tw:p-4 tw:text-sm tw:text-emerald-800';
@@ -381,7 +410,8 @@ export function PaymentResult() {
   return (
     <div className={PAGE}>
       <div className="tw:mx-auto tw:max-w-xl tw:rounded-3xl tw:border tw:border-slate-200 tw:bg-white tw:p-8 tw:text-center tw:shadow-xl">
-        <h1 className="tw:text-2xl tw:font-bold">Kết quả thanh toán {gate}</h1>
+        {ok && <CheckCircle2 size={56} className="tw:mx-auto tw:mb-4 tw:text-emerald-600" aria-hidden="true" />}
+        <h1 className="tw:text-2xl tw:font-bold">{ok ? 'Đặt phòng thành công' : `Kết quả thanh toán ${gate}`}</h1>
         {saved && <p className="tw:mt-2 tw:text-xs tw:text-slate-500">Mã booking: <strong>{saved.code}</strong></p>}
         {mockOrder && !ok && !failed && (
           <div className="tw:mt-4">
@@ -391,7 +421,7 @@ export function PaymentResult() {
         )}
         {info.s === 'loading' && <p role="status" className={BOX_WAIT}>Đang kiểm tra trạng thái đơn…</p>}
         {info.s === 'error' && <p role="alert" className={BOX_BAD}>Chưa kiểm tra được trạng thái đơn: {info.msg}</p>}
-        {ok && <p role="status" className={BOX_OK}>Thanh toán thành công. Trạng thái đơn: <strong>{statusCopy(status)}</strong>.</p>}
+        {ok && <><p role="status" className={BOX_OK}>Thanh toán thành công. Đơn đặt phòng của bạn đã được xác nhận.</p><p className="tw:mt-4 tw:text-sm tw:text-slate-600">{state.user ? 'Xem thông tin đặt phòng trong tài khoản của bạn.' : 'Thông tin đặt phòng sẽ được gửi tới email bạn đã nhập. Vui lòng đăng nhập hoặc đăng ký để xem đơn đặt phòng trong tài khoản.'}</p></>}
         {failed && <p role="alert" className={BOX_BAD}>Đơn <strong>{statusCopy(status)}</strong> nên chưa thanh toán được. Hãy đặt lại phòng, hoặc vào “Theo dõi booking” bằng mã booking và số điện thoại để xem chi tiết.</p>}
         {waiting && !pendingTimeout && <p role="status" className={BOX_WAIT}>Đang chờ xác nhận thanh toán từ {gate}. Trang sẽ tự kiểm tra lại, hoặc bấm “Kiểm tra lại”.</p>}
         {pendingTimeout && (simFail || hint === 'fail'
@@ -406,7 +436,7 @@ export function PaymentResult() {
         {error && <p role="alert" className="tw:mt-3 tw:rounded-xl tw:bg-rose-50 tw:p-3 tw:text-xs tw:font-semibold tw:text-rose-700">{error}</p>}
         {saved && info.s !== 'loading' && !ok && !failed && <button type="button" disabled={busy} onClick={() => { tries.current = 0; check(); }} className={BTN2}>Kiểm tra lại</button>}
         {saved && waiting && (pendingTimeout || mockOrder) && <button type="button" disabled={busy} onClick={regetLink} className={BTN2}>Thanh toán lại / lấy lại liên kết</button>}
-        <button type="button" onClick={toTrack} className="tw:mt-6 tw:min-h-11 tw:w-full tw:rounded-xl tw:bg-blue-600 tw:text-sm tw:font-bold tw:text-white">Theo dõi booking</button>
+        <button type="button" onClick={ok ? toBookings : toTrack} className="tw:mt-6 tw:min-h-11 tw:w-full tw:rounded-xl tw:bg-blue-600 tw:text-sm tw:font-bold tw:text-white">{ok ? (state.user ? 'Xem đơn đặt phòng' : 'Đăng nhập để xem đơn') : 'Theo dõi booking'}</button>
       </div>
     </div>
   );
@@ -418,6 +448,7 @@ const LIMIT_NOTE = `Mật khẩu ${PASSWORD_MIN}-${PASSWORD_MAX} ký tự`;
 function MyBookings() {
   const go = useGo();
   const [st, setSt] = useState({ items: [], next: null, loading: true, more: false, error: '' });
+  const [claim, setClaim] = useState(() => ({ code: '', phone: '', busy: false, message: '', ok: false, ...readGuestBookingClaims().at(-1) }));
   const load = (cursor) => {
     setSt((v) => ({ ...v, loading: !cursor, more: !!cursor, error: '' }));
     return listMyBookings(cursor)
@@ -426,9 +457,29 @@ function MyBookings() {
   };
   useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const open = (b) => { setTrackPrefill(b.guest?.phone ? `${b.code} ${b.guest.phone}` : b.code); go('track'); };
+  const submitClaim = async (event) => {
+    event.preventDefault();
+    const code = claim.code.trim().toUpperCase();
+    const phone = claim.phone.trim();
+    setClaim((v) => ({ ...v, busy: true, message: '', ok: false }));
+    try {
+      await claimGuestBooking(code, phone);
+      removeGuestBookingClaim({ code, phone });
+      setClaim({ code: '', phone: '', busy: false, message: 'Đã liên kết đơn đặt phòng với tài khoản.', ok: true });
+      await load();
+    } catch (error) {
+      setClaim((v) => ({ ...v, busy: false, message: describeAuthError(error), ok: false }));
+    }
+  };
   return (
     <section className="tw:mt-8" aria-labelledby="my-bookings" data-testid="my-bookings">
       <h2 id="my-bookings" className="tw:text-lg tw:font-bold">Đơn đặt phòng của tôi</h2>
+      <form onSubmit={submitClaim} className="tw:mt-4 tw:grid tw:gap-3 tw:rounded-xl tw:border tw:border-slate-200 tw:p-4 tw:sm:grid-cols-[1fr_1fr_auto] tw:sm:items-end" data-testid="claim-guest-booking">
+        <label className="tw:grid tw:gap-2 tw:text-xs tw:font-semibold">Mã đơn<RequiredMark /><input required maxLength={50} autoComplete="off" className="tw:uppercase" placeholder="AR-XXXXXXXX" value={claim.code} onChange={(e) => setClaim((v) => ({ ...v, code: e.target.value, message: '' }))} /></label>
+        <label className="tw:grid tw:gap-2 tw:text-xs tw:font-semibold">Số điện thoại đặt phòng<RequiredMark /><input required maxLength={30} type="tel" inputMode="tel" autoComplete="tel" value={claim.phone} onChange={(e) => setClaim((v) => ({ ...v, phone: e.target.value, message: '' }))} /></label>
+        <button className="tw:min-h-11 tw:rounded-xl tw:bg-blue-600 tw:px-4 tw:text-xs tw:font-bold tw:text-white tw:disabled:opacity-60" disabled={claim.busy}>{claim.busy ? 'Đang liên kết…' : 'Liên kết đơn cũ'}</button>
+        {claim.message && <p className="tw:text-xs tw:sm:col-span-3" role={claim.ok ? 'status' : 'alert'}>{claim.message}</p>}
+      </form>
       {st.loading && <p role="status" className="tw:mt-4 tw:rounded-xl tw:bg-slate-50 tw:p-4 tw:text-xs tw:text-slate-500">Đang tải đơn đặt phòng…</p>}
       {st.error && <div role="alert" className="tw:mt-4 tw:rounded-xl tw:bg-rose-50 tw:p-4 tw:text-xs tw:font-semibold tw:text-rose-700">{st.error} <button type="button" onClick={() => load(st.items.length ? st.next : undefined)} className="tw:ml-2 tw:underline">Thử lại</button></div>}
       {!st.loading && !st.error && !st.items.length && <p className="tw:mt-4 tw:rounded-xl tw:bg-slate-50 tw:p-5 tw:text-xs tw:leading-6 tw:text-slate-500">Bạn chưa có đơn nào gắn với tài khoản. Đặt phòng khi đang đăng nhập, đơn sẽ hiện ở đây.</p>}
@@ -488,7 +539,7 @@ export function Account() {
   const logout = () => { dispatch({ type: 'logout' }); dispatch({ type: 'go', screen: 'home' }); };
 
   if (!user) {
-    return <div className={PAGE}><div className="tw:mx-auto tw:max-w-3xl"><Back /><div className="tw:mt-6 tw:rounded-3xl tw:border tw:border-slate-200 tw:bg-white tw:p-8 tw:text-center tw:shadow-xl"><h1 className="tw:text-xl tw:font-bold">Bạn chưa đăng nhập</h1><p className="tw:mt-2 tw:text-xs tw:text-slate-500">Đăng nhập để xem hồ sơ, đơn đặt phòng, mã giảm giá và khiếu nại.</p><button type="button" onClick={() => go('login')} className="tw:mt-5 tw:min-h-11 tw:rounded-xl tw:bg-blue-600 tw:px-6 tw:text-xs tw:font-bold tw:text-white">Đăng nhập</button></div></div></div>;
+    return <div className={PAGE}><div className="tw:mx-auto tw:max-w-3xl"><Back /><div className="tw:mt-6 tw:rounded-3xl tw:border tw:border-slate-200 tw:bg-white tw:p-8 tw:text-center tw:shadow-xl"><h1 className="tw:text-xl tw:font-bold">Bạn chưa đăng nhập</h1><p className="tw:mt-2 tw:text-xs tw:text-slate-500">Đăng nhập để xem hồ sơ, đơn đặt phòng, mã giảm giá và khiếu nại.</p><button type="button" onClick={() => { setBookingLogin(tab === 'don-dat-phong'); go('login'); }} className="tw:mt-5 tw:min-h-11 tw:rounded-xl tw:bg-blue-600 tw:px-6 tw:text-xs tw:font-bold tw:text-white">Đăng nhập</button></div></div></div>;
   }
   const initial = (user.name || user.username || '?').trim().charAt(0).toUpperCase();
   const ITEM = 'tw:flex tw:min-h-11 tw:shrink-0 tw:items-center tw:gap-3 tw:rounded-xl tw:border tw:px-3 tw:text-sm tw:font-semibold';
@@ -521,8 +572,7 @@ export function Account() {
               : (
                 <>
                   <dl className="tw:grid tw:gap-3 tw:text-sm tw:sm:grid-cols-2" data-testid="account-info">
-                    <div className="tw:rounded-xl tw:bg-slate-50 tw:p-4"><dt className="tw:text-[11px] tw:text-slate-500">Họ và tên</dt><dd className="tw:mt-1 tw:break-words tw:font-bold">{user.fullName || user.username}</dd></div>
-                    <div className="tw:rounded-xl tw:bg-slate-50 tw:p-4"><dt className="tw:text-[11px] tw:text-slate-500">Tên đăng nhập</dt><dd className="tw:mt-1 tw:break-all tw:font-bold">{user.username}</dd></div>
+                    <div className="tw:rounded-xl tw:bg-slate-50 tw:p-4 tw:sm:col-span-2"><dt className="tw:text-[11px] tw:text-slate-500">Họ và tên</dt><dd className="tw:mt-1 tw:break-words tw:font-bold">{user.fullName || user.name || 'Chưa cập nhật'}</dd></div>
                     <div className="tw:rounded-xl tw:bg-slate-50 tw:p-4 tw:sm:col-span-2"><dt className="tw:text-[11px] tw:text-slate-500">Email</dt><dd className="tw:mt-1 tw:break-all tw:font-bold" data-testid="account-email">{user.email || <span className="tw:font-normal tw:text-slate-400">Chưa có email</span>}</dd></div>
                   </dl>
                   <EditProfile />

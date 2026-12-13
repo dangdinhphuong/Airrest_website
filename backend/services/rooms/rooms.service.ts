@@ -8,6 +8,7 @@ import type { AuthContext } from '../../lib/jwt';
 import { actorOf, writeAudit } from '../audit';
 import { imageViews } from '../hotels/profile';
 import { intervalsForCheck, loadActiveIntervals } from './availability';
+import { serviceLinks, syncRoomServices, type RoomService } from './roomServices';
 
 const FIVE_YEARS_MS = 5 * 365 * 24 * 3600_000;
 
@@ -23,8 +24,8 @@ export async function resolveHotelId(auth: AuthContext, hotelId?: string): Promi
 }
 
 // Ảnh trả về dạng view {key, url}; managedByRooms = tồn đang do danh sách phòng quản lý (có ít nhất 1 dòng trong rooms).
-type RoomTypeView = Omit<RoomTypeDoc, 'images'> & { images: ReturnType<typeof imageViews>; roomCount: number; managedByRooms: boolean };
-const toView = (rt: RoomTypeDoc, roomCount: number): RoomTypeView => ({ ...rt, images: imageViews(rt.images), roomCount, managedByRooms: roomCount > 0 });
+type RoomTypeView = Omit<RoomTypeDoc, 'images'> & { images: ReturnType<typeof imageViews>; roomCount: number; managedByRooms: boolean; services: RoomService[]; serviceIds: string[] };
+const toView = (rt: RoomTypeDoc, roomCount: number, services: RoomService[] = []): RoomTypeView => ({ ...rt, images: imageViews(rt.images), roomCount, managedByRooms: roomCount > 0, services, serviceIds: services.map((s) => s.id) });
 const roomCountOf = async (tx: Db, id: string) => (await tx.query<{ n: number }>('SELECT count(*) AS n FROM rooms WHERE room_type_id = $1', [id])).rows[0]!.n;
 
 export async function listRoomTypes(auth: AuthContext, q: { hotelId?: string; includeRetired: boolean }): Promise<RoomTypeView[]> {
@@ -35,7 +36,8 @@ export async function listRoomTypes(auth: AuthContext, q: { hotelId?: string; in
       [hotelId],
     )
   ).rows;
-  return rows.map(({ roomCount, ...rt }) => toView(rt as RoomTypeDoc, roomCount));
+  const links = await serviceLinks(db, hotelId);
+  return rows.map(({ roomCount, ...rt }) => toView(rt as RoomTypeDoc, roomCount, links.get(rt.id) ?? []));
 }
 
 export async function createRoomType(auth: AuthContext, hotelId: string | undefined, body: CreateRoomTypeBody, requestId?: string): Promise<RoomTypeView> {
@@ -49,9 +51,10 @@ export async function createRoomType(auth: AuthContext, hotelId: string | undefi
           [hid, body.code, body.name, body.capacity, body.beds, body.areaM2, body.totalRooms, body.baseNightVnd, body.hourly ? json(body.hourly) : null, body.description ?? null, body.view ?? null, body.amenities ?? [], body.smoking ?? false, body.maxAdults ?? null, body.maxChildren ?? null, json(body.images ?? []), body.nonRefundablePct ?? null],
         )
       ).rows[0]!;
+      await syncRoomServices(tx, hid, created.id, body.serviceIds ?? []);
       if (body.hourly) await syncHourlyTag(tx, hid);
       await writeAudit({ actor: actorOf(auth), action: 'ROOM_TYPE.CREATE', entity: { type: 'room_type', id: created.id }, hotelId: hid, after: { code: created.code, totalRooms: created.totalRooms }, requestId }, tx);
-      return toView(created, 0);
+      return toView(created, 0, (await serviceLinks(tx, hid)).get(created.id) ?? []);
     });
   } catch (e) {
     if (isDuplicateKey(e)) throw new AppError(409, 'ROOM_CODE_TAKEN', 'Mã loại phòng đã tồn tại trong khách sạn');
@@ -88,7 +91,7 @@ export async function updateRoomType(auth: AuthContext, hotelId: string | undefi
   const reactivate = patch.active === true && Object.keys(patch).length === 1;
   return withTransaction(async (tx) => {
     const before = await lockRoomType(tx, hid, id, reactivate);
-    if (before.retiredAt) return toView(await reactivateRoomType(tx, auth, hid, before, requestId), await roomCountOf(tx, id));
+    if (before.retiredAt) return toView(await reactivateRoomType(tx, auth, hid, before, requestId), await roomCountOf(tx, id), (await serviceLinks(tx, hid)).get(id) ?? []);
     const roomCount = await roomCountOf(tx, id);
     // Loại đã có phòng riêng lẻ: total_rooms = số phòng ACTIVE, chỉ đổi qua danh sách phòng.
     if (roomCount > 0 && patch.totalRooms !== undefined && patch.totalRooms !== before.totalRooms) throw new AppError(409, 'TOTAL_MANAGED_BY_ROOMS', 'Tổng số phòng do danh sách phòng quản lý, hãy thêm/ngừng/xóa phòng thay vì sửa số', { totalRooms: before.totalRooms });
@@ -114,6 +117,7 @@ export async function updateRoomType(auth: AuthContext, hotelId: string | undefi
           patch.nonRefundablePct === undefined ? before.pricing.nonRefundablePct ?? null : patch.nonRefundablePct],
       )
     ).rows[0]!;
+    if (patch.serviceIds !== undefined) await syncRoomServices(tx, hid, id, patch.serviceIds);
     if (patch.hourly || patch.active !== undefined) await syncHourlyTag(tx, hid);
     await writeAudit(
       {
@@ -127,7 +131,7 @@ export async function updateRoomType(auth: AuthContext, hotelId: string | undefi
       },
       tx,
     );
-    return toView(next, roomCount);
+    return toView(next, roomCount, (await serviceLinks(tx, hid)).get(id) ?? []);
   });
 }
 

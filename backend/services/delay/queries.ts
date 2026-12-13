@@ -53,7 +53,7 @@ export async function listPayerFlightPassengers(auth: AuthContext, flightId: str
   const n = (list: DelayFlightPaxDoc[], c: string) => list.filter((p) => p.category === c).length;
   const groups = [...byPnr].map(([pnr, list]) => ({
     pnr, counts: { adult: n(list, 'ADULT'), child: n(list, 'CHILD'), infant: n(list, 'INFANT'), total: list.length },
-    passengers: list.map((p) => ({ id: p.id, pnr: p.pnr, fullName: p.fullName, age: p.age, category: p.category, isRepresentative: p.isRepresentative, email: p.contactEmail ?? p.email ?? null, phone: p.contactPhone ?? p.phone ?? null, specialNeeds: p.specialNeeds, simulated: p.simulated, roomConfirmed: p.roomConfirmed })),
+    passengers: list.map((p) => ({ id: p.id, pnr: p.pnr, fullName: p.fullName, age: p.age, category: p.category, isRepresentative: p.isRepresentative, gender: p.gender ?? null, citizenId: p.citizenId ?? null, email: p.contactEmail ?? p.email ?? null, phone: p.contactPhone ?? p.phone ?? null, specialNeeds: p.specialNeeds, simulated: p.simulated, roomConfirmed: p.roomConfirmed })),
   }));
   return { flight: flightView(f), total: pax.length, groups };
 }

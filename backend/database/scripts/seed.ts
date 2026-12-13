@@ -20,9 +20,8 @@ const HOTEL_ID = '65000000-0000-4000-8000-000000000001';
 
   await db.query(
     `INSERT INTO hotels (id, code, name, slug, status, location, airports, amenities, policy, approval, rating, address, description, contact)
-     VALUES ($1, 'HAN-DEMO-01', 'Khách sạn Demo Nội Bài', 'han-demo-01', 'ACTIVE', $2::jsonb, $3::jsonb, $4, $5::jsonb, '{"manual":true}', '{"avg":4.5,"count":12}', $6::jsonb, $7, $8::jsonb)
-     ON CONFLICT (code) DO UPDATE SET name = EXCLUDED.name, slug = EXCLUDED.slug, airports = EXCLUDED.airports, approval = EXCLUDED.approval,
-       address = EXCLUDED.address, description = EXCLUDED.description, contact = EXCLUDED.contact, updated_at = now()`,
+     VALUES ($1, 'HAN-01', 'Sao Mai', 'han-01', 'ACTIVE', $2::jsonb, $3::jsonb, $4, $5::jsonb, '{"manual":true}', '{"avg":4.5,"count":12}', $6::jsonb, $7, $8::jsonb)
+     ON CONFLICT (code) DO NOTHING`,
     [
       HOTEL_ID,
       json({ type: 'Point', coordinates: [105.8, 21.2] }),
@@ -34,7 +33,7 @@ const HOTEL_ID = '65000000-0000-4000-8000-000000000001';
       json({ phone: '+84901000001', email: 'demo@khachsan.mo' }),
     ],
   );
-  const hotel = (await db.query<{ id: string }>("SELECT id FROM hotels WHERE code = 'HAN-DEMO-01'")).rows[0]!;
+  const hotel = (await db.query<{ id: string }>("SELECT id FROM hotels WHERE code = 'HAN-01'")).rows[0]!;
 
   const hasRoom = (await db.query("SELECT 1 FROM room_types WHERE hotel_id = $1 AND name = 'Phòng Deluxe'", [hotel.id])).rowCount;
   if (!hasRoom) {
@@ -103,7 +102,7 @@ const HOTEL_ID = '65000000-0000-4000-8000-000000000001';
   );
   console.log(`Hoạt động mô phỏng: ${await seedActivity()}`);
   console.log(`Seed xong. Hotel ${hotel.id}, tài khoản: letan@demo.airrest.vn / admin@demo.airrest.vn (mật khẩu: SEED_PASSWORD)`);
-  console.log(`Doanh nghiệp mẫu: ${await seedBusinesses()} (mỗi sân bay một doanh nghiệp)`);
+  console.log(`Doanh nghiệp mẫu: ${await seedBusinesses()} (mỗi doanh nghiệp 3 cơ sở)`);
   await ensureBusinesses();
   await closeDb();
 })().catch((e) => {

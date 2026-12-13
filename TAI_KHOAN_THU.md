@@ -1,41 +1,42 @@
 # Tài khoản thử Airrest theo actor
 
-## Tài khoản đang hoạt động — cập nhật 09/12/2026
+## Tài khoản đang hoạt động — kiểm tra trực tiếp 12/12/2026
 
-Đã seed lại **83 tài khoản** vào PostgreSQL Docker cục bộ (`db:5432/airrest`) phục vụ website [Airrest](https://airrest.dpdns.org/dang-nhap). Trước khi seed, bảng `accounts` có **0 bản ghi**, nên không có tài khoản cũ cần xóa.
+Đã truy vấn **chỉ đọc** PostgreSQL mà container `api` hiện kết nối qua `backend/.env`. Cơ sở dữ liệu đang có **112 tài khoản `ACTIVE`**, bao gồm **83 tài khoản thuộc bộ `seedAccounts.ts`** và **29 tài khoản khác**. Đây là số liệu hiện trạng, không phải kết quả chạy lại seed hay xóa tài khoản. Trang đăng nhập: [Airrest](https://airrest.dpdns.org/dang-nhap).
 
-**Mật khẩu chung của 83 tài khoản: `DEfLdDC4X817a6MlF2bB65zS`**. Khách (PASSENGER) đăng nhập bằng **username**. Quản trị, khách sạn, tài xế và đơn vị chi trả đăng nhập bằng **email** ở tab **Nhân sự**.
+**Lưu ý mật khẩu:** Mật khẩu chung từng ghi trong phiên bản tài liệu ngày 09/12/2026 **không khớp với hash của cả 83/83 tài khoản thuộc `seedAccounts.ts`** khi kiểm tra ngày 12/12/2026. Đã gỡ mật khẩu cũ khỏi tài liệu để tránh thử sai. **Mật khẩu hiện dùng cho nhóm 83 tài khoản chưa được xác minh.** Không chạy seed để tự ý thay đổi mật khẩu vì các nhánh `ON CONFLICT` không đồng loạt cập nhật `password_hash`. Khách (PASSENGER) đăng nhập bằng **username**. Quản trị, khách sạn, tài xế và đơn vị chi trả đăng nhập bằng **email** ở tab **Nhân sự**.
 
-| Loại tài khoản | Số lượng | Tài khoản có thể dùng để thử |
-|---|---:|---|
-| ADMIN | 12 | `sysadmin1@airrest.mo` |
-| HOTEL | 32 | `chu.han01@khachsan.mo` |
-| DRIVER | 16 | `taixe.han01.1@airrest.vn` |
-| PAYER | 13 | `dv.vna@chitra.mo` |
-| PASSENGER | 10 | `khach01` |
-| **Tổng cộng** | **83** | |
+| Loại tài khoản | `ACTIVE` trong DB | Thuộc bộ 83 tài khoản `seedAccounts.ts` | Ngoài bộ 83 | Ví dụ tên đăng nhập (mật khẩu của bộ 83 chưa xác minh) |
+|---|---:|---:|---:|---|
+| ADMIN | 17 | 12 | 5 | `sysadmin1@airrest.mo` |
+| HOTEL | 47 | 32 | 15 | `chu.han01@khachsan.mo` |
+| DRIVER | 16 | 16 | 0 | `taixe.han01.1@airrest.vn` |
+| PAYER | 13 | 13 | 0 | `dv.vna@chitra.mo` |
+| PASSENGER | 19 | 10 | 9 | `khach01` |
+| **Tổng cộng** | **112** | **83** | **29** | |
 
-Đã xác minh số lượng tài khoản trực tiếp trong PostgreSQL, cùng **24 liên kết `account_hotels`**, **16 hồ sơ `hotel_drivers`** và **22 doanh nghiệp**. Kiểm thử đăng nhập qua tên miền công khai chưa hoàn tất do lệnh kiểm thử bị hệ thống kiểm tra an toàn chặn, vì vậy chưa có kết quả xác nhận đăng nhập HTTP 200 cho các vai trò.
+Các số liệu liên quan ghi nhận cùng thời điểm: **60 khách sạn**, **34 liên kết `account_hotels`**, **16 hồ sơ `hotel_drivers`** và **20 doanh nghiệp**. Việc có 60 khách sạn không có nghĩa mỗi khách sạn đều có tài khoản quản lý mẫu riêng. Chưa xác minh đăng nhập HTTP 200 cho từng vai trò qua tên miền công khai.
 
-Nguồn seed là [`backend/database/scripts/seedAccounts.ts`](backend/database/scripts/seedAccounts.ts). Các tài khoản trên được tạo với mật khẩu mạnh truyền qua biến môi trường `SEED_PASSWORD` khi chạy script trong container `api`. **Script không đồng bộ lại mật khẩu cho toàn bộ tài khoản đã tồn tại nếu chạy lần nữa.**
+Nguồn tài khoản mẫu chính là [`backend/database/scripts/seedAccounts.ts`](backend/database/scripts/seedAccounts.ts), ngoài ra còn có [`seed.ts`](backend/database/scripts/seed.ts), [`seedCatalog.ts`](backend/database/scripts/seedCatalog.ts) và [`seedFleet.ts`](backend/database/scripts/seedFleet.ts). Mật khẩu khi tạo mới lấy từ `SEED_PASSWORD`; hiện trạng mật khẩu phải xác minh trên từng nhóm tài khoản vì script sử dụng các nhánh `ON CONFLICT` khác nhau.
 
-Tài khoản và mật khẩu này chỉ dành cho môi trường thử nghiệm. Vì website có tên miền công khai, cần đổi hoặc vô hiệu hóa các tài khoản demo trước khi sử dụng dữ liệu thật. Không công khai tệp này trong repository hoặc tài liệu triển khai công cộng.
+Tài khoản và mật khẩu mẫu chỉ dành cho môi trường thử nghiệm. Vì website có tên miền công khai, cần đổi hoặc vô hiệu hóa các tài khoản demo trước khi sử dụng dữ liệu thật. Không công khai tệp này qua website hoặc tài liệu triển khai công cộng.
 
 Từ migration 033, nhân viên khách sạn có bảng liên kết `account_hotels` (một nhân viên có thể làm nhiều khách sạn, mỗi nơi một vai trò). Các nhóm tài khoản đã được seed nằm ở các bảng chi tiết bên dưới.
 
-## Tài khoản bổ sung từ `db:seed` — chưa nạp trong lần này
+## Tài khoản bổ sung từ `db:seed` — trạng thái kiểm tra 12/12/2026
 
-Những tài khoản dưới đây được định nghĩa bởi script `db:seed` hoặc `db:seed:fleet`; **chúng chưa có trong database hiện tại**. Script `db:seed` dùng `SEED_PASSWORD` (mặc định `ChangeMe123!`), riêng khách `nguoidung` có mật khẩu `Demo@2026`.
+Đã xác minh **13 tài khoản bổ sung đang `ACTIVE`** và mật khẩu của chúng khớp với giá trị seed mặc định hoặc mật khẩu khách demo. Khi kiểm tra, biến `SEED_PASSWORD` trong container `api` đang dùng **giá trị mặc định** `ChangeMe123!`. Riêng `nguoidung` dùng `Demo@2026`. Ngoài 13 tài khoản này, DB còn **8 tài khoản HOTEL dạng `nv.e2e.*`** và **8 tài khoản PASSENGER khác** chưa có mật khẩu thử được xác nhận, nên không đưa vào danh sách đăng nhập mẫu.
 
-| Actor | Tài khoản | Ghi chú |
-|---|---|---|
-| ADMIN (SYSADMIN) | `admin@demo.airrest.vn` | admin demo |
-| ADMIN | `quantri@airrest.mo` (SYSADMIN), `vanhanh@airrest.mo` (OPS), `hotro@airrest.mo` (SUPPORT), `taichinh@airrest.mo` (FINANCE) | từ `seedCatalog` |
-| HOTEL (lễ tân) | `letan@demo.airrest.vn` | khách sạn demo `HAN-DEMO-01` (có Tầng 1 + phòng 101–103) |
-| HOTEL (chủ/quản lý) | `ql.han01@khachsan.mo`, `ql.sgn01@khachsan.mo`, `ql.dad01@khachsan.mo`, `ql.cxr01@khachsan.mo`, `ql.pqc01@khachsan.mo` | chủ khách sạn, thuộc doanh nghiệp của sân bay tương ứng |
-| HOTEL (nhân viên) | `nv.han01@khachsan.mo` | nhân viên HAN-01 (vai trò frontdesk) |
-| HOTEL (chủ, không xe) | `ql.han03@khachsan.mo` | từ `seedFleet`, để thử luồng hết xe |
-| PASSENGER | `nguoidung` / mật khẩu `Demo@2026` | khách mẫu, có sẵn 2 khách sạn yêu thích (HAN-01, SGN-01) |
+| Actor | Tài khoản đã xác minh tồn tại | Mật khẩu đã đối chiếu hash | Ghi chú |
+|---|---|---|---|
+| ADMIN (SYSADMIN) | `admin@demo.airrest.vn` | `ChangeMe123!` | admin demo |
+| ADMIN | `quantri@airrest.mo` (SYSADMIN), `vanhanh@airrest.mo` (OPS), `hotro@airrest.mo` (SUPPORT), `taichinh@airrest.mo` (FINANCE) | `ChangeMe123!` | từ `seedCatalog` |
+| HOTEL (lễ tân) | `letan@demo.airrest.vn` | `ChangeMe123!` | gắn với `HAN-01`, có Tầng 1 + phòng 101–103 theo `seed.ts` |
+| HOTEL (chủ/quản lý) | `ql.han01@khachsan.mo`, `ql.sgn01@khachsan.mo`, `ql.dad01@khachsan.mo`, `ql.cxr01@khachsan.mo`, `ql.pqc01@khachsan.mo` | `ChangeMe123!` | các cơ sở tương ứng |
+| HOTEL (nhân viên) | `nv.han01@khachsan.mo` | `ChangeMe123!` | nhân viên HAN-01 (vai trò frontdesk) |
+| PASSENGER | `nguoidung` | `Demo@2026` | khách mẫu; script `seed.ts` tạo yêu thích HAN-01, SGN-01 nếu chưa có |
+
+**Chưa tồn tại trong lần kiểm tra:** `ql.han03@khachsan.mo` (tài khoản chủ khách sạn không xe từ `db:seed:fleet`). Không sử dụng tài khoản này để thử luồng hết xe cho đến khi được tạo và xác minh.
 
 Mã giảm giá mẫu (khách xem ở `/tai-khoan`): `WELCOME50` (giảm 50.000đ, đơn từ 300.000đ), `AIR10` (giảm 10%).
 
@@ -279,14 +280,14 @@ Các tài khoản `chu.*` là **chủ doanh nghiệp** của sân bay tương �
 
 ## Doanh nghiệp (seed sẵn)
 
-`db:seed` tạo **22 doanh nghiệp đã duyệt**, mỗi sân bay một doanh nghiệp (mã `BIZ-<IATA>`, ví dụ `BIZ-HAN` "Công ty TNHH Khách sạn Hà Nội (mô phỏng)", MST `0301345601`; `BIZ-SGN` MST `0302345602`; các sân bay khác theo quy luật `03NN345(600+NN)`; email liên hệ `lienhe.<iata>@doanhnghiep.mo`). Mọi khách sạn mã `<IATA>-*` thuộc doanh nghiệp tương ứng; tài khoản chủ (`chu.*`, `ql.*`) được gắn vào doanh nghiệp đó. Doanh nghiệp seed chưa có tài khoản "chủ doanh nghiệp" riêng: dùng `chu.<iata><nn>@khachsan.mo`.
+DB hiện có **20 doanh nghiệp** tại thời điểm kiểm tra. Script `db:seed`/`seedCatalog` quản lý doanh nghiệp theo sân bay (mã `BIZ-<IATA>`, ví dụ `BIZ-HAN` "Công ty TNHH Khách sạn Hà Nội (mô phỏng)", MST `0301345601`; `BIZ-SGN` MST `0302345602`; các sân bay khác theo quy luật `03NN345(600+NN)`; email liên hệ `lienhe.<iata>@doanhnghiep.mo`). Khách sạn mã `<IATA>-*` được gắn theo doanh nghiệp tương ứng khi seed/backfill; tài khoản chủ (`chu.*`, `ql.*`) thuộc doanh nghiệp được phân quyền. Doanh nghiệp seed chưa có tài khoản "chủ doanh nghiệp" riêng: dùng tài khoản `chu.*` hoặc `ql.*` đã được gán quyền.
 
-Muốn thử luồng đăng ký → duyệt từ đầu (doanh nghiệp mới): Đăng nhập > tab "Nhân sự" > "Đăng ký doanh nghiệp" (mật khẩu ≥ 12 ký tự, tự đặt); đăng nhập `sysadmin1@airrest.mo` > Quản trị > Doanh nghiệp > Duyệt; chủ đăng nhập bằng email vừa đăng ký > "Khách sạn của tôi" > Tạo khách sạn > Gửi hồ sơ; admin duyệt từng khách sạn ở tab Khách sạn. Thử trên PostgreSQL Docker cục bộ, không dùng DB dùng chung.
+Muốn thử luồng đăng ký → duyệt từ đầu (doanh nghiệp mới): Đăng nhập > tab "Nhân sự" > "Đăng ký doanh nghiệp" (mật khẩu ≥ 12 ký tự, tự đặt); đăng nhập `admin@demo.airrest.vn` > Quản trị > Doanh nghiệp > Duyệt; chủ đăng nhập bằng email vừa đăng ký > "Khách sạn của tôi" > Tạo khách sạn > Gửi hồ sơ; admin duyệt từng khách sạn ở tab Khách sạn. Thử trên PostgreSQL Docker cục bộ, không dùng DB dùng chung.
 
 ## Nhân viên làm nhiều khách sạn
 
-Không nằm trong seed (mỗi lần thử tạo mới): đăng nhập `chu.han01@khachsan.mo` > Nhân viên > Thêm nhân viên > tích thêm khách sạn khác (mỗi khách sạn một ô chọn vai trò) > lưu, ghi lại mật khẩu tạm (hiện một lần). Nhân viên đó đăng nhập sẽ có ô chuyển khách sạn ở header; quyền theo vai trò của khách sạn đang chọn. Có sẵn bài E2E `tests/staff-multi-hotel.e2e.ts` (chạy bằng `APP_URL=... npx e2e run tests/staff-multi-hotel.e2e.ts` trên stack cục bộ).
+Không nằm trong seed (mỗi lần thử tạo mới): đăng nhập `ql.han01@khachsan.mo` > Nhân viên > Thêm nhân viên > tích thêm khách sạn khác (mỗi khách sạn một ô chọn vai trò) > lưu, ghi lại mật khẩu tạm (hiện một lần). Nhân viên đó đăng nhập sẽ có ô chuyển khách sạn ở header; quyền theo vai trò của khách sạn đang chọn. Có sẵn bài E2E `tests/staff-multi-hotel.e2e.ts` (chạy bằng `APP_URL=... npx e2e run tests/staff-multi-hotel.e2e.ts` trên stack cục bộ).
 
 ## Nhân viên thử do chủ khách sạn tạo (cổng Khách sạn › Nhân sự)
 
-Không nằm trong seed: đăng nhập `chu.han01@khachsan.mo` (mật khẩu thử như trên), vào Vai trò và phân quyền tạo vai trò "Lễ tân ca đêm" (quyền `booking:read`, `booking:checkin`), rồi Nhân viên › Thêm nhân viên (ví dụ `dem.han01@khachsan.mo`, vai trò đó, nút "Sinh ngẫu nhiên" để lấy mật khẩu tạm, hiện một lần). Nhân viên này chỉ thấy Đặt phòng/Phòng/Tồn phòng/Chi trả/Doanh thu và Cài đặt cá nhân, không thấy tab Nhân viên hay Vai trò. Mọi nhân sự đổi mật khẩu/hồ sơ ở Cài đặt cá nhân (menu người dùng).
+Không nằm trong seed: đăng nhập `ql.han01@khachsan.mo` (sử dụng mật khẩu đã xác minh ở bảng tài khoản bổ sung), vào Vai trò và phân quyền tạo vai trò "Lễ tân ca đêm" (quyền `booking:read`, `booking:checkin`), rồi Nhân viên › Thêm nhân viên (ví dụ `dem.han01@khachsan.mo`, vai trò đó, nút "Sinh ngẫu nhiên" để lấy mật khẩu tạm, hiện một lần). Nhân viên này chỉ thấy Đặt phòng/Phòng/Tồn phòng/Chi trả/Doanh thu và Cài đặt cá nhân, không thấy tab Nhân viên hay Vai trò. Mọi nhân sự đổi mật khẩu/hồ sơ ở Cài đặt cá nhân (menu người dùng).

@@ -13,27 +13,43 @@ import RoomUnits from './RoomUnits';
 import { AMENITIES, MAX_ROOM_TYPE_IMAGES } from './roomLogic';
 
 const HOURLY_EMPTY = { enabled: false, firstHourVnd: '120000', nextHourVnd: '70000', minHours: '1', maxHours: '8', cleaningMin: '30', openFromHour: '', openToHour: '' };
-const EMPTY = { code: '', name: '', capacity: '2', beds: '1', areaM2: '0', totalRooms: '1', baseNightVnd: '500000', nonRefundablePct: '', hourly: HOURLY_EMPTY, description: '', view: '', amenities: [], smoking: false, maxAdults: '', maxChildren: '', images: [] };
+const EMPTY = { code: '', name: '', capacity: '2', beds: '1', areaM2: '0', baseNightVnd: '500000', nonRefundablePct: '', hourly: HOURLY_EMPTY, description: '', view: '', amenities: [], serviceIds: [], smoking: false, maxAdults: '', maxChildren: '', images: [] };
 const hourlyInitial = (h) => (h ? { enabled: !!h.enabled, firstHourVnd: String(h.firstHourVnd ?? 120000), nextHourVnd: String(h.nextHourVnd ?? 70000), minHours: String(h.minHours ?? 1), maxHours: String(h.maxHours ?? 8), cleaningMin: String(h.cleaningMin ?? 30), openFromHour: h.openFromHour == null ? '' : String(h.openFromHour), openToHour: h.openToHour == null ? '' : String(h.openToHour) } : HOURLY_EMPTY);
 // Cấu hình giờ gửi lên backend: tắt thì chỉ { enabled: false } (giữ giá đã nhập trong form, không gửi).
 const hourlyBody = (h) => (h.enabled ? { enabled: true, firstHourVnd: Number(h.firstHourVnd), nextHourVnd: Number(h.nextHourVnd), minHours: Number(h.minHours), maxHours: Number(h.maxHours), cleaningMin: Number(h.cleaningMin), ...(h.openFromHour !== '' && { openFromHour: Number(h.openFromHour) }), ...(h.openToHour !== '' && { openToHour: Number(h.openToHour) }) } : { enabled: false });
 const hourlyText = (h) => (h?.enabled ? `${money(h.firstHourVnd)} giờ đầu + ${money(h.nextHourVnd)}/giờ (${h.minHours}-${h.maxHours} giờ)` : 'Không');
-const NUM = ['capacity', 'beds', 'areaM2', 'totalRooms', 'baseNightVnd'];
+const NUM = ['baseNightVnd'];
 
-function RoomForm({ initial, editing, managed, busy, onSubmit, onCancel }) {
+function RoomForm({ initial, editing, busy, services, onAddService, onSubmit, onCancel }) {
   const [v, setV] = useState(initial);
+  const [newService, setNewService] = useState('');
+  const [serviceError, setServiceError] = useState('');
+  const [adding, setAdding] = useState(false);
   const setH = (k) => (e) => setV({ ...v, hourly: { ...v.hourly, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value } });
   const set = (k) => (e) => setV({ ...v, [k]: k === 'code' ? e.target.value.toUpperCase() : e.target.value });
   const submit = (e) => {
     e.preventDefault();
-    const body = { ...v, ...Object.fromEntries(NUM.map((k) => [k, Number(v[k])])), hourly: hourlyBody(v.hourly), images: v.images.map((i) => i.key), description: v.description.trim(), view: v.view.trim() };
-    for (const k of ['maxAdults', 'maxChildren', 'nonRefundablePct']) body[k] = v[k] === '' ? null : Number(v[k]);
-    if (editing) delete body.code;
-    else {
+    const body = {
+      ...v,
+      ...Object.fromEntries(NUM.map((k) => [k, Number(v[k])])),
+      capacity: editing ? Number(v.capacity) : 2,
+      beds: editing ? Number(v.beds) : 1,
+      areaM2: editing ? Number(v.areaM2) : 0,
+      hourly: hourlyBody(v.hourly),
+      images: v.images.map((i) => i.key),
+      description: v.description.trim(),
+    };
+    for (const k of ['nonRefundablePct']) body[k] = v[k] === '' ? null : Number(v[k]);
+    for (const k of ['view', 'maxAdults', 'maxChildren', 'smoking']) delete body[k];
+    if (editing) {
+      delete body.code;
+      delete body.totalRooms;
+    } else {
+      body.totalRooms = 0;
+      delete body.images;
       if (!v.hourly.enabled) delete body.hourly;
-      for (const k of ['description', 'view', 'maxAdults', 'maxChildren', 'nonRefundablePct']) if (body[k] === null || body[k] === '') delete body[k];
+      for (const k of ['description', 'nonRefundablePct']) if (body[k] === null || body[k] === '') delete body[k];
     }
-    if (managed) delete body.totalRooms; // do danh sách phòng quản lý
     onSubmit(body);
   };
   return (
@@ -41,16 +57,8 @@ function RoomForm({ initial, editing, managed, busy, onSubmit, onCancel }) {
       <div className="grid-2">
         {!editing && <FormField id="rt-code" label="Mã (2-8 chữ hoa/số)"><input id="rt-code" value={v.code} onChange={set('code')} maxLength={8} required data-testid="rt-code" /></FormField>}
         <FormField id="rt-name" label="Tên"><input id="rt-name" value={v.name} onChange={set('name')} required minLength={2} data-testid="rt-name" /></FormField>
-        <FormField id="rt-cap" label="Sức chứa (người)"><input id="rt-cap" type="number" min="1" max="10" value={v.capacity} onChange={set('capacity')} data-testid="rt-capacity" /></FormField>
-        <FormField id="rt-beds" label="Số giường"><input id="rt-beds" type="number" min="1" max="10" value={v.beds} onChange={set('beds')} data-testid="rt-beds" /></FormField>
-        <FormField id="rt-area" label="Diện tích (m²)"><input id="rt-area" type="number" min="0" max="500" value={v.areaM2} onChange={set('areaM2')} data-testid="rt-area" /></FormField>
-        <FormField id="rt-total" label="Tổng số phòng"><input id="rt-total" type="number" min="0" max="500" value={v.totalRooms} onChange={set('totalRooms')} disabled={managed} data-testid="rt-total" />{managed && <small className="muted" data-testid="rt-total-managed">Do danh sách phòng quản lý (= số phòng đang dùng). Thêm/ngừng/xóa phòng ở khu "Tầng và danh sách phòng".</small>}</FormField>
         <FormField id="rt-price" label="Giá cơ bản mỗi đêm (VND)"><input id="rt-price" type="number" min="1000" max="100000000" step="1000" value={v.baseNightVnd} onChange={set('baseNightVnd')} data-testid="rt-price" /></FormField>
         <FormField id="rt-nr" label="Giảm giá mức Không hoàn hủy (%, 1-50)" hint="Để trống = không bán mức này. Khách chọn mức này sẽ không được hoàn tiền khi hủy."><input id="rt-nr" type="number" min="1" max="50" value={v.nonRefundablePct} onChange={set('nonRefundablePct')} data-testid="rt-nr" /></FormField>
-        <FormField id="rt-view" label="Hướng nhìn"><input id="rt-view" value={v.view} onChange={set('view')} maxLength={100} data-testid="rt-view" /></FormField>
-        <FormField id="rt-adults" label="Người lớn tối đa"><input id="rt-adults" type="number" min="1" max="10" value={v.maxAdults} onChange={set('maxAdults')} data-testid="rt-adults" /></FormField>
-        <FormField id="rt-children" label="Trẻ em tối đa"><input id="rt-children" type="number" min="0" max="10" value={v.maxChildren} onChange={set('maxChildren')} data-testid="rt-children" /></FormField>
-        <label><input type="checkbox" checked={v.smoking} onChange={(e) => setV({ ...v, smoking: e.target.checked })} data-testid="rt-smoking" /> Cho phép hút thuốc</label>
       </div>
       <FormField id="rt-desc" label="Mô tả (tối đa 2000 ký tự)"><textarea id="rt-desc" rows={3} maxLength={2000} value={v.description} onChange={set('description')} data-testid="rt-desc" /></FormField>
       <fieldset className="card" data-testid="rt-amenities">
@@ -59,8 +67,30 @@ function RoomForm({ initial, editing, managed, busy, onSubmit, onCancel }) {
           <label key={code} style={{ marginRight: 14, display: 'inline-block' }}><input type="checkbox" checked={v.amenities.includes(code)} onChange={(e) => setV({ ...v, amenities: e.target.checked ? [...v.amenities, code] : v.amenities.filter((x) => x !== code) })} data-testid={`rt-amen-${code}`} /> {label}</label>
         ))}
       </fieldset>
-      <h4>Ảnh loại phòng</h4>
-      <ImagePicker items={v.images} max={MAX_ROOM_TYPE_IMAGES} onChange={(images) => setV({ ...v, images })} disabled={busy} />
+      <fieldset className="card" data-testid="rt-services">
+        <legend>Dịch vụ đi kèm loại phòng</legend>
+        <p className="muted">Dịch vụ được chọn đã bao gồm trong giá phòng. Có thể dùng lại cho nhiều loại phòng.</p>
+        {services.map((service) => (
+          <label key={service.id} style={{ marginRight: 14, display: 'inline-block' }}>
+            <input type="checkbox" checked={v.serviceIds.includes(service.id)} onChange={(e) => setV((prev) => ({ ...prev, serviceIds: e.target.checked ? [...prev.serviceIds, service.id] : prev.serviceIds.filter((id) => id !== service.id) }))} /> {service.name}
+          </label>
+        ))}
+        <div className="row-actions" style={{ marginTop: 10 }}>
+          <input aria-label="Tên dịch vụ mới" placeholder="Ví dụ: Đưa đón sân bay miễn phí" value={newService} onChange={(e) => setNewService(e.target.value)} maxLength={100} />
+          <button className="btn" type="button" disabled={busy || adding || newService.trim().length < 2} onClick={async () => {
+            setAdding(true);
+            setServiceError('');
+            try {
+              const service = await onAddService(newService.trim());
+              setV((prev) => ({ ...prev, serviceIds: [...prev.serviceIds, service.id] }));
+              setNewService('');
+            } catch (error) { setServiceError(describeError(error)); }
+            finally { setAdding(false); }
+          }}>+ Tạo và chọn dịch vụ</button>
+        </div>
+        {serviceError && <p role="alert">{serviceError}</p>}
+      </fieldset>
+      {editing && <><h4>Ảnh loại phòng</h4><ImagePicker items={v.images} max={MAX_ROOM_TYPE_IMAGES} onChange={(images) => setV({ ...v, images })} disabled={busy} /></>}
       <fieldset className="card" data-testid="rt-hourly" style={{ marginTop: 12 }}>
         <legend>Đặt theo giờ (nhà nghỉ)</legend>
         <label><input type="checkbox" checked={v.hourly.enabled} onChange={setH('enabled')} data-testid="rt-hourly-on" /> Cho đặt theo giờ</label>
@@ -85,6 +115,30 @@ function RoomForm({ initial, editing, managed, busy, onSubmit, onCancel }) {
   );
 }
 
+function ServiceManager({ services, busy, onRename, onDelete }) {
+  const [editing, setEditing] = useState(null);
+  const [name, setName] = useState('');
+  return (
+    <section className="card" style={{ marginTop: 20 }} data-testid="room-service-manager">
+      <h3>Danh mục dịch vụ của khách sạn</h3>
+      <p className="muted">Đổi tên sẽ cập nhật cho tất cả loại phòng đang dùng dịch vụ đó. Muốn xóa, hãy bỏ chọn khỏi các loại phòng trước.</p>
+      {services.map((service) => (
+        <div key={service.id} className="row-actions" style={{ alignItems: 'center', marginBottom: 8 }}>
+          {editing === service.id ? <>
+            <input aria-label="Đổi tên dịch vụ" value={name} maxLength={100} onChange={(e) => setName(e.target.value)} />
+            <button className="btn btn-sm" disabled={busy || name.trim().length < 2} onClick={async () => { if (await onRename(service.id, name.trim())) setEditing(null); }}>Lưu</button>
+            <button className="btn btn-sm" onClick={() => setEditing(null)}>Hủy</button>
+          </> : <>
+            <span>{service.name}</span>
+            <button className="btn btn-sm" disabled={busy} onClick={() => { setEditing(service.id); setName(service.name); }}>Đổi tên</button>
+            <ConfirmAction label="Xóa" tone="danger" ask={`Xóa dịch vụ ${service.name}?`} disabled={busy} onConfirm={() => onDelete(service.id)} />
+          </>}
+        </div>
+      ))}
+    </section>
+  );
+}
+
 // /api/v1/hotel/room-types: danh sách, tạo, sửa, ngừng bán (DELETE = retire).
 export default function Rooms() {
   const { state } = useApp();
@@ -93,6 +147,21 @@ export default function Rooms() {
   const [form, setForm] = useState(null); // null | {} (tạo) | roomType (sửa)
   const act = useAction();
   const l = useLoad(() => H.listRoomTypes(retired), [retired]);
+  const serviceLoad = useLoad(() => H.listRoomServices(), []);
+  const services = serviceLoad.data?.items || [];
+  const createService = async (name) => {
+    const result = await H.createRoomService({ name });
+    serviceLoad.reload();
+    return result.service;
+  };
+  const renameService = async (id, name) => {
+    const success = await act.run(() => H.patchRoomService(id, { name }), 'Đã đổi tên dịch vụ.');
+    if (success) { serviceLoad.reload(); l.reload(); }
+    return success;
+  };
+  const removeService = async (id) => {
+    if (await act.run(() => H.deleteRoomService(id), 'Đã xóa dịch vụ.')) { serviceLoad.reload(); l.reload(); }
+  };
   const save = async (body) => {
     const edit = form.id;
     if (await act.run(() => (edit ? H.patchRoomType(form.id, body) : H.createRoomType(body)), edit ? 'Đã lưu loại phòng.' : 'Đã tạo loại phòng.')) { setForm(null); l.reload(); }
@@ -121,16 +190,18 @@ export default function Rooms() {
   ];
   return (
     <>
-      <PageHeader title="Loại phòng và giá" description="Thay đổi giá và số phòng chỉ áp dụng cho đơn đặt sau đó."
+      <PageHeader title="Loại phòng và giá" description="Thay đổi giá chỉ áp dụng cho đơn đặt sau đó. Số phòng được cập nhật từ danh sách phòng."
         actions={manage && <button className="btn btn-primary" type="button" onClick={() => setForm({})} data-testid="rt-new">Thêm loại phòng</button>} />
       <Toolbar><label><input type="checkbox" checked={retired} onChange={(e) => setRetired(e.target.checked)} data-testid="rt-retired" /> Hiện cả loại đã ngừng bán</label></Toolbar>
       {act.note}
       <Modal open={!!form} onClose={() => setForm(null)} title={form?.id ? `Sửa loại phòng ${form.code}` : 'Thêm loại phòng'} size="lg">
-        {form && <RoomForm key={form.id || 'new'} editing={!!form.id} managed={!!form.managedByRooms} busy={act.busy} onCancel={() => setForm(null)} onSubmit={save}
-          initial={form.id ? { code: form.code, name: form.name, capacity: String(form.capacity), beds: String(form.beds), areaM2: String(form.areaM2), totalRooms: String(form.totalRooms), baseNightVnd: String(form.pricing.baseNightVnd), nonRefundablePct: String(form.pricing.nonRefundablePct ?? ''), hourly: hourlyInitial(form.pricing.hourly), description: form.description || '', view: form.view || '', amenities: form.amenities || [], smoking: !!form.smoking, maxAdults: form.maxAdults == null ? '' : String(form.maxAdults), maxChildren: form.maxChildren == null ? '' : String(form.maxChildren), images: form.images || [] } : EMPTY} />}
+        {form && <RoomForm key={form.id || 'new'} editing={!!form.id} busy={act.busy} services={services} onAddService={createService} onCancel={() => setForm(null)} onSubmit={save}
+          initial={form.id ? { code: form.code, name: form.name, capacity: String(form.capacity), beds: String(form.beds), areaM2: String(form.areaM2), totalRooms: String(form.totalRooms), baseNightVnd: String(form.pricing.baseNightVnd), nonRefundablePct: String(form.pricing.nonRefundablePct ?? ''), hourly: hourlyInitial(form.pricing.hourly), description: form.description || '', view: form.view || '', amenities: form.amenities || [], serviceIds: form.serviceIds || [], smoking: !!form.smoking, maxAdults: form.maxAdults == null ? '' : String(form.maxAdults), maxChildren: form.maxChildren == null ? '' : String(form.maxChildren), images: form.images || [] } : EMPTY} />}
       </Modal>
       <DataTable columns={columns} rows={l.data?.items || []} loading={l.loading} error={l.err && describeError(l.err)} onRetry={l.reload} rowTestid="rt-row"
         emptyTitle="Chưa có loại phòng" empty="Chưa có loại phòng nào." />
+      {serviceLoad.err && <p role="alert">{describeError(serviceLoad.err)}</p>}
+      {manage && <ServiceManager services={services} busy={act.busy} onRename={renameService} onDelete={removeService} />}
       <RoomUnits types={l.data?.items || []} manage={manage} onChanged={l.reload} />
     </>
   );

@@ -3,6 +3,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../api/app';
 import { PERM } from '../config/permissions';
+import { env } from '../config/env';
 import { signAccountToken } from '../lib/jwt';
 import { dispatchDueRequests, dispatchRequest } from '../services/shuttle/dispatch';
 import { closeStaleTrips } from '../services/shuttle/trips';
@@ -14,6 +15,7 @@ const MIN = 60_000;
 
 run('tích hợp: đội xe, điều phối, tài xế, xe ngoài', () => {
   const app = createApp();
+  const originalBookingFlow = env.SHUTTLE_SIM_BOOKING_FLOW;
   let n = 0;
   const ip = () => ({ 'X-Forwarded-For': `10.77.${Math.floor(++n / 250)}.${(n % 250) + 1}` }); // mỗi request một bucket rate limit
   const auth = (t: string) => ({ Authorization: `Bearer ${t}` });
@@ -61,9 +63,10 @@ run('tích hợp: đội xe, điều phối, tài xế, xe ngoài', () => {
   const tripsOf = (requestId: string) => db.query<any>('SELECT * FROM shuttle_trips WHERE request_id = $1 ORDER BY seq', [requestId]).then((r) => r.rows);
 
   beforeAll(async () => {
+    env.SHUTTLE_SIM_BOOKING_FLOW = false;
     await freshDb({ roles: true });
   });
-  afterAll(async () => closeDb());
+  afterAll(async () => { env.SHUTTLE_SIM_BOOKING_FLOW = originalBookingFlow; await closeDb(); });
 
   it('passengers: không gửi = 1 (yêu cầu cũ cũng 1); báo giá trả passengers; ngoài 1..30 -> 422', async () => {
     const c = await setup([]);
@@ -139,7 +142,7 @@ run('tích hợp: đội xe, điều phối, tài xế, xe ngoài', () => {
     expect((await call('get', `/api/v1/admin/bookings/${b.id}/events`, c.owner)).status).toBe(403);
     // Khách xem bản rút gọn: có loại sự kiện + thời điểm, không có actor.
     const g = (await lookup(b)).body;
-    expect(g.stage).toBe('BOOKED'); // chiều đón xong nhưng chưa check-in
+    expect(g.stage).toBe('PICKUP_IN'); // chiều đón đã xong, bước tiếp theo là check-in
     expect(g.events.length).toBeGreaterThan(5);
     expect(Object.keys(g.events[0]).sort()).toEqual(['at', 'type']);
   });
@@ -330,6 +333,32 @@ run('tích hợp: đội xe, điều phối, tài xế, xe ngoài', () => {
     await setStatus(bad.id, 'CANCELLED');
     expect((await guest('/call-now', { code: bad.code, phone: bad.phone }, `cn-${randomUUID()}`)).body.error.code).toBe('BOOKING_NOT_ELIGIBLE');
     expect(await count('booking_events', "booking_id = $1 AND type = 'SHUTTLE_CALL_NOW'", [b.id])).toBe(1);
+
+    const checkedOut = await mkBooking(c);
+    await setStatus(checkedOut.id, 'CHECKED_OUT');
+    const out = await guest('/call-now', {
+      code: checkedOut.code,
+      phone: checkedOut.phone,
+      passengers: 2,
+      location: 'Sảnh khách sạn',
+      pickupLat: 21.21,
+      pickupLng: 105.81,
+    }, `cn-out-${randomUUID()}`);
+    expect(out.status, JSON.stringify(out.body)).toBe(201);
+    expect(out.body.shuttle).toMatchObject({
+      direction: 'TO_AIRPORT',
+      passengers: 2,
+      location: 'Sảnh khách sạn',
+      pickupLat: 21.21,
+      pickupLng: 105.81,
+      status: 'REQUESTED',
+    });
+    const tooMany = await guest('/call-now', {
+      code: checkedOut.code,
+      phone: checkedOut.phone,
+      passengers: 11,
+    }, `cn-out-${randomUUID()}`);
+    expect(tooMany.body.error.code).toBe('SHUTTLE_PASSENGERS_EXCEED_GUESTS');
 
     // Hủy sau khi lên xe -> 409; trước đó (tài xế đã nhận) hủy được và chuyến CANCELLED.
     const [t] = await tripsOf(r.body.shuttle.id);

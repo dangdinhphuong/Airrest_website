@@ -151,6 +151,7 @@ export async function listStaffRequests(auth: AuthContext, q: StaffRequestsQuery
 
 // Lệnh hoàn do hủy/đổi: chỉ GHI (PENDING, due_at vô hạn), không gọi cổng thanh toán; luồng thanh toán bật lại sẽ kích hoạt.
 export async function createRequestRefund(tx: Db, b: BookingDoc, key: string, amountVnd: number, reasonCode: 'CANCEL_APPROVED' | 'CHANGE_DOWNSIZE', now: Date, requestId?: string): Promise<string | null> {
+  if (b.payment.method !== 'SEPAY' || b.payment.status !== 'PAID' || b.payment.paidVnd <= 0) return null;
   const amount = Math.min(amountVnd, b.payment.paidVnd - b.payment.refundedVnd - (await legRefundedVnd(tx, b.id))); // trừ phần chiều xe đã hoàn riêng
   if (amount <= 0) return null;
   const pay = (await tx.query<{ id: string; method: string }>("SELECT id, method FROM payments WHERE booking_id = $1 AND status = 'SUCCEEDED' ORDER BY paid_at DESC LIMIT 1", [b.id])).rows[0];
@@ -176,6 +177,7 @@ async function applyCancel(tx: Db, cr: ChangeRequestDoc, b: BookingDoc, actor: A
   // Số hoàn = phần phòng theo báo giá đã duyệt; tiền xe không bao giờ hoàn (báo giá có shuttleRefundVnd = 0).
   await cancelShuttlesForBooking(tx, b.id, actor, 'Booking đã hủy', requestId);
   const refundId = await createRequestRefund(tx, b, `cancel:${cr.id}`, Number(cr.quote.refundVnd ?? 0), 'CANCEL_APPROVED', now, requestId);
+  if (refundId) await tx.query("UPDATE bookings SET payment_status = 'PENDING_REFUND', updated_at = $2 WHERE id = $1", [b.id, now]);
   await writeAudit({ actor, action: 'BOOKING.CANCEL', entity: { type: 'booking', id: b.id }, hotelId: b.hotelId, bookingId: b.id, before: { status: b.status }, after: { status: 'CANCELLED' }, requestId }, tx);
   publishBookingStatus(b, 'CANCELLED');
   return { refundId, newStatus: 'CANCELLED' };

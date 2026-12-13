@@ -7,10 +7,13 @@ import { describeError, setAuthToken, setGuestToken } from '../lib/api';
 import BusinessRegister from './BusinessRegister';
 import { BUSINESS_LOGIN_MSG } from '../data/business';
 import { FULLNAME_MAX, PASSWORD_MIN, USERNAME_MAX, describeAuthError, loginPassenger, registerPassenger, validateRegister } from '../data/user';
+import { startGoogleLogin, signOutGoogle } from '../lib/googleAuth';
+import { claimGuestBooking, readGuestBookingClaims, removeGuestBookingClaim, takeBookingLogin, setBookingLogin } from '../data/user';
+import { RequiredMark } from '../components/ui';
 
 const PAYER_SUSPENDED_MSG = 'Đơn vị chi trả của bạn đang bị tạm ngưng. Vui lòng liên hệ Airrest để được kích hoạt lại.';
 
-function PasswordInput({ id, value, onChange, autoComplete, invalid, show, onToggle, placeholder }) {
+function PasswordInput({ id, value, onChange, autoComplete, invalid, show, onToggle, placeholder, required }) {
   return (
     <div className="hero-input-box" style={{ position: 'relative' }}>
       <LockKeyhole size={17} style={{ color: '#94a3b8', flexShrink: 0 }} />
@@ -20,6 +23,7 @@ function PasswordInput({ id, value, onChange, autoComplete, invalid, show, onTog
         value={value}
         onChange={onChange}
         autoComplete={autoComplete}
+        required={required}
         aria-invalid={invalid || undefined}
         placeholder={placeholder || `Tối thiểu ${PASSWORD_MIN} ký tự`}
       />
@@ -61,10 +65,20 @@ export default function Login() {
   };
 
   // Lưu token khách (sessionStorage), bỏ token nhân sự rồi vào store. Chỉ gọi khi đăng nhập/đăng ký thành công.
-  const enter = ({ token, user }, screen) => {
+  const enter = async ({ token, user }, screen) => {
+    void signOutGoogle().catch(() => undefined);
     setAuthToken(null);
     setGuestToken(token);
-    dispatch({ type: 'userLogin', user, screen });
+    const bookingLogin = takeBookingLogin();
+    if (bookingLogin) {
+      for (const item of readGuestBookingClaims()) {
+        try {
+          await claimGuestBooking(item.code, item.phone);
+          removeGuestBookingClaim(item);
+        } catch { /* MyBookings retains the claim for manual retry. */ }
+      }
+    }
+    dispatch({ type: 'userLogin', user, screen: bookingLogin ? 'account' : screen, partnerTab: bookingLogin ? 'don-dat-phong' : null });
   };
 
   const submitLogin = async (e) => {
@@ -76,7 +90,7 @@ export default function Login() {
     }
     setBusy(true);
     try {
-      enter(await loginPassenger(u, form.password), 'home');
+      await enter(await loginPassenger(u, form.password), 'home');
     } catch (err) {
       setErrors({ form: describeAuthError(err) });
       setBusy(false);
@@ -92,7 +106,7 @@ export default function Login() {
     }
     setBusy(true);
     try {
-      enter(await registerPassenger({ email: form.regEmail, username: form.regUsername, fullName: form.fullName, password: form.regPassword }), 'account');
+      await enter(await registerPassenger({ email: form.regEmail, username: form.regUsername, fullName: form.fullName, password: form.regPassword }), 'account');
     } catch (err) {
       setErrors(err?.code === 'USERNAME_TAKEN' ? { username: describeAuthError(err) } : err?.code === 'EMAIL_TAKEN' ? { email: describeAuthError(err) } : { form: describeAuthError(err) });
       setBusy(false);
@@ -112,12 +126,19 @@ export default function Login() {
     finally { setBusy(false); }
   };
 
+  const submitGoogle = async () => {
+    setBusy(true);
+    setErrors({});
+    try { await startGoogleLogin(); }
+    catch (err) { setErrors({ form: err?.message || 'Không thể đăng nhập Google.' }); setBusy(false); }
+  };
+
   return (
     <div className="auth-split-wrapper" data-testid="auth-page">
       <div style={{ width: '100%', maxWidth: '1020px', marginBottom: '12px' }}>
         <button
           type="button"
-          onClick={() => dispatch({ type: 'go', screen: 'home' })}
+          onClick={() => { setBookingLogin(false); dispatch({ type: 'go', screen: 'home' }); }}
           data-testid="auth-continue"
           style={{ background: 'transparent', border: 'none', color: '#1262e8', fontWeight: '700', fontSize: '13px', display: 'inline-flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}
         >
@@ -209,15 +230,15 @@ export default function Login() {
                 Tài khoản quản trị do AIRREST cấp; doanh nghiệp khách sạn tự đăng ký hồ sơ để được duyệt. Chức năng hiển thị theo quyền được cấp cho tài khoản.
               </p>
               <div className="hero-input-field">
-                <label htmlFor="s-email">Email</label>
+                <label htmlFor="s-email">Email<RequiredMark /></label>
                 <div className="hero-input-box">
                   <Mail size={17} style={{ color: '#94a3b8' }} />
                   <input id="s-email" type="email" value={staff.email} onChange={(e) => { setStaff((v) => ({ ...v, email: e.target.value })); setErrors({}); }} autoComplete="username" data-testid="staff-email" placeholder="ten@khachsan.vn" required />
                 </div>
               </div>
               <div className="hero-input-field">
-                <label htmlFor="s-pw">Mật khẩu</label>
-                <PasswordInput id="s-pw" value={staff.password} onChange={(e) => { setStaff((v) => ({ ...v, password: e.target.value })); setErrors({}); }} autoComplete="current-password" show={show} onToggle={() => setShow((v) => !v)} placeholder="Mật khẩu" />
+                <label htmlFor="s-pw">Mật khẩu<RequiredMark /></label>
+                <PasswordInput id="s-pw" value={staff.password} onChange={(e) => { setStaff((v) => ({ ...v, password: e.target.value })); setErrors({}); }} autoComplete="current-password" show={show} onToggle={() => setShow((v) => !v)} placeholder="Mật khẩu" required />
               </div>
               {errors.staff && (
                 <p style={{ background: '#fff1f2', border: '1px solid #fecdd3', color: '#be123c', padding: '10px 14px', borderRadius: '10px', fontSize: '12.5px', fontWeight: '600', margin: '12px 0' }} role="alert" data-testid="staff-error">{errors.staff}</p>
@@ -286,10 +307,14 @@ export default function Login() {
                 </button>
               </div>
 
+              <button type="button" onClick={submitGoogle} disabled={busy} data-testid="google-auth" style={{ width: '100%', padding: '13px', marginBottom: '15px', background: '#fff', color: '#334155', border: '1px solid #cbd5e1', borderRadius: 10, cursor: 'pointer', fontWeight: 700 }}>
+                Tiếp tục với Google
+              </button>
+
               {tab === 'login' ? (
                 <form onSubmit={submitLogin} noValidate>
                   <div className="hero-input-field">
-                    <label htmlFor="a-user">Tên đăng nhập</label>
+                    <label htmlFor="a-user">Tên đăng nhập<RequiredMark /></label>
                     <div className="hero-input-box">
                       <Mail size={17} style={{ color: '#94a3b8' }} />
                       <input
@@ -305,7 +330,7 @@ export default function Login() {
                   </div>
 
                   <div className="hero-input-field">
-                    <label htmlFor="a-pw">Mật khẩu</label>
+                    <label htmlFor="a-pw">Mật khẩu<RequiredMark /></label>
                     <PasswordInput
                       id="a-pw"
                       value={form.password}
@@ -313,6 +338,7 @@ export default function Login() {
                       autoComplete="current-password"
                       show={show}
                       onToggle={() => setShow((v) => !v)}
+                      required
                     />
                   </div>
 
@@ -336,7 +362,7 @@ export default function Login() {
               ) : (
                 <form onSubmit={submitRegister} noValidate>
                   <div className="hero-input-field">
-                    <label htmlFor="a-remail">Email *</label>
+                    <label htmlFor="a-remail">Email<RequiredMark /></label>
                     <div className="hero-input-box">
                       <Mail size={17} style={{ color: '#94a3b8' }} />
                       <input
@@ -356,7 +382,7 @@ export default function Login() {
                   </div>
 
                   <div className="hero-input-field">
-                    <label htmlFor="a-ruser">Tên đăng nhập *</label>
+                    <label htmlFor="a-ruser">Tên đăng nhập<RequiredMark /></label>
                     <div className="hero-input-box">
                       <UserRound size={17} style={{ color: '#94a3b8' }} />
                       <input
@@ -375,7 +401,7 @@ export default function Login() {
                   </div>
 
                   <div className="hero-input-field">
-                    <label htmlFor="a-name">Họ và tên *</label>
+                    <label htmlFor="a-name">Họ và tên<RequiredMark /></label>
                     <div className="hero-input-box">
                       <UserRound size={17} style={{ color: '#94a3b8' }} />
                       <input
@@ -386,13 +412,14 @@ export default function Login() {
                         autoComplete="name"
                         placeholder="Nguyễn Minh Anh"
                         data-testid="register-name"
+                        required
                       />
                     </div>
                     {errors.fullName && <small className="ui-error">{errors.fullName}</small>}
                   </div>
 
                   <div className="hero-input-field">
-                    <label htmlFor="a-rpw">Mật khẩu *</label>
+                    <label htmlFor="a-rpw">Mật khẩu<RequiredMark /></label>
                     <PasswordInput
                       id="a-rpw"
                       value={form.regPassword}
@@ -401,6 +428,7 @@ export default function Login() {
                       invalid={!!errors.password}
                       show={show}
                       onToggle={() => setShow((v) => !v)}
+                      required
                     />
                     {errors.password && <small style={{ color: '#ef4444', fontSize: '11.5px', fontWeight: '600' }}>{errors.password}</small>}
                   </div>

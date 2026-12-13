@@ -106,7 +106,7 @@ export function EventLog({ fetchPage }) {
   useEffect(() => { load(undefined); }, [load]);
   const sum = shuttleSummary(st.items);
   const rows = [
-    ...st.hist.map((h, i) => ({ key: `h${i}`, at: h.at, who: h.by?.type, text: describe({ type: 'STATUS', to: h.to, reason: h.reasonCode || h.reason }) })),
+    ...st.hist.map((h, i) => ({ key: `h${i}`, at: h.at, who: h.by?.type, text: describe({ type: 'STATUS', to: h.to, reason: h.reasonCode || h.reason }), note: h.reasonNote })),
     ...st.items.map((e) => ({ key: `e${e.seq}`, at: e.at, who: e.actor_type ?? e.actorType, text: describe(e) })),
   ].sort((a, b) => new Date(a.at) - new Date(b.at));
   return (
@@ -117,7 +117,7 @@ export function EventLog({ fetchPage }) {
       {st.err && <ErrorState title="Không tải được nhật ký" onRetry={() => load(undefined)}>{describeError(st.err)}</ErrorState>}
       {!st.loading && !st.err && !rows.length && <p className="muted" data-testid="empty">Chưa có sự kiện nào.</p>}
       <ol className="timeline">
-        {rows.map((r) => <li key={r.key} data-testid="event-row"><time>{fmtDT(r.at)}</time><span>{r.text}</span><small>{ACTOR[r.who] || r.who || 'Hệ thống'}</small></li>)}
+        {rows.map((r) => <li key={r.key} data-testid="event-row"><time>{fmtDT(r.at)}</time><span>{r.text}{r.note && <span className="tw:block tw:mt-1 tw:font-semibold">Lý do: {r.note}</span>}</span><small>{ACTOR[r.who] || r.who || 'Hệ thống'}</small></li>)}
       </ol>
       {st.next != null && <p><button type="button" className="btn btn-sm" onClick={() => load(st.next)} disabled={st.more} data-testid="load-more">{st.more ? 'Đang tải…' : 'Tải thêm'}</button></p>}
     </section>

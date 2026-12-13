@@ -1,0 +1,91 @@
+# Financial State Machines
+
+## Obligation
+
+```mermaid
+stateDiagram-v2
+  [*] --> PROJECTED
+  PROJECTED --> RECOGNIZED
+  PROJECTED --> CANCELLED
+  RECOGNIZED --> ADJUSTED
+  RECOGNIZED --> PARTIALLY_SETTLED
+  ADJUSTED --> PARTIALLY_SETTLED
+  PARTIALLY_SETTLED --> SETTLED
+  RECOGNIZED --> SETTLED
+```
+
+## Funding allocation
+
+```mermaid
+stateDiagram-v2
+  [*] --> PENDING
+  PENDING --> CONFIRMED
+  PENDING --> FAILED
+  CONFIRMED --> AVAILABLE
+  AVAILABLE --> RESERVED
+  RESERVED --> CONSUMED
+  RESERVED --> AVAILABLE: release
+  CONSUMED --> REVERSED: approved reversal
+```
+
+## Payout request
+
+```mermaid
+stateDiagram-v2
+  [*] --> REQUESTED
+  REQUESTED --> IN_RECONCILIATION
+  IN_RECONCILIATION --> APPROVED
+  IN_RECONCILIATION --> REJECTED
+  IN_RECONCILIATION --> DISPUTED
+  DISPUTED --> IN_RECONCILIATION
+  APPROVED --> PAYMENT_PENDING
+  PAYMENT_PENDING --> PAID
+  PAYMENT_PENDING --> FAILED
+  PAYMENT_PENDING --> UNKNOWN
+  UNKNOWN --> PAID
+  UNKNOWN --> FAILED
+```
+
+## Payout instruction
+
+```mermaid
+stateDiagram-v2
+  [*] --> CREATED
+  CREATED --> APPROVED
+  APPROVED --> PROCESSING
+  PROCESSING --> SUCCEEDED
+  PROCESSING --> FAILED
+  PROCESSING --> UNKNOWN
+  UNKNOWN --> SUCCEEDED: provider/bank query
+  UNKNOWN --> FAILED: confirmed failure
+  FAILED --> APPROVED: retry after review
+```
+
+## Dispute
+
+```mermaid
+stateDiagram-v2
+  [*] --> OPEN
+  OPEN --> UNDER_REVIEW
+  UNDER_REVIEW --> ACCEPTED
+  UNDER_REVIEW --> REJECTED
+  UNDER_REVIEW --> PARTIALLY_ACCEPTED
+  ACCEPTED --> RESOLVED
+  REJECTED --> RESOLVED
+  PARTIALLY_ACCEPTED --> RESOLVED
+```
+
+## Finance period
+
+```mermaid
+stateDiagram-v2
+  [*] --> OPEN
+  OPEN --> CLOSING
+  CLOSING --> CLOSED
+  CLOSING --> OPEN: close checks fail
+  CLOSED --> REOPEN_REQUESTED
+  REOPEN_REQUESTED --> REOPENED: checker approves
+  REOPEN_REQUESTED --> CLOSED: rejected
+  REOPENED --> CLOSING
+```
+

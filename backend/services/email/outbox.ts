@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { env } from '../../config/env';
-import { db, json } from '../../database/pg';
+import { db, json, type Db } from '../../database/pg';
 import { logger } from '../../lib/logger';
 import { getTransport, type MailTransport } from './transport';
 
@@ -18,9 +18,9 @@ export interface EnqueueInput {
 }
 
 /** Ghi thư vào outbox. Trả { enqueued:false } nếu dedupeKey đã có (đã enqueue trước đó). Email sai -> ném lỗi, không ghi gì. */
-export async function enqueueEmail(i: EnqueueInput): Promise<{ id?: string; enqueued: boolean }> {
+export async function enqueueEmail(i: EnqueueInput, tx: Db = db): Promise<{ id?: string; enqueued: boolean }> {
   const to = normalizeEmail(i.to);
-  const r = await db.query<{ id: string }>(
+  const r = await tx.query<{ id: string }>(
     `INSERT INTO email_outbox (to_email, to_name, template, payload, subject, body_text, body_html, dedupe_key, booking_id)
      VALUES ($1,$2,$3,$4::jsonb,$5,$6,$7,$8,$9) ON CONFLICT (dedupe_key) DO NOTHING RETURNING id`,
     [to, i.toName ?? null, i.template, json(i.payload ?? {}), i.subject, i.text, i.html ?? null, i.dedupeKey ?? null, i.bookingId ?? null],
@@ -35,7 +35,8 @@ const backoffSec = (attempts: number) => Math.min(30 * 2 ** (attempts - 1), 3600
  * Lấy tối đa `batchSize` thư đến hạn rồi gửi. Nhận thư bằng một UPDATE ... FOR UPDATE SKIP LOCKED (tăng attempts + gia hạn thuê),
  * nên nhiều instance cùng chạy không gửi trùng một thư. Trả số thư gửi được / lỗi.
  */
-export async function processOutbox(batchSize = 10, transport: MailTransport = getTransport(), maxAttempts = env.EMAIL_MAX_ATTEMPTS): Promise<{ sent: number; failed: number }> {
+export async function processOutbox(batchSize = 10, transport?: MailTransport, maxAttempts = env.EMAIL_MAX_ATTEMPTS): Promise<{ sent: number; failed: number }> {
+  transport ??= await getTransport();
   if (transport.disabled) return { sent: 0, failed: 0 }; // không nhận thư => không mất thư, không đánh dấu SENT, không tăng attempts
   const claimed = (
     await db.query<any>(

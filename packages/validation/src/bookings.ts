@@ -25,6 +25,7 @@ export const bookingShuttleBody = z
             airport: airportCode.optional(),
             location: z.string().trim().max(200).optional(),
             note: z.string().trim().max(300).optional(),
+            passengers: z.number().int().min(1).max(30).optional(),
           })
           .strict(),
       )
@@ -96,7 +97,7 @@ export const createBookingBody = z
     guest: z.object({
       fullName: z.string().trim().min(2).max(100),
       phone,
-      email: z.string().email().max(200).optional(),
+      email: z.string().trim().toLowerCase().email().max(200).optional(),
     }),
   })
   .refine((b) => b.children <= b.guests, { message: '`children` không được vượt `guests` (guests đã gồm trẻ em)', path: ['children'] })
@@ -141,6 +142,10 @@ export type GroupLookupBody = z.infer<typeof groupLookupBody>;
 
 export const rejectBookingBody = z.object({ reason: z.string().trim().min(3).max(500) });
 export type RejectBookingBody = z.infer<typeof rejectBookingBody>;
+export const cancelBookingBody = z.object({ reason: z.string().trim().min(3).max(500) });
+export type CancelBookingBody = z.infer<typeof cancelBookingBody>;
+export const noShowBookingBody = z.object({ reason: z.string().trim().min(3).max(500).optional() });
+export type NoShowBookingBody = z.infer<typeof noShowBookingBody>;
 
 export const idParams = z.object({ id: uuid });
 

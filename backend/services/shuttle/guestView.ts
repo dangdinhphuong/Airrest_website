@@ -1,4 +1,5 @@
 import { db } from '../../database/pg';
+import { env } from '../../config/env';
 import type { BookingDoc, HotelDoc, ShuttleRequestDoc } from '../../database/types';
 import { simFields } from './route';
 import { photoUrlOf } from './trips';
@@ -15,26 +16,32 @@ export function guestTripView(t: any) {
   if (t.status === 'CANCELLED') return { ...base, status: 'CANCELLED', cancelReason: cancelReasonOf(t.cancelNote) };
   if (t.kind === 'EXTERNAL') {
     const has = !!t.shareUrl;
+    const simulated = t.simulated ? simFields(t) : {};
     return {
       ...base, status: t.status, reason: t.externalReason ?? null, message: EXTERNAL_MESSAGE, provider: t.provider ?? null, simulated: !!t.simulated,
       ...(has && { shareUrl: t.shareUrl, shareHost: new URL(t.shareUrl).hostname }),
       ...(t.extPlate && { vehicle: { plate: t.extPlate } }),
       ...((t.extDriverName || t.extPhone) && { driver: { name: t.extDriverName ?? null, phone: t.extPhone ?? null } }),
       ...(t.extEtaAt && { etaAt: t.extEtaAt }),
+      ...(simulated.position && { positionSimulated: true }),
+      ...simulated,
     };
   }
   // Xe của khách sạn: trước khi tài xế nhận chỉ là "đang tìm xe" (SEARCHING), không lộ xe/tài xế dự kiến.
-  if (!ACCEPTED_PLUS.includes(t.status)) return { ...base, status: 'SEARCHING' };
+  if (!ACCEPTED_PLUS.includes(t.status)) return { ...base, status: 'SEARCHING', ...(t.route && { route: t.route }) };
+  const simulated = simFields(t);
   return {
     ...base, status: t.status,
     vehicle: { plate: t.plate, seats: t.vehicleSeats, model: t.model ?? null },
     driver: { name: t.driverName, phone: t.driverPhone, photoUrl: photoUrlOf(t.photoKey) },
-    ...simFields(t),
+    ...(t.route && { route: t.route }),
+    ...(simulated.position && { positionSimulated: true }),
+    ...simulated,
   };
 }
 
 export interface ShuttleGuestView {
-  id: string; direction: string; airport: string; pickupAt: Date; location?: string; note?: string; priceVnd: number; status: string; passengers: number; cancelReason: string | null;
+  id: string; direction: string; airport: string; pickupAt: Date; location?: string; pickupLat?: number; pickupLng?: number; note?: string; priceVnd: number; status: string; passengers: number; cancelReason: string | null;
   driver?: { name: string; phone: string }; updatedAt: Date; trips: ReturnType<typeof guestTripView>[];
 }
 
@@ -55,7 +62,7 @@ export async function loadGuestShuttles(bookingId: string, only?: string): Promi
     )
   ).rows;
   return reqs.map((s) => ({
-    id: s.id, direction: s.direction, airport: s.airportIata, pickupAt: s.pickupAt, location: s.location, note: s.note, priceVnd: s.priceVnd, status: s.status, passengers: s.passengers, cancelReason: s.status === 'CANCELLED' ? cancelReasonOf(s.cancelNote) : null,
+    id: s.id, direction: s.direction, airport: s.airportIata, pickupAt: s.pickupAt, location: s.location, pickupLat: s.pickupLat, pickupLng: s.pickupLng, note: s.note, priceVnd: s.priceVnd, status: s.status, passengers: s.passengers, cancelReason: s.status === 'CANCELLED' ? cancelReasonOf(s.cancelNote) : null,
     driver: s.driver, updatedAt: s.updatedAt, trips: trips.filter((t) => t.guestRequestId === s.id).map((t) => guestTripView({ ...t, seats: t.ownSeats })),
   }));
 }
@@ -70,19 +77,22 @@ export async function guestHotel(b: Pick<BookingDoc, 'hotelId' | 'hotelSnapshot'
 }
 
 export type Stage = 'BOOKED' | 'PICKUP_IN' | 'CHECKED_IN' | 'CHECKED_OUT' | 'PICKUP_OUT' | 'DONE' | 'CANCELLED';
-const MOVING = ['EN_ROUTE', 'ARRIVED', 'ONBOARD'];
+const MOVING = ['ACCEPTED', 'EN_ROUTE', 'ARRIVED', 'ONBOARD'];
 
 /** Trạng thái chung suy ra từ trạng thái đơn + các yêu cầu xe (không có cột riêng). */
 export function deriveStage(bookingStatus: string, shuttles: ShuttleGuestView[]): Stage {
   if (['CANCELLED', 'REJECTED', 'EXPIRED', 'NO_SHOW'].includes(bookingStatus)) return 'CANCELLED';
   const on = (dir: string) => shuttles.filter((s) => s.direction === dir && ['REQUESTED', 'ASSIGNED'].includes(s.status));
-  const moving = (dir: string) => on(dir).some((s) => s.trips.some((t) => MOVING.includes(t.status)));
+  const inboundStarted = shuttles.some((s) => s.direction === 'TO_HOTEL' &&
+    (s.status === 'DONE' || s.trips.some((t) => ['ACCEPTED', ...MOVING, 'DROPPED_OFF'].includes(t.status))));
+  const outboundStarted = shuttles.some((s) => s.direction === 'TO_AIRPORT' &&
+    (s.status === 'DONE' || s.trips.some((t) => ['ACCEPTED', ...MOVING, 'DROPPED_OFF'].includes(t.status))));
   if (bookingStatus === 'CHECKED_OUT') {
     if (on('TO_AIRPORT').length) return 'PICKUP_OUT';
     return shuttles.some((s) => s.direction === 'TO_AIRPORT' && s.status === 'DONE') ? 'DONE' : 'CHECKED_OUT';
   }
-  if (bookingStatus === 'CHECKED_IN') return moving('TO_AIRPORT') ? 'PICKUP_OUT' : 'CHECKED_IN';
-  return moving('TO_HOTEL') ? 'PICKUP_IN' : 'BOOKED';
+  if (bookingStatus === 'CHECKED_IN') return outboundStarted ? 'PICKUP_OUT' : 'CHECKED_IN';
+  return inboundStarted ? 'PICKUP_IN' : 'BOOKED';
 }
 
 const GUEST_EVENTS = ['SHUTTLE_REQUESTED', 'SHUTTLE_CALL_NOW', 'TRIP_OFFERED', 'TRIP_ACCEPTED', 'TRIP_REASSIGNED', 'TRIP_EN_ROUTE', 'TRIP_ARRIVED', 'TRIP_ONBOARD', 'TRIP_DROPPED_OFF', 'TRIP_CANCELLED', 'EXTERNAL_NEEDED', 'EXTERNAL_LINK_SET', 'SHUTTLE_CANCELLED', 'SHUTTLE_DONE'];
@@ -91,5 +101,5 @@ const GUEST_EVENTS = ['SHUTTLE_REQUESTED', 'SHUTTLE_CALL_NOW', 'TRIP_OFFERED', '
 export async function guestShuttleState(b: Pick<BookingDoc, 'id' | 'status' | 'hotelId' | 'hotelSnapshot'>) {
   const shuttles = await loadGuestShuttles(b.id);
   const events = (await db.query<{ at: Date; type: string }>('SELECT at, type FROM booking_events WHERE booking_id = $1 AND type = ANY($2::text[]) ORDER BY seq LIMIT 200', [b.id, GUEST_EVENTS])).rows;
-  return { stage: deriveStage(b.status, shuttles), shuttles, events, hotel: await guestHotel(b) };
+  return { bookingStatus: b.status, stage: deriveStage(b.status, shuttles), shuttles, events, hotel: await guestHotel(b), simulatedBookingFlow: env.SHUTTLE_SIM_BOOKING_FLOW };
 }

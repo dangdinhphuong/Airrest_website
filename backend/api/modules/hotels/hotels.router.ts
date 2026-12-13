@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { serviceLinks } from '../../../services/rooms/roomServices';
 import { z } from 'zod';
 import { db } from '../../../database/pg';
 import type { HotelDoc, RoomTypeDoc } from '../../../database/types';
@@ -96,9 +97,10 @@ hotelsRouter.get('/:id', validate({ params: idParams, query: idQuery }), async (
   if (!hotel) throw new AppError(404, 'HOTEL_NOT_FOUND', 'Không tìm thấy khách sạn');
   const roomTypes = (await db.query<RoomTypeDoc>('SELECT * FROM room_types WHERE hotel_id = $1 AND active', [hotel.id])).rows;
   const detail = new Map(roomTypes.map((rt) => [rt.id, rt]));
+  const links = await serviceLinks(db, hotel.id);
   const rooms = ((await publicRooms([hotel.id], window)).get(hotel.id) ?? []).map((r) => {
     const rt = detail.get(r.id);
-    return { ...r, description: rt?.description ?? null, view: rt?.view ?? null, smoking: rt?.smoking ?? false, amenities: rt?.amenities ?? [], images: imageViews(rt?.images) };
+    return { ...r, description: rt?.description ?? null, view: rt?.view ?? null, smoking: rt?.smoking ?? false, amenities: rt?.amenities ?? [], services: (links.get(r.id) ?? []).map((s) => s.name), images: imageViews(rt?.images) };
   });
   const stats = (await db.query<{ floors: number; totalRooms: number }>('SELECT (SELECT count(*)::int FROM floors WHERE hotel_id = $1) AS floors, COALESCE(sum(total_rooms), 0)::int AS total_rooms FROM room_types WHERE hotel_id = $1 AND active', [hotel.id])).rows[0]!;
   res.json({ hotel: { ...toPublic(hotel), stay: stayPolicy(hotel.policy), stats }, rooms, window });

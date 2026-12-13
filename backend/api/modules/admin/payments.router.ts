@@ -15,7 +15,7 @@ export const adminPaymentsRouter = Router();
 const listQuery = z.object({
   status: z.string().max(30).optional(),
   bookingId: uuid.optional(),
-  method: z.enum(['SEPAY']).optional(), // lọc theo cổng (chỉ còn SePay; đơn cũ VNPay/MoMo vẫn hiển thị khi không lọc)
+  method: z.enum(['SEPAY']).optional(), // Chỉ hỗ trợ cổng SePay.
   anomaly: z.enum(['true']).optional(), // chỉ giao dịch bất thường
   limit: limitQuery,
   cursor: seqCursor.optional(),

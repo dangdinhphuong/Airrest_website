@@ -1947,3 +1947,19 @@ Tất cả đường dẫn tương đối với `go/apps/manufacture/test/Airres
 | v0.5 | Audit v0.4: từ điển trạng thái (1.7); câu L2 mô phỏng (2.1); hậu tố (Blocked) cho FR-005, NFR-008, NFR-009, BR-007, DR-002; làm mềm diễn đạt pháp lý; thêm PRODUCT_DECISION_REGISTER.md và READINESS_AUDIT.md. Không đổi ID, số lượng yêu cầu hay AC |
 | v0.6 | Thêm ba tác nhân theo chỉ đạo của chủ sản phẩm (26/10/2026): ACT-05 khách sạn (gồm lái xe), ACT-06 quản trị, ACT-01 đổi tên thành người dùng cuối. Thêm FR-024…FR-034, BR-015…BR-017, NFR-010, DR-010…DR-012, UIR-012…UIR-014, UC-014…UC-019 (Proposed, ngoài MVP, không có AC); OQ-38…OQ-42; D-25…D-29. Không sửa `docs/MVP.md`; không đổi ID hay AC đã có |
 
+## Phụ lục D. Google Auth cho hành khách — AIRREST-AUTH-GOOGLE-001
+
+Phạm vi mở rộng được yêu cầu ngày 12/12/2026, theo dõi bằng ID GA riêng.
+
+| ID | Yêu cầu / tiêu chí nghiệm thu |
+|---|---|
+| GA-FR-01 | Login và đăng ký hành khách có nút Google, sử dụng Supabase Auth OAuth PKCE, callback đúng origin. |
+| GA-FR-02 | Xác minh danh tính Google trên API, tạo hồ sơ hành khách lần đầu, tái sử dụng tài khoản khi đăng nhập lại. |
+| GA-FR-03 | Email trùng yêu cầu liên kết với tài khoản hành khách hiện có bằng thông tin xác thực hợp lệ, không tạo hồ sơ trùng. |
+| GA-FR-04 | Giữ booking khách vãng lai, claim khi khớp mã/phone và chưa có chủ; giữ dữ liệu pending nếu thất bại. |
+| GA-FR-05 | Xử lý callback lỗi/hủy/hết hạn, session và logout theo cơ chế hiện tại. |
+| GA-NFR-01 | Không cấp quyền admin/nhân viên; bảo vệ mapping, token, secret và giới hạn request; không phá luồng login cũ. |
+| GA-NFR-02 | Kiểm thử localhost, production, desktop, mobile và các ca lỗi; nghiệm thu bằng chứng thực tế. |
+
+Trạng thái: triển khai một phần đã kiểm thử, OAuth thực tế còn chờ cấu hình. Chi tiết tại [Architecture & design](../auth-google/ARCHITECTURE_AND_DESIGN.md), [Test cases](../auth-google/TEST_CASES.md).
+

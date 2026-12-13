@@ -230,7 +230,7 @@ run('tích hợp: API Admin (tài khoản, cấu hình, audit, khách sạn)', (
     });
 
     it('đề xuất cũ còn tồn: duyệt hoặc từ chối được, kể cả bởi người đã đề xuất', async () => {
-      const pending = { type: 'MOMO', labelMasked: 'TK ****5678', detailsEnc: 'x', requestedBy: '00000000-0000-0000-0000-000000000000', requestedAt: new Date() };
+      const pending = { type: 'BANK', labelMasked: 'TK ****5678', detailsEnc: 'x', requestedBy: '00000000-0000-0000-0000-000000000000', requestedAt: new Date() };
       await db.query("UPDATE hotels SET payout_account = jsonb_set(COALESCE(payout_account, '{}'::jsonb), '{pendingChange}', $2::jsonb) WHERE id = $1", [hotelId, JSON.stringify(pending)]);
       const rej = await request(app).post(`/api/v1/admin/hotels/${hotelId}/payout-account/reject`).set(auth('FIN')).send({ reason: 'Tên không khớp giấy phép' });
       expect(rej.status).toBe(200);
@@ -295,6 +295,13 @@ run('tích hợp: API Admin (tài khoản, cấu hình, audit, khách sạn)', (
       const byActor = await request(app).get(`/api/v1/admin/audit-logs?actorId=${ids.A}&limit=100`).set(auth('A'));
       expect(byActor.body.items.length).toBeGreaterThan(5);
       expect(byActor.body.items.every((i: { actor: { id: string } }) => i.actor.id === ids.A)).toBe(true);
+      expect(byActor.body.items[0].actor).toMatchObject({
+        name: 'a@airrest.vn',
+        fullName: 'a@airrest.vn',
+        email: 'a@airrest.vn',
+        roleName: 'Quản trị hệ thống',
+        profileIsCurrent: true,
+      });
       const byEntity = await request(app).get(`/api/v1/admin/audit-logs?entityType=hotel&entityId=${hotelId}`).set(auth('A'));
       expect(byEntity.body.items.length).toBeGreaterThan(3);
       expect((await request(app).get('/api/v1/admin/audit-logs').set(auth('OPS'))).status).toBe(403);

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { ArrowLeft, Check, CheckCircle2, Headphones, HelpCircle, Send, ShieldCheck } from 'lucide-react';
 import { useApp } from '../state/store';
-import { Notice, SimBadge } from '../components/Common';
+import { Notice, RequiredMark, SimBadge } from '../components/Common';
 
 const FAQ = [
   {
@@ -146,7 +146,7 @@ export default function Support() {
 
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '14px' }}>
                 <div className="hero-input-field">
-                  <label htmlFor="s-name">Tên liên hệ *</label>
+                  <label htmlFor="s-name">Tên liên hệ<RequiredMark /></label>
                   <div className="hero-input-box">
                     <input
                       id="s-name"
@@ -159,7 +159,7 @@ export default function Support() {
                 </div>
 
                 <div className="hero-input-field">
-                  <label htmlFor="s-contact">Email hoặc số điện thoại *</label>
+                  <label htmlFor="s-contact">Email hoặc số điện thoại<RequiredMark /></label>
                   <div className="hero-input-box">
                     <input
                       id="s-contact"
@@ -201,7 +201,7 @@ export default function Support() {
                 </div>
 
                 <div className="hero-input-field" style={{ gridColumn: '1 / -1' }}>
-                  <label htmlFor="s-subject">Tiêu đề *</label>
+                  <label htmlFor="s-subject">Tiêu đề<RequiredMark /></label>
                   <div className="hero-input-box">
                     <input
                       id="s-subject"
@@ -214,7 +214,7 @@ export default function Support() {
                 </div>
 
                 <div className="hero-input-field" style={{ gridColumn: '1 / -1' }}>
-                  <label htmlFor="s-desc">Mô tả chi tiết *</label>
+                  <label htmlFor="s-desc">Mô tả chi tiết<RequiredMark /></label>
                   <textarea
                     id="s-desc"
                     rows={4}

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ArrowRight, Building2, FileText, Mail, Phone, UserRound } from 'lucide-react';
 import { describeError } from '../lib/api';
 import { BUSINESS_PENDING_MSG, PASSWORD_MIN, registerBusiness, validateBusinessRegister } from '../data/business';
+import { RequiredMark } from '../components/ui';
 
 const FIELDS = [
   ['name', 'Tên doanh nghiệp', Building2, 'Công ty TNHH Khách sạn …', 'organization'],
@@ -45,16 +46,16 @@ export default function BusinessRegister({ onBack }) {
       <p style={{ fontSize: 13, color: '#64748b', margin: '0 0 16px', lineHeight: 1.6 }}>Một doanh nghiệp quản lý được nhiều khách sạn. Hồ sơ cần quản trị viên Airrest duyệt trước khi bạn đăng nhập.</p>
       {FIELDS.map(([k, label, Icon, ph, ac, type]) => (
         <div className="hero-input-field" key={k}>
-          <label htmlFor={`b-${k}`}>{label} *</label>
+          <label htmlFor={`b-${k}`}>{label}<RequiredMark /></label>
           <div className="hero-input-box"><Icon size={17} style={{ color: '#94a3b8' }} aria-hidden="true" />
             <input id={`b-${k}`} type={type || 'text'} value={f[k]} onChange={set(k)} placeholder={ph} autoComplete={ac} aria-invalid={!!errors[k] || undefined} data-testid={`biz-${k}`} />
           </div>
           {errors[k] && <small style={errStyle} role="alert" data-testid={`biz-${k}-error`}>{errors[k]}</small>}
         </div>
       ))}
-      {[['password', 'Mật khẩu *', `Tối thiểu ${PASSWORD_MIN} ký tự`], ['confirm', 'Nhập lại mật khẩu *', 'Nhập lại mật khẩu']].map(([k, label, ph]) => (
+      {[['password', 'Mật khẩu', `Tối thiểu ${PASSWORD_MIN} ký tự`], ['confirm', 'Nhập lại mật khẩu', 'Nhập lại mật khẩu']].map(([k, label, ph]) => (
         <div className="hero-input-field" key={k}>
-          <label htmlFor={`b-${k}`}>{label}</label>
+          <label htmlFor={`b-${k}`}>{label}<RequiredMark /></label>
           <div className="hero-input-box"><input id={`b-${k}`} type="password" value={f[k]} onChange={set(k)} placeholder={ph} autoComplete="new-password" aria-invalid={!!errors[k] || undefined} data-testid={`biz-${k}`} /></div>
           {errors[k] && <small style={errStyle} role="alert" data-testid={`biz-${k}-error`}>{errors[k]}</small>}
         </div>

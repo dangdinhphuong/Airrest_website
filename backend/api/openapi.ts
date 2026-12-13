@@ -105,7 +105,7 @@ export const openapi = {
         ['hotelId', 'from', 'to', 'guest'], // cần `rooms` hoặc `roomTypeId`
       ),
       Lookup: obj({ code: { type: 'string', example: 'AR-ABCD1234' }, phone: { type: 'string', example: '0912345678' } }, ['code', 'phone']),
-      Payout: obj({ type: { type: 'string', enum: ['BANK', 'MOMO'] }, accountNo: str, accountName: str, bankCode: str }, ['type', 'accountNo', 'accountName']),
+      Payout: obj({ type: { type: 'string', enum: ['BANK'] }, accountNo: str, accountName: str, bankCode: str }, ['type', 'accountNo', 'accountName']),
     },
   },
   paths: {
@@ -139,6 +139,32 @@ export const openapi = {
         public: true,
         body: body(obj({ username: str, password: str }, ['username', 'password']), { username: 'lananh', password: 'MatKhau123' }),
         extra: { 401: err('INVALID_CREDENTIALS (sai tên/mật khẩu hoặc tài khoản khóa; không phân biệt)') },
+      }),
+    },
+    '/api/v1/auth/passenger/google': {
+      post: op({
+        tag: 'Khách (tài khoản)',
+        summary: 'Trao đổi Supabase Google access token đã xác minh thành JWT AIRREST cho hành khách',
+        public: true,
+        body: body(obj({ accessToken: { type: 'string', minLength: 20 } }, ['accessToken'])),
+        extra: { 401: err('INVALID_GOOGLE_SESSION'), 403: err('GOOGLE_IDENTITY_UNVERIFIED | ACCOUNT_INACTIVE'), 409: err('GOOGLE_LINK_REQUIRED'), 503: err('GOOGLE_AUTH_UNCONFIGURED | AUTH_PROVIDER_UNAVAILABLE') },
+      }),
+    },
+    '/api/v1/auth/passenger/google/link': {
+      post: op({
+        tag: 'Khách (tài khoản)',
+        summary: 'Liên kết Google với tài khoản hành khách hiện có bằng username và mật khẩu AIRREST',
+        public: true,
+        body: body(obj({ accessToken: { type: 'string', minLength: 20 }, username: str, password: str }, ['accessToken', 'username', 'password'])),
+        extra: { 401: err('INVALID_LINK_CREDENTIALS | INVALID_GOOGLE_SESSION'), 409: err('GOOGLE_ALREADY_LINKED') },
+      }),
+    },
+    '/api/v1/me/bookings/claim': {
+      post: op({
+        tag: 'Khách (tài khoản)',
+        summary: 'Liên kết đơn khách vãng lai chưa có chủ bằng mã đặt phòng và số điện thoại chính xác',
+        body: body(obj({ code: str, phone: str }, ['code', 'phone'])),
+        extra: { 404: err('BOOKING_NOT_FOUND'), 409: err('BOOKING_OWNED') },
       }),
     },
     '/api/v1/me/password': {
@@ -196,7 +222,7 @@ export const openapi = {
         public: true,
         params: [{ ...param('Idempotency-Key', 'header'), required: true, description: 'Chuỗi duy nhất mỗi lần đặt, gửi lại cùng key sẽ trả kết quả cũ' }],
         body: body(ref('CreateBooking')),
-        extra: { 201: ok('Đã tạo booking (SEPAY kèm paymentLink). booking: guests, children, shuttle{tripType,legCount}, pricing{roomVnd,shuttleVnd,serviceFeeVnd,totalVnd}; shuttles[] khi có xe cùng đơn'), 422: err('SHUTTLE_NOT_OFFERED | GUESTS_EXCEED_CAPACITY | PICKUP_OUT_OF_STAY_WINDOW | AIRPORT_NOT_SERVED | SHUTTLE_OUT_OF_RANGE | VALIDATION_ERROR'), 409: err('Hết phòng, trùng yêu cầu, hoặc cổng tắt (VNPAY_DISABLED/MOMO_DISABLED)') },
+        extra: { 201: ok('Đã tạo booking (SEPAY kèm paymentLink). booking: guests, children, shuttle{tripType,legCount}, pricing{roomVnd,shuttleVnd,serviceFeeVnd,totalVnd}; shuttles[] khi có xe cùng đơn'), 422: err('SHUTTLE_NOT_OFFERED | GUESTS_EXCEED_CAPACITY | PICKUP_OUT_OF_STAY_WINDOW | AIRPORT_NOT_SERVED | SHUTTLE_OUT_OF_RANGE | VALIDATION_ERROR'), 409: err('Hết phòng, trùng yêu cầu, hoặc SePay tắt (SEPAY_DISABLED)') },
       }),
     },
     '/api/v1/hotels/{id}/hourly-slots': {
@@ -455,7 +481,7 @@ export const openapi = {
       get: op({ tag: 'Admin · Khách sạn', summary: 'Thống kê khách sạn', perm: 'admin:hotel:read', params: [hotelId, param('from', 'query'), param('to', 'query')] }),
     },
 
-    '/api/v1/admin/payments': { get: op({ tag: 'Admin · Thanh toán', summary: 'Giao dịch cổng thanh toán (SePay)', perm: 'admin:payment:read', params: [param('method', 'query', { type: 'string', enum: ['VNPAY', 'MOMO'] }), param('anomaly', 'query', { type: 'boolean' }), limit, cursor] }) },
+    '/api/v1/admin/payments': { get: op({ tag: 'Admin · Thanh toán', summary: 'Giao dịch cổng thanh toán (SePay)', perm: 'admin:payment:read', params: [param('method', 'query', { type: 'string', enum: ['SEPAY'] }), param('anomaly', 'query', { type: 'boolean' }), limit, cursor] }) },
     '/api/v1/admin/refunds': { get: op({ tag: 'Admin · Thanh toán', summary: 'Lệnh hoàn tiền', perm: 'admin:payment:read', params: [limit, cursor] }) },
     '/api/v1/admin/payments/reconcile': { post: op({ tag: 'Admin · Thanh toán', summary: 'Đối soát gọi tay', perm: 'admin:payment:manage' }) },
     '/api/v1/admin/refunds/{id}/mark-refunded': { post: op({ tag: 'Admin · Thanh toán', summary: 'Kế toán đã hoàn tay (SePay không có API hoàn): đánh dấu lệnh hoàn REFUNDED + ghi sổ cái. 409 nếu đã hoàn/không hợp lệ', perm: 'admin:payment:manage', params: [idParam] }) },

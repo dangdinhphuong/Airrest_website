@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { guestTripView } from '../services/shuttle/guestView';
+import { deriveStage, guestTripView } from '../services/shuttle/guestView';
 import { computePosition, downsample, endpoints, haversineM, pointAt, polyLen, type LatLng, type Route } from '../services/shuttle/route';
 
 // Tuyến thẳng theo kinh tuyến ~11.1 km: 0.1 độ vĩ ở lng cố định.
@@ -70,11 +70,48 @@ describe('mô phỏng: hình học + vị trí theo thời gian', () => {
     expect(endpoints('TO_HOTEL', 'XXX', loc)).toBeNull();
   });
 
-  it('DTO khách: xe ngoài không có route/position; xe OWN chỉ có từ ACCEPTED', () => {
+  it('endpoints chiều ra sân bay dùng tọa độ chỗ đón do khách định vị', () => {
+    const loc = { type: 'Point', coordinates: [105.8, 21.2] };
+    const a = endpoints('TO_AIRPORT', 'HAN', loc, { lat: 21.21, lng: 105.81 })!;
+    expect(a.start).toEqual([21.21, 105.81]);
+    expect(a.pickup).toEqual([21.21, 105.81]);
+    expect(a.dropoff).toEqual([21.2212, 105.807]);
+  });
+
+  it('DTO khách: tuyến dự kiến từ OFFERED, vị trí mô phỏng chỉ khi có dữ liệu và đã nhận chuyến', () => {
     const own = { id: 't', kind: 'OWN', seats: 4, route, plate: '30A', vehicleSeats: 4, driverName: 'X', driverPhone: '1' };
-    expect(guestTripView({ ...own, status: 'OFFERED' })).not.toHaveProperty('route');
-    expect(guestTripView({ ...own, status: 'ACCEPTED' })).toHaveProperty('position');
-    expect(guestTripView({ ...own, status: 'ACCEPTED' })).toHaveProperty('route');
+    const offered = guestTripView({ ...own, status: 'OFFERED' });
+    expect(offered).toMatchObject({ status: 'SEARCHING', route });
+    expect(offered).not.toHaveProperty('driver');
+    expect(offered).not.toHaveProperty('vehicle');
+    expect(offered).not.toHaveProperty('position');
+    expect(offered).not.toHaveProperty('positionSimulated');
+    const accepted = guestTripView({ ...own, status: 'ACCEPTED' });
+    expect(accepted).toHaveProperty('route');
+    expect(accepted.positionSimulated).toBe(Boolean(accepted.position));
     expect(guestTripView({ ...own, kind: 'EXTERNAL', status: 'ACCEPTED', shareUrl: 'https://grab.com/x' })).not.toHaveProperty('position');
+    expect(guestTripView({
+      ...own,
+      kind: 'EXTERNAL',
+      status: 'ACCEPTED',
+      simulated: true,
+      shareUrl: 'https://r.grab.com/g/DEMO',
+      extDriverName: 'Tài xế mô phỏng',
+      extPlate: '51A-DEMO',
+      extPhone: '+84900000000',
+      route,
+    })).toMatchObject({
+      simulated: true,
+      vehicle: { plate: '51A-DEMO' },
+      driver: { name: 'Tài xế mô phỏng', phone: '+84900000000' },
+    });
+  });
+
+  it('tiến trình khách chuyển sang xe đón ngay khi tài xế vừa nhận chuyến', () => {
+    const inbound = { id: 'in', direction: 'TO_HOTEL', status: 'ASSIGNED', trips: [{ status: 'ACCEPTED' }] };
+    expect(deriveStage('CONFIRMED', [inbound as any])).toBe('PICKUP_IN');
+    expect(deriveStage('CONFIRMED', [{ ...inbound, status: 'DONE', trips: [{ status: 'DROPPED_OFF' }] } as any])).toBe('PICKUP_IN');
+    const outbound = { id: 'out', direction: 'TO_AIRPORT', status: 'ASSIGNED', trips: [{ status: 'ACCEPTED' }] };
+    expect(deriveStage('CHECKED_IN', [outbound as any])).toBe('PICKUP_OUT');
   });
 });

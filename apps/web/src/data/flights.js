@@ -9,3 +9,8 @@ const qs = (o) => { const p = new URLSearchParams(); Object.entries(o).forEach((
 export const listFlightBoard = (q) => api.get(`/api/v1/flights${qs(q)}`, { auth: false });
 // { date, items: [{ origin, total, delayed, cancelled }] }
 export const getFlightSummary = (date) => api.get(`/api/v1/flights/summary${qs({ date })}`, { auth: false });
+export const createPublicDemoFlights = (body) => api.post(
+  `/api/v1/flights/demo-data${qs({ airport: body.airport, date: body.date, direction: body.direction })}`,
+  {},
+  { auth: false },
+);

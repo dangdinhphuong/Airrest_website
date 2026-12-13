@@ -41,6 +41,10 @@ export const MAX_ROOM_IMAGES = 5;
 // Khóa ảnh do server cấp (rooms/<năm>/<uuid>.<đuôi>), cùng dạng với HOTEL_IMAGE_KEY_RE nhưng chỉ nhận thư mục rooms.
 export const ROOM_IMAGE_KEY_RE = /^rooms\/\d{4}\/[0-9a-f-]{36}\.(jpg|png|webp)$/;
 const amenityList = z.array(z.enum(ROOM_AMENITY_CODES)).max(ROOM_AMENITY_CODES.length).refine((a) => new Set(a).size === a.length, 'Tiện nghi bị trùng');
+const serviceIds = z.array(uuid).max(30).refine((items) => new Set(items).size === items.length, 'Dịch vụ bị trùng');
+export const createRoomServiceBody = z.object({ name: z.string().trim().min(2).max(100) });
+export const patchRoomServiceBody = createRoomServiceBody;
+export type RoomServiceBody = z.infer<typeof createRoomServiceBody>;
 const imageKeys = (max: number) =>
   z.array(z.string().regex(ROOM_IMAGE_KEY_RE, 'Khóa ảnh không hợp lệ')).max(max, `Tối đa ${max} ảnh`).refine((a) => new Set(a).size === a.length, 'Ảnh bị trùng');
 const plain = (max: number) => z.string().trim().max(max);
@@ -50,6 +54,7 @@ const roomTypeExtra = {
   description: plain(2000),
   view: plain(100),
   amenities: amenityList,
+  serviceIds,
   smoking: z.boolean(),
   maxAdults: z.number().int().min(1).max(10),
   maxChildren: z.number().int().min(0).max(10),
@@ -69,6 +74,7 @@ export const createRoomTypeBody = z.object({
   description: roomTypeExtra.description.optional(),
   view: roomTypeExtra.view.optional(),
   amenities: roomTypeExtra.amenities.optional(),
+  serviceIds: roomTypeExtra.serviceIds.optional(),
   smoking: roomTypeExtra.smoking.optional(),
   maxAdults: roomTypeExtra.maxAdults.optional(),
   maxChildren: roomTypeExtra.maxChildren.optional(),

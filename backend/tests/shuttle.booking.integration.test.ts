@@ -140,7 +140,7 @@ run('tích hợp: đặt xe cùng đơn — tạo đơn, tiền, thanh toán, h�
   });
 
   it('1 chiều: ONE_WAY, giá 1 chiều; AT_HOTEL: cộng vào tổng đơn nhưng không có giao dịch online, đơn CONFIRMED', async () => {
-    const res = await book({ legs: [{ direction: 'TO_AIRPORT', pickupAt: dayAt(40, 5).toISOString(), location: 'Sảnh A', note: 'ghi chú' }], off: 39 });
+    const res = await book({ legs: [{ direction: 'TO_AIRPORT', pickupAt: dayAt(40, 5).toISOString(), location: 'Sảnh A', note: 'ghi chú', passengers: 1 }], off: 39, guests: 2 });
     expect(res.status, JSON.stringify(res.body)).toBe(201);
     expect(res.body.booking.status).toBe('CONFIRMED');
     expect(res.body.booking.shuttle).toEqual({ tripType: 'ONE_WAY', legCount: 1 });
@@ -148,7 +148,7 @@ run('tích hợp: đặt xe cùng đơn — tạo đơn, tiền, thanh toán, h�
     const b = await row(res.body.booking.code);
     expect(await count('payments', 'booking_id = $1', [b.id])).toBe(0);
     const r = (await reqs(b.id))[0];
-    expect(r).toMatchObject({ location: 'Sảnh A', note: 'ghi chú', priceVnd: LEG, billed: true, airportIata: 'HAN' });
+    expect(r).toMatchObject({ location: 'Sảnh A', note: 'ghi chú', priceVnd: LEG, billed: true, airportIata: 'HAN', passengers: 1 });
   });
 
   it('khách sạn xe miễn phí: giá 0, vẫn tạo yêu cầu, phí DV chỉ trên tiền phòng', async () => {

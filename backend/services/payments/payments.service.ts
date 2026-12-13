@@ -11,8 +11,9 @@ import { approvalHoldMs } from '../bookings/bookings.service';
 import { expireOverdueBookings } from '../bookings/decisions';
 import { getConfig } from '../systemConfig';
 import { cancelShuttlesForBooking } from '../shuttle/cascade';
-import { dispatchDueForBooking } from '../shuttle/dispatch';
+import { dispatchForBookingMilestone } from '../shuttle/dispatch';
 import { publishBookingStatus } from '../shuttle/events';
+import { enqueuePaidBooking } from '../email/templates/paidBooking';
 
 const SYSTEM: Actor = { type: 'SYSTEM' };
 const STALE_PENDING_MS = 15 * 60_000; // BA §6.4: callback không đến sau 15 phút -> chủ động truy vấn
@@ -44,17 +45,17 @@ export interface PayLink { payUrl: string; expiresAt?: Date }
 export async function ensurePaymentLink(bookingId: string): Promise<PayLink> {
   const b = (await db.query('SELECT * FROM bookings WHERE id = $1', [bookingId])).rows[0];
   const booking = b && bookingFromRow(b);
-  if (!booking || booking.status !== 'PENDING_PAYMENT' || booking.payment.method === 'AT_HOTEL') {
+  if (!booking || booking.status !== 'PENDING_PAYMENT' || booking.payment.method !== 'SEPAY') {
     throw new AppError(409, 'PAYMENT_NOT_AVAILABLE', 'Đơn không ở trạng thái chờ thanh toán trực tuyến');
   }
   if (!booking.expiresAt || booking.expiresAt <= new Date()) throw new AppError(409, 'BOOKING_EXPIRED', 'Đơn đã hết thời gian giữ chỗ');
 
-  const open = (await db.query<PaymentDoc>("SELECT * FROM payments WHERE booking_id = $1 AND status IN ('INITIATED','PENDING') ORDER BY created_at DESC", [bookingId])).rows;
+  const open = (await db.query<PaymentDoc>("SELECT * FROM payments WHERE booking_id = $1 AND method = 'SEPAY' AND status IN ('INITIATED','PENDING') ORDER BY created_at DESC", [bookingId])).rows;
   const usable = open.find((p) => p.gateway.payUrl);
   if (usable?.gateway.payUrl) return { payUrl: usable.gateway.payUrl, expiresAt: booking.expiresAt };
 
   const now = new Date();
-  // Lần tạo trước lỗi giữa chừng (chưa có link): đánh dấu FAILED; nếu VNPay thực ra đã nhận, IPN muộn vẫn xử lý được theo orderId.
+  // Đánh dấu FAILED nếu lần tạo trước bị lỗi giữa chừng và chưa có link thanh toán.
   const dead = open.filter((p) => !p.gateway.payUrl).map((p) => p.id);
   if (dead.length) await db.query("UPDATE payments SET status = 'FAILED', updated_at = $2 WHERE id = ANY($1::uuid[]) AND status = 'INITIATED'", [dead, now]);
 
@@ -67,19 +68,17 @@ export async function ensurePaymentLink(bookingId: string): Promise<PayLink> {
      VALUES ($1,$2,$3,$8,$4,'INITIATED',$5,$6::jsonb,$7,$7) RETURNING *`,
     [id, bookingId, booking.hotelId, booking.pricing.totalVnd, orderId, json(gateway), now, method],
   );
-  return startPayment(ins.rows[0]!, booking.code);
+  return startSepayPayment(ins.rows[0]!);
 }
 
-// Ngay sau khi tạo đơn VNPay: lấy bản ghi payments INITIATED do createBooking tạo rồi tạo URL thanh toán.
-export async function startBookingPayment(bookingId: string, code: string): Promise<PayLink> {
-  const p = (await db.query<PaymentDoc>("SELECT * FROM payments WHERE booking_id = $1 AND status = 'INITIATED' ORDER BY created_at DESC LIMIT 1", [bookingId])).rows[0];
+// Ngay sau khi tạo đơn SePay: lấy bản ghi payments INITIATED rồi tạo URL thanh toán.
+export async function startBookingPayment(bookingId: string, _code: string): Promise<PayLink> {
+  const p = (await db.query<PaymentDoc>("SELECT * FROM payments WHERE booking_id = $1 AND method = 'SEPAY' AND status = 'INITIATED' ORDER BY created_at DESC LIMIT 1", [bookingId])).rows[0];
   if (!p) throw new AppError(409, 'PAYMENT_NOT_AVAILABLE', 'Đơn không có giao dịch chờ khởi tạo');
-  return startPayment(p, code);
+  return startSepayPayment(p);
 }
 
 // Tạo link SePay cho bản ghi payments INITIATED. Không gọi mạng: link = trang /api/v1/payments/sepay/checkout/:id (live) tự gửi form có chữ ký sang SePay; mock = về thẳng trang kết quả giả lập.
-const startPayment = (p: PaymentDoc, _code: string) => startSepayPayment(p);
-
 async function startSepayPayment(payment: PaymentDoc): Promise<PayLink> {
   const b = (await db.query<{ expiresAt?: Date }>('SELECT expires_at FROM bookings WHERE id = $1', [payment.bookingId])).rows[0];
   const payUrl = sepayPayUrl(payment.id, payment.gateway.orderId);
@@ -234,6 +233,7 @@ async function settleSuccess(paymentId: string, transId: number, cb: { at: Date;
       const fee = b.pricing.serviceFeeVnd;
       await insertLedger(tx, b, { type: 'PAYMENT', id: p.id }, now, [['CUSTOMER_PAID', amount], ['HOTEL_PAYABLE', amount - fee], ['AIRREST_REVENUE', fee]]);
       await writeAudit({ actor: SYSTEM, action: 'PAYMENT.SUCCEEDED', entity: { type: 'payment', id: p.id }, hotelId: b.hotelId, bookingId: b.id, after: { amountVnd: amount, status: next }, requestId }, tx);
+      if (next === 'CONFIRMED') await enqueuePaidBooking(tx, b, amount);
       return { refundId: null, booking: { code: b.code, status: next, hotelId: b.hotelId }, confirmedId: next === 'CONFIRMED' ? b.id : null };
     }
 
@@ -265,8 +265,8 @@ async function settleSuccess(paymentId: string, transId: number, cb: { at: Date;
   });
   if (!out) return;
   notify(out.booking, out.refundId ? undefined : 'PAID');
-  if (out.confirmedId) await dispatchDueForBooking(out.confirmedId); // đơn vừa xác nhận do thanh toán: điều xe cho yêu cầu đã tới hạn (không ném lỗi)
-  if (out.refundId) await processRefund(out.refundId, requestId); // gọi VNPay ngoài transaction
+  if (out.confirmedId) await dispatchForBookingMilestone(out.confirmedId, 'TO_HOTEL');
+  if (out.refundId) await processRefund(out.refundId, requestId); // xử lý hoàn tiền ngoài transaction
 }
 
 function newRefund(b: BookingDoc, p: PaymentDoc, reasonCode: RefundDoc['reasonCode']) {
@@ -371,7 +371,7 @@ export async function reconcilePayments(actor: Actor, requestId?: string) {
   const now = new Date();
   const out = { queried: 0, settled: 0, failed: 0, expiredBookings: 0, refundsProcessed: 0 };
 
-  const stale = (await db.query<PaymentDoc>("SELECT * FROM payments WHERE status = 'PENDING' AND created_at < $1 ORDER BY created_at LIMIT 100", [new Date(now.getTime() - STALE_PENDING_MS)])).rows;
+  const stale = (await db.query<PaymentDoc>("SELECT * FROM payments WHERE method = 'SEPAY' AND status = 'PENDING' AND created_at < $1 ORDER BY created_at LIMIT 100", [new Date(now.getTime() - STALE_PENDING_MS)])).rows;
   for (const p of stale) {
     out.queried++;
     try {

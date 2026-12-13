@@ -28,11 +28,19 @@ export async function publicRooms(hotelIds: string[], window: { from: Date; to: 
   const byHotel = new Map<string, PublicRoom[]>();
   if (!hotelIds.length) return byHotel;
   const rts = (await db.query<RoomTypeDoc>('SELECT * FROM room_types WHERE hotel_id = ANY($1::uuid[]) AND active ORDER BY hotel_id, name', [hotelIds])).rows;
+  const withoutTypeImages = rts.filter((rt) => !rt.images?.length).map((rt) => rt.id);
+  const roomImages = withoutTypeImages.length
+    ? (await db.query<{ roomTypeId: string; images: string[] }>(
+      `SELECT DISTINCT ON (room_type_id) room_type_id, images FROM rooms
+       WHERE room_type_id = ANY($1::uuid[]) AND status = 'ACTIVE' AND images <> '[]'::jsonb
+       ORDER BY room_type_id, number, id`, [withoutTypeImages])).rows
+    : [];
+  const imagesByType = new Map(roomImages.map((room) => [room.roomTypeId, room.images]));
   const intervals = await loadActiveIntervalsMany(db, rts.map((rt) => rt.id), window.from, window.to, now); // 2 truy vấn cho mọi loại phòng (trước đây 2 truy vấn mỗi loại)
   await Promise.all(
     rts.map(async (rt) => {
       const used = intervalsForCheck(intervals.get(rt.id)!, now);
-      const room: PublicRoom = { id: rt.id, hotelId: rt.hotelId, name: rt.name, capacity: rt.capacity, beds: rt.beds, areaM2: rt.areaM2, baseNightVnd: Number(rt.pricing.baseNightVnd), ...(rt.pricing.nonRefundablePct && { nonRefundablePct: rt.pricing.nonRefundablePct }), roomsLeft: Math.max(0, remainingRooms(rt.totalRooms, used, window)), hourly: hourlyOf(rt.pricing), images: imageViews(rt.images) };
+      const room: PublicRoom = { id: rt.id, hotelId: rt.hotelId, name: rt.name, capacity: rt.capacity, beds: rt.beds, areaM2: rt.areaM2, baseNightVnd: Number(rt.pricing.baseNightVnd), ...(rt.pricing.nonRefundablePct && { nonRefundablePct: rt.pricing.nonRefundablePct }), roomsLeft: Math.max(0, remainingRooms(rt.totalRooms, used, window)), hourly: hourlyOf(rt.pricing), images: imageViews(rt.images?.length ? rt.images : imagesByType.get(rt.id) ?? []) };
       byHotel.set(rt.hotelId, [...(byHotel.get(rt.hotelId) ?? []), room]);
     }),
   );

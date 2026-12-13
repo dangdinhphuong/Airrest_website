@@ -3,8 +3,10 @@ import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
-const api = vi.hoisted(() => ({ listFlightBoard: vi.fn(), getFlightSummary: vi.fn(), listAirports: vi.fn() }));
+const api = vi.hoisted(() => ({ listFlightBoard: vi.fn(), getFlightSummary: vi.fn(), listAirports: vi.fn(), createPublicDemoFlights: vi.fn() }));
 vi.mock('../../data/flights', () => api);
+const ui = vi.hoisted(() => ({ session: null }));
+vi.mock('../../state/store', () => ({ useApp: () => ({ state: { session: ui.session } }) }));
 
 const { default: Flights, readParams } = await import('./Flights');
 
@@ -15,11 +17,13 @@ const board = (items, extra) => ({ items, count: items.length, truncated: false,
 beforeEach(() => {
   Element.prototype.scrollIntoView = vi.fn();
   window.history.replaceState(null, '', '/flights');
+  ui.session = null;
   api.listAirports.mockResolvedValue(AIRPORTS);
   api.getFlightSummary.mockResolvedValue({ items: [{ origin: 'HAN', total: 5, delayed: 2, cancelled: 1 }] });
   api.listFlightBoard.mockResolvedValue(board([flight({ code: 'VN100' })]));
+  api.createPublicDemoFlights.mockResolvedValue({ count: 10, delayed: 5, ontime: 5, skipped: 0 });
 });
-afterEach(() => { cleanup(); vi.clearAllMocks(); });
+afterEach(() => { cleanup(); vi.clearAllMocks(); vi.restoreAllMocks(); });
 
 const open = async () => { render(<Flights />); await screen.findByText('VN100'); };
 const lastCall = () => api.listFlightBoard.mock.calls.at(-1)[0];
@@ -141,5 +145,19 @@ describe('Flights', () => {
     fireEvent.change(box, { target: { value: 'qh1' } });
     fireEvent.submit(box.closest('form'));
     await waitFor(() => expect(lastCall().code).toBe('QH1'));
+  });
+
+  it('người có flight:manage tạo được chuyến bay delay demo 6-30 giờ', async () => {
+    window.history.replaceState(null, '', '/flights?airport=CXR&date=2026-11-12&dir=departures');
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    render(<Flights />);
+    await screen.findByText('VN100');
+    fireEvent.click(screen.getByTestId('flight-demo-delay'));
+    await waitFor(() => expect(api.createPublicDemoFlights).toHaveBeenCalledWith({
+      airport: 'CXR',
+      date: '2026-11-12',
+      direction: 'departures',
+    }));
+    expect((await screen.findByRole('status')).textContent).toContain('5 đúng giờ, 5 trễ');
   });
 });

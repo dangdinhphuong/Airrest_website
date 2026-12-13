@@ -166,7 +166,7 @@ export default function RoomUnits({ types, manage, onChanged }) {
   return (
     <section data-testid="room-units">
       <h2>Tầng và danh sách phòng</h2>
-      <p className="muted">Mỗi phòng thuộc một tầng và một loại phòng. Loại phòng đã có phòng thì Tổng số phòng tự bằng số phòng đang dùng. Đơn đặt vẫn tính theo loại phòng, chưa gán vào phòng cụ thể.</p>
+      <p className="muted">Mỗi phòng thuộc một tầng và một loại phòng. Loại phòng mới bắt đầu từ 0 phòng; thêm hoặc ngừng dùng phòng để cập nhật số phòng có thể đặt. Đơn đặt vẫn tính theo loại phòng, chưa gán vào phòng cụ thể.</p>
       {act.note}
       {(fl.loading || rm.loading) && !fl.data && <Loading />}
       {fl.err && <ErrorState onRetry={fl.reload}>{describeError(fl.err)}</ErrorState>}

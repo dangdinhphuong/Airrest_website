@@ -15,7 +15,8 @@ export const confirmBooking = (id) => post(`/bookings/${id}/confirm`);
 export const rejectBooking = (id, reason) => post(`/bookings/${id}/reject`, { reason });
 export const checkInBooking = (id) => post(`/bookings/${id}/check-in`);
 export const checkOutBooking = (id) => post(`/bookings/${id}/check-out`);
-export const noShowBooking = (id) => post(`/bookings/${id}/no-show`);
+export const noShowBooking = (id, reason) => post(`/bookings/${id}/no-show`, reason ? { reason } : {});
+export const cancelHotelBooking = (id, reason) => post(`/bookings/${id}/cancel`, { reason });
 
 export const getProfile = () => api.get(`${H}/profile`);
 export const patchProfile = (body) => api.patch(`${H}/profile`, body);
@@ -25,6 +26,10 @@ export const listRoomTypes = (includeRetired) => api.get(`${H}/room-types`, { qu
 export const createRoomType = (body) => post('/room-types', body);
 export const patchRoomType = (id, body) => api.patch(`${H}/room-types/${id}`, body);
 export const retireRoomType = (id) => api.delete(`${H}/room-types/${id}`);
+export const listRoomServices = () => api.get(`${H}/room-services`);
+export const createRoomService = (body) => post('/room-services', body);
+export const patchRoomService = (id, body) => api.patch(`${H}/room-services/${id}`, body);
+export const deleteRoomService = (id) => api.delete(`${H}/room-services/${id}`);
 export const listFloors = () => api.get(`${H}/floors`);
 export const createFloor = (body) => post('/floors', body);
 export const patchFloor = (id, body) => api.patch(`${H}/floors/${id}`, body);

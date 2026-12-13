@@ -37,7 +37,7 @@ run('tích hợp: cổng kết nối đơn vị chi trả', () => {
     return signAccountToken({ sub: id, accountType: 'PAYER' });
   };
   const ingest = (k: string, b: object) => request(app).post('/api/v1/payer/ingest/flights').set('x-payer-key', k).set(idem()).send(b);
-  const simulate = (t: string) => request(app).post('/api/v1/payer/simulate-delay').set(bearer(t)).set(idem()).send({ delayUntil: new Date(Date.now() + 5 * 3600_000).toISOString() });
+  const simulate = (t: string) => request(app).post('/api/v1/payer/simulate-delay').set(bearer(t)).set(idem()).send({});
 
   beforeAll(async () => {
     await freshDb({ roles: true });
@@ -141,6 +141,43 @@ run('tích hợp: cổng kết nối đơn vị chi trả', () => {
     expect(p2.body.items[0].seq).toBeLessThan(p1.body.items[0].seq);
   });
 
+  it('identity: luu gioi tinh/CCCD, cho phep bo sung va chan dat phong khi thieu', async () => {
+    const complete = await ingest(keyA, body({
+      code: 'VN9400',
+      pax: [
+        { pnr: 'ID001', fullName: 'Le Van An', age: 22, gender: 'MALE', citizenId: '999000000101', isRepresentative: true, phone: '0912345678' },
+        { pnr: 'ID001', fullName: 'Le Thi Be', age: 10, gender: 'FEMALE' },
+      ],
+    }));
+    expect(complete.status).toBe(200);
+    const completeList = await request(app).get(`/api/v1/payer/flights/${complete.body.flight.id}/passengers`).set(bearer(tokA));
+    const completePax = completeList.body.groups.flatMap((g: any) => g.passengers);
+    expect(completePax.find((p: any) => p.age === 22)).toMatchObject({ gender: 'MALE', citizenId: '999000000101' });
+    expect(completePax.find((p: any) => p.age === 10)).toMatchObject({ gender: 'FEMALE' });
+
+    const missing = await ingest(keyA, body({
+      code: 'VN9401',
+      pax: [{ pnr: 'ID002', fullName: 'Tran Van Thieu', age: 31, isRepresentative: true, phone: '0987654321' }],
+    }));
+    expect(missing.status).toBe(200);
+    const missingList = await request(app).get(`/api/v1/payer/flights/${missing.body.flight.id}/passengers`).set(bearer(tokA));
+    const target = missingList.body.groups[0].passengers[0];
+    const preview = await request(app)
+      .post(`/api/v1/payer/flights/${missing.body.flight.id}/batches/preview`)
+      .set(bearer(tokA))
+      .send({ passengerIds: [target.id] });
+    expect([preview.status, preview.body.error.code]).toEqual([422, 'PAX_IDENTITY_REQUIRED']);
+
+    const invalid = await request(app).patch(`/api/v1/payer/passengers/${target.id}`).set(bearer(tokA)).send({ citizenId: '123' });
+    expect(invalid.status).toBe(422);
+    const patched = await request(app)
+      .patch(`/api/v1/payer/passengers/${target.id}`)
+      .set(bearer(tokA))
+      .send({ gender: 'MALE', citizenId: '999000000102' });
+    expect(patched.status).toBe(200);
+    expect(patched.body).toMatchObject({ gender: 'MALE', citizenId: '999000000102' });
+  });
+
   it('simulate: cờ tắt thì chặn; bật thì sinh dữ liệu simulated qua ingest, không trùng giữa các lần gọi', async () => {
     const env2 = env as { DELAY_SIM_ENABLED: boolean };
     env2.DELAY_SIM_ENABLED = false;
@@ -151,7 +188,7 @@ run('tích hợp: cổng kết nối đơn vị chi trả', () => {
     const a = await simulate(tokA);
     const b = await simulate(tokA);
     expect([a.status, b.status]).toEqual([201, 201]);
-    expect(a.body.flight.code).not.toBe(b.body.flight.code);
+    expect(a.body.flight.code).toBe(b.body.flight.code);
     expect(a.body.flight.simulated).toBe(true);
     const rows = (fid: string) => db.query<any>('SELECT pnr, full_name, category, is_representative, email, phone, simulated FROM delay_flight_pax WHERE flight_id = $1', [fid]).then((r) => r.rows);
     const ra = await rows(a.body.flight.id);
@@ -165,7 +202,8 @@ run('tích hợp: cổng kết nối đơn vị chi trả', () => {
     const sizes = Object.values(ra.reduce((m: Record<string, number>, p) => ((m[p.pnr] = (m[p.pnr] ?? 0) + 1), m), {}));
     expect(Math.max(...sizes)).toBeGreaterThanOrEqual(4);
     expect(sizes).toContain(1);
-    expect(ra.filter((p) => p.isRepresentative && !p.email && !p.phone).length).toBeGreaterThan(0); // có đại diện thiếu liên lạc
+    expect(ra.filter((p) => p.isRepresentative && !p.email).length).toBeGreaterThan(0); // vẫn có đại diện thiếu email để thử sửa
+    expect(ra.filter((p) => p.category === 'ADULT').every((p) => !!p.phone)).toBe(true); // mọi người lớn đều có SĐT mô phỏng
     expect(await count('payer_ingest_logs', "source = 'SIMULATION' AND result = 'OK' AND payer_id = $1", [payerA])).toBe(2);
     // chuyến mô phỏng chỉ thuộc đơn vị A; tài khoản theo trạm HAN: sân bay của chuyến = trạm đầu tiên (HAN)
     expect((await request(app).get(`/api/v1/payer/flights/${a.body.flight.id}/passengers`).set(bearer(tokB))).status).toBe(404);

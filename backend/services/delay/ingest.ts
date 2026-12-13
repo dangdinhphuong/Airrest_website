@@ -136,13 +136,14 @@ async function run(tx: typeof db, c: IngestCtx, b: IngestBody, simulated: boolea
   let created = 0;
   for (const p of b.passengers) {
     const r = await tx.query<{ inserted: boolean }>(
-      `INSERT INTO delay_flight_pax (payer_id, station_id, flight_id, pnr, full_name, age, category, is_representative, email, phone, special_needs, simulated)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11::text[],$12)
+      `INSERT INTO delay_flight_pax (payer_id, station_id, flight_id, pnr, full_name, age, category, is_representative, gender, citizen_id, email, phone, special_needs, simulated)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13::text[],$14)
        ON CONFLICT (flight_id, pnr, lower(full_name)) DO UPDATE SET age = EXCLUDED.age, category = EXCLUDED.category, is_representative = EXCLUDED.is_representative,
+         gender = COALESCE(EXCLUDED.gender, delay_flight_pax.gender), citizen_id = COALESCE(EXCLUDED.citizen_id, delay_flight_pax.citizen_id),
          email = COALESCE(EXCLUDED.email, delay_flight_pax.email), phone = COALESCE(EXCLUDED.phone, delay_flight_pax.phone),
          special_needs = EXCLUDED.special_needs, simulated = EXCLUDED.simulated, updated_at = now()
        RETURNING (xmax = 0) AS inserted`,
-      [c.payerId, station.id, flight.id, p.pnr, p.fullName, p.age, p.category, p.isRepresentative, p.email ?? null, p.phone || null, p.specialNeeds, simulated],
+      [c.payerId, station.id, flight.id, p.pnr, p.fullName, p.age, p.category, p.isRepresentative, p.gender ?? null, p.citizenId ?? null, p.email ?? null, p.phone || null, p.specialNeeds, simulated],
     );
     if (r.rows[0]!.inserted) created++;
   }

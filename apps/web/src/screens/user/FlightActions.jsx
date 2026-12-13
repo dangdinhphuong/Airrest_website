@@ -35,7 +35,7 @@ export function CreateFlightModal({ airport, onClose, onDone }) {
           <div className="field"><label htmlFor="cf-origin">Sân bay đi</label><AirportSelect id="cf-origin" airports={airports} allowEmpty value={v.origin} onChange={set('origin')} /></div>
           <div className="field"><label htmlFor="cf-dest">Sân bay đến (tùy chọn)</label><AirportSelect id="cf-dest" airports={airports} allowEmpty required={false} value={v.dest} onChange={set('dest')} /></div>
           <div className="field"><label htmlFor="cf-at">Giờ khởi hành dự kiến (giờ Việt Nam)</label><input id="cf-at" type="datetime-local" required value={v.at} onChange={set('at')} /></div>
-          <div className="field"><label htmlFor="cf-reason">Lý do (bắt buộc)</label><input id="cf-reason" required minLength={3} maxLength={200} value={v.reason} onChange={set('reason')} /></div>
+          <div className="field"><label htmlFor="cf-reason">Lý do</label><input id="cf-reason" required minLength={3} maxLength={200} value={v.reason} onChange={set('reason')} /></div>
         </div>
         <p className="muted" style={{ fontSize: 12 }}>Chuyến mới luôn ở trạng thái Đúng giờ; sau đó dùng “Delay đến…” để đổi giờ hoặc trạng thái.</p>
         <div className="row-actions"><button className="btn btn-primary" disabled={busy}>Tạo chuyến</button><button type="button" className="btn" onClick={onClose}>Đóng</button></div>
@@ -73,7 +73,7 @@ export function ChangeFlightModal({ f, onClose, onDone }) {
         {action === 'DELAYED' && (
           <div className="field">
             <label htmlFor="ch-dep">Giờ bay mới (giờ Việt Nam)</label>
-            <input id="ch-dep" type="datetime-local" value={dep} onChange={(e) => setDep(e.target.value)} aria-invalid={!!depErr} />
+            <input id="ch-dep" type="datetime-local" required value={dep} onChange={(e) => setDep(e.target.value)} aria-invalid={!!depErr} />
             <div className="row-actions" style={{ marginTop: 6 }}>{[30, 60, 120].map((m) => <button key={m} type="button" className="btn btn-sm" onClick={() => plus(m)}>+{m} phút</button>)}</div>
             {depErr && <small className="field-error" role="alert">{depErr}</small>}
             {!depErr && <p data-testid="delay-preview" style={{ marginTop: 8 }}>Giờ lịch <strong>{vnLabel(f.scheduledDepartureAt)}</strong> → giờ mới <strong>{dep.replace('T', ' ')}</strong>, trễ <strong>{dur(delayMin)}</strong>.</p>}
@@ -81,7 +81,7 @@ export function ChangeFlightModal({ f, onClose, onDone }) {
         )}
         {action === 'CANCELLED' && <p>Chuyến {f.code} sẽ bị hủy.</p>}
         {action === 'ONTIME' && <p>Chuyến {f.code} trở về đúng giờ lịch ({vnLabel(f.scheduledDepartureAt)}).</p>}
-        <div className="field"><label htmlFor="ch-reason">Lý do (bắt buộc)</label><input id="ch-reason" required minLength={3} maxLength={200} value={reason} onChange={(e) => setReason(e.target.value)} /></div>
+        <div className="field"><label htmlFor="ch-reason">Lý do</label><input id="ch-reason" required minLength={3} maxLength={200} value={reason} onChange={(e) => setReason(e.target.value)} /></div>
         <div className="row-actions"><button className="btn btn-primary" disabled={busy || !!depErr}>Xác nhận</button><button type="button" className="btn" onClick={onClose}>Đóng</button></div>
       </form>
     </Modal>

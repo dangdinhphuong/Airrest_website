@@ -11,7 +11,7 @@ import { logBookingEvent } from '../bookings/bookingEvents';
 import { createPayerBooking } from '../bookings/bookings.service';
 import { emitSettled, settlePayerBooking } from '../bookings/decisions';
 import { hotelScope } from '../scope';
-import { dispatchDueForBooking } from '../shuttle/dispatch';
+import { dispatchForBookingMilestone } from '../shuttle/dispatch';
 import { getConfig } from '../systemConfig';
 import { loadPlanHotels } from './candidates';
 import { enqueueConfirmedEmails } from './confirmedEmails';
@@ -63,7 +63,7 @@ export async function confirmOffer(offerId: string, roomNumbers: string[], auth:
   });
   emitSettled(out.change);
   await createDelayShuttles(offerId); // tạo + điều xe đón/về TRƯỚC khi enqueue email để thư có giờ xe (tự nuốt lỗi)
-  await dispatchDueForBooking(out.bookingId);
+  await dispatchForBookingMilestone(out.bookingId, 'TO_HOTEL');
   await enqueueConfirmedEmails(offerId); // sau commit, tự nuốt lỗi
   return { offerId, bookingId: out.bookingId, roomNumbers: rooms };
 }

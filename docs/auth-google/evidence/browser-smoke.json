@@ -1,0 +1,55 @@
+{
+  "ranAt": "2026-12-12T09:42:01.598Z",
+  "mode": "Chrome headless UI smoke. Mobile viewports are emulated.",
+  "googleOAuth": "NOT_EXECUTED",
+  "outcomes": [
+    {
+      "origin": "http://127.0.0.1:5174",
+      "viewport": "desktop",
+      "status": "PASS",
+      "checked": [
+        "login Google button",
+        "registration Google button",
+        "staff separation",
+        "cancel callback",
+        "missing-code callback"
+      ]
+    },
+    {
+      "origin": "http://127.0.0.1:5174",
+      "viewport": "mobile-emulated",
+      "status": "PASS",
+      "checked": [
+        "login Google button",
+        "registration Google button",
+        "staff separation",
+        "cancel callback",
+        "missing-code callback"
+      ]
+    },
+    {
+      "origin": "https://airrest.dpdns.org",
+      "viewport": "desktop",
+      "status": "PASS",
+      "checked": [
+        "login Google button",
+        "registration Google button",
+        "staff separation",
+        "cancel callback",
+        "missing-code callback"
+      ]
+    },
+    {
+      "origin": "https://airrest.dpdns.org",
+      "viewport": "mobile-emulated",
+      "status": "PASS",
+      "checked": [
+        "login Google button",
+        "registration Google button",
+        "staff separation",
+        "cancel callback",
+        "missing-code callback"
+      ]
+    }
+  ]
+}

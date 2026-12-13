@@ -20,9 +20,10 @@ import { emitBookingChange } from '../events';
 import { publishBookingStatus } from '../shuttle/events';
 import { getConfig } from '../systemConfig';
 import { hotelFeatures } from '../hotels/catalog';
-import { dispatchDueForBooking } from '../shuttle/dispatch';
+import { dispatchForBookingMilestone } from '../shuttle/dispatch';
 import { priceLeg } from '../shuttle/pricing';
 import { logBookingEvent } from './bookingEvents';
+import { hashPassword } from '../../lib/password';
 
 export const approvalHoldMs = async (): Promise<number> => (await getConfig('booking.hold')).value.approvalExpireMin * 60_000;
 export const HOLD_MS = 20 * 60_000; // đơn chờ khách sạn duyệt: giữ phòng 20 phút (BA §3.3, P-04)
@@ -31,6 +32,22 @@ export const HOLD_MS = 20 * 60_000; // đơn chờ khách sạn duyệt: giữ p
 export const toGuestView = (b: BookingDoc, decision?: BookingDecisionDoc) => ({
   code: b.code,
   status: b.status,
+  ...(['CANCELLED', 'REJECTED', 'EXPIRED', 'NO_SHOW'].includes(b.status) ? {
+    cancellation: {
+      reason: b.statusHistory.find((h) => h.to === b.status)?.reasonNote || decision?.reason || (
+        b.status === 'REJECTED' ? 'Khách sạn đã từ chối đơn đặt phòng.'
+        : b.status === 'EXPIRED' ? 'Đơn đã hết thời gian xác nhận.'
+        : b.status === 'NO_SHOW' ? 'Khách không đến nhận phòng.'
+        : 'Đơn đã bị hủy.'
+      ),
+      reasonCode: b.statusHistory.find((h) => h.to === b.status)?.reasonCode || (
+        b.status === 'REJECTED' ? 'HOTEL_REJECTED'
+        : b.status === 'EXPIRED' ? 'HOLD_EXPIRED'
+        : b.status === 'NO_SHOW' ? 'NO_SHOW'
+        : 'HOTEL_CANCELLED'
+      ),
+    },
+  } : {}),
   hotel: b.hotelSnapshot,
   children: b.guest.children ?? 0, // trẻ em nằm trong `guests` (hiển thị "N người, trong đó M trẻ em")
   ratePlan: b.flags.cancellationTemplate === 'NON_REFUNDABLE' ? 'NON_REFUNDABLE' : 'STANDARD', // mức giá đã đặt (Không hoàn hủy = hủy không được hoàn tiền)
@@ -113,23 +130,26 @@ function priceRows(hotel: HotelDoc, rows: LoadedRow[], input: { from: Date; to: 
 const lineView = (r: PricedRow) => ({ roomTypeId: r.roomType.id, roomTypeName: r.roomType.name, qty: r.qty, kind: r.kind, unitPriceVnd: r.unit, subtotalVnd: r.subtotal, ...(r.kind === 'NIGHT' && { ratePlan: r.ratePlan }), ...(r.kind === 'HOURLY' && { startsAt: r.startsAt, endsAt: r.endsAt, hours: r.hours }) });
 
 // Giá đơn tính ở server (phòng + xe + phí dịch vụ): dùng chung cho tạo đơn và báo giá trước khi gửi yêu cầu.
-async function priceBooking(hotel: HotelDoc, rows: LoadedRow[], input: { from: Date; to: Date; shuttle?: CreateBookingBody['shuttle'] }) {
+async function priceBooking(hotel: HotelDoc, rows: LoadedRow[], input: { from: Date; to: Date; guests?: number; shuttle?: CreateBookingBody['shuttle'] }) {
   const nowQ = new Date();
+  const guests = input.guests ?? 1;
   const { nights, priced, stayType } = priceRows(hotel, rows, input, nowQ);
   const roomVnd = priced.reduce((a, r) => a + r.subtotal, 0);
   const feeCfg = await getConfig('pricing.serviceFee'); // khóa giá: lưu version vào đơn
 
   // Xe đặt cùng đơn: chỉ nhận chiều/giờ/điểm đón; giá tính ở server bằng đúng hàm của luồng yêu cầu xe, số khách đi xe = guests của đơn.
   // Đơn theo giờ: cửa sổ đơn = [giờ vào sớm nhất, giờ ra muộn nhất) nên giờ đến của xe bám giờ vào của đơn (±24 giờ như đơn đêm).
-  const shuttleLegs: Array<{ direction: string; airport: string; km: number; pickupAt: Date; location?: string; note?: string; priceVnd: number; configVersion: number }> = [];
+  const shuttleLegs: Array<{ direction: string; airport: string; km: number; pickupAt: Date; location?: string; note?: string; passengers: number; priceVnd: number; configVersion: number }> = [];
   if (input.shuttle) {
     if (hotelFeatures(hotel).shuttle === 'none') throw new AppError(422, 'SHUTTLE_NOT_OFFERED', 'Khách sạn này không cung cấp dịch vụ xe đưa đón');
     const free = hotelFeatures(hotel).shuttle === 'free';
     for (const l of input.shuttle.legs) {
       const airport = l.airport ?? hotel.airports[0]?.iata.toUpperCase();
       if (!airport) throw new AppError(422, 'AIRPORT_NOT_SERVED', 'Khách sạn không phục vụ sân bay nào');
+      const legPassengers = l.passengers ?? guests;
+      if (legPassengers > guests) throw new AppError(422, 'SHUTTLE_PASSENGERS_EXCEED_GUESTS', 'Số người đi xe không được vượt số người của đơn');
       const p = await priceLeg(hotel.airports, { airport, pickupAt: l.pickupAt }, nowQ, { from: input.from, to: input.to });
-      shuttleLegs.push({ direction: l.direction, airport, km: p.km, pickupAt: l.pickupAt, location: l.location, note: l.note, priceVnd: free ? 0 : p.priceVnd, configVersion: p.configVersion });
+      shuttleLegs.push({ direction: l.direction, airport, km: p.km, pickupAt: l.pickupAt, location: l.location, note: l.note, passengers: legPassengers, priceVnd: free ? 0 : p.priceVnd, configVersion: p.configVersion });
     }
   }
   const shuttleVnd = shuttleLegs.reduce((a, l) => a + l.priceVnd, 0);
@@ -204,6 +224,36 @@ async function createBookingImpl(input: CreateBookingBody, requestId?: string, a
     try {
       const booking = await withTransaction(async (tx) => {
         const now = new Date();
+        let bookingAccountId = accountId ?? null;
+        if (!payer && !bookingAccountId && input.guest.email) {
+          const email = input.guest.email.trim().toLowerCase();
+          await tx.query('SELECT pg_advisory_xact_lock(hashtext($1))', [email]);
+          const existing = (
+            await tx.query<{ id: string; type: 'PASSENGER' | 'HOTEL' | 'DRIVER' | 'ADMIN' | 'PAYER'; status: 'INVITED' | 'ACTIVE' | 'LOCKED' }>(
+              `SELECT id, type, status FROM accounts
+               WHERE lower(COALESCE(contact_email, email)) = $1
+               LIMIT 1`,
+              [email],
+            )
+          ).rows[0];
+          if (existing?.type === 'PASSENGER' && existing.status === 'ACTIVE') {
+            bookingAccountId = existing.id;
+          } else if (!existing) {
+            const id = randomUUID();
+            const username = `booking_${randomUUID().replace(/-/g, '').slice(0, 16)}`;
+            const passwordHash = await hashPassword(randomUUID());
+            await tx.query(
+              `INSERT INTO accounts (id, type, username, contact_email, password_hash, full_name, status, role_ids)
+               VALUES ($1, 'PASSENGER', $2, $3, $4, $5, 'ACTIVE', '{}'::uuid[])`,
+              [id, username, email, passwordHash, input.guest.fullName],
+            );
+            await writeAudit(
+              { actor: { type: 'PASSENGER', id }, action: 'PASSENGER.REGISTER', entity: { type: 'account', id }, requestId },
+              tx,
+            );
+            bookingAccountId = id;
+          }
+        }
         // Khóa các loại phòng theo thứ tự id cố định (hai đơn trộn loại phòng ngược thứ tự không deadlock); tính tồn SAU khi giữ đủ khóa.
         const locked = new Map((await tx.query<{ id: string; totalRooms: number }>('SELECT id, total_rooms FROM room_types WHERE id = ANY($1::uuid[]) ORDER BY id FOR UPDATE', [priced.map((r) => r.roomType.id)])).rows.map((r) => [r.id, r.totalRooms]));
         // All-or-nothing: thiếu chỗ ở BẤT KỲ dòng nào thì ném lỗi trước khi ghi gì (và transaction rollback nếu có).
@@ -260,7 +310,7 @@ async function createBookingImpl(input: CreateBookingBody, requestId?: string, a
                                  shuttle, expires_at, status_history, change_count, flags, v, created_at, updated_at, account_id, batch_id, group_id, simulated)
            VALUES ($1,$2,$3,$4,$5::jsonb,$6::jsonb,$7::jsonb,$8,$9::jsonb,$10::jsonb,$11,'UNPAID',0,0,$12::jsonb,$13,$14::jsonb,0,$15::jsonb,1,$16,$16,$17,$18,$19,$20) RETURNING seq`,
           [bookingId, code, status, input.hotelId, json(booking.guest), json(booking.hotelSnapshot), json(booking.stay), input.from, json(booking.lines), json(booking.pricing),
-            booking.payment.method, json(booking.shuttle), holdExpiresAt ?? null, json(booking.statusHistory), json(booking.flags), now, accountId ?? null, payer?.batchId ?? null, payer?.groupId ?? null, payer?.simulated ?? false],
+            booking.payment.method, json(booking.shuttle), holdExpiresAt ?? null, json(booking.statusHistory), json(booking.flags), now, bookingAccountId, payer?.batchId ?? null, payer?.groupId ?? null, payer?.simulated ?? false],
         );
         booking.seq = ins.rows[0]!.seq;
 
@@ -277,10 +327,10 @@ async function createBookingImpl(input: CreateBookingBody, requestId?: string, a
             await tx.query<{ id: string }>(
               `INSERT INTO shuttle_requests (booking_id, hotel_id, direction, airport_iata, distance_km, pickup_at, location, note, price_vnd, config_version, passengers, billed)
                VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,true) RETURNING id`,
-              [bookingId, input.hotelId, l.direction, l.airport, l.km, l.pickupAt, l.location || null, l.note || null, l.priceVnd, l.configVersion, guests],
+              [bookingId, input.hotelId, l.direction, l.airport, l.km, l.pickupAt, l.location || null, l.note || null, l.priceVnd, l.configVersion, l.passengers],
             )
           ).rows[0]!.id;
-          await logBookingEvent(tx, { bookingId, hotelId: input.hotelId, actor: by, type: 'SHUTTLE_REQUESTED', data: { requestId: sid, direction: l.direction, airport: l.airport, pickupAt: l.pickupAt, passengers: guests, withBooking: true } });
+          await logBookingEvent(tx, { bookingId, hotelId: input.hotelId, actor: by, type: 'SHUTTLE_REQUESTED', data: { requestId: sid, direction: l.direction, airport: l.airport, pickupAt: l.pickupAt, passengers: l.passengers, withBooking: true } });
         }
         if (online) {
           const { orderId, requestId: gwRequestId } = newSepayOrder(code);
@@ -298,7 +348,7 @@ async function createBookingImpl(input: CreateBookingBody, requestId?: string, a
         return booking;
       });
       emitBookingChange({ code: booking.code, status: booking.status, hotelId: booking.hotelId, updatedAt: booking.updatedAt, isNew: true });
-      if (booking.status === 'CONFIRMED' && shuttleLegs.length) await dispatchDueForBooking(booking.id); // AT_HOTEL không duyệt tay: xác nhận ngay -> điều xe đã tới hạn (không ném lỗi)
+      if (booking.status === 'CONFIRMED' && shuttleLegs.length) await dispatchForBookingMilestone(booking.id, 'TO_HOTEL');
       return booking;
     } catch (e) {
       if (isDuplicateKey(e) && attempt < 2) continue; // trùng mã đơn -> thử mã khác
@@ -386,7 +436,7 @@ export async function checkIn(auth: AuthContext, bookingId: string, requestId?: 
 async function transitionStay(
   auth: AuthContext,
   bookingId: string,
-  o: { from: BookingStatus; to: BookingStatus; action: string; reservation: { from: string; to: string }; dueOnly?: boolean },
+  o: { from: BookingStatus; to: BookingStatus; action: string; reservation: { from: string; to: string }; dueOnly?: boolean; reason?: string },
   requestId?: string,
 ): Promise<BookingDoc> {
   const scope = hotelScope(auth);
@@ -404,7 +454,7 @@ async function transitionStay(
       if (!due) throw new AppError(409, 'NO_SHOW_NOT_DUE', 'Chưa tới ngày nhận phòng nên chưa thể đánh dấu không đến');
       }
     }
-    const hist = json([{ from: o.from, to: o.to, at: now, by: actorOf(auth) }]);
+    const hist = json([{ from: o.from, to: o.to, at: now, by: actorOf(auth), ...(o.reason && { reasonCode: o.action === 'BOOKING.NOSHOW' ? 'NO_SHOW' : undefined, reasonNote: o.reason }) }]);
     const row = (
       await tx.query(
         `UPDATE bookings SET status = $2, updated_at = $3, status_history = status_history || $4::jsonb, v = v + 1 WHERE id = $1 AND status = $5 RETURNING *`,
@@ -414,7 +464,17 @@ async function transitionStay(
     if (!row) throw new AppError(409, 'INVALID_STATE', `Đơn không ở trạng thái ${o.from}`);
     const b = bookingFromRow(row);
     await tx.query('UPDATE room_reservations SET state = $3, updated_at = $2 WHERE booking_id = $1 AND state = $4', [bookingId, now, o.reservation.to, o.reservation.from]);
-    await writeAudit({ actor: actorOf(auth), action: o.action, entity: { type: 'booking', id: bookingId }, hotelId: b.hotelId, bookingId, before: { status: o.from }, after: { status: o.to }, requestId }, tx);
+    await writeAudit({
+      actor: actorOf(auth),
+      action: o.action,
+      entity: { type: 'booking', id: bookingId },
+      hotelId: b.hotelId,
+      bookingId,
+      before: { status: o.from },
+      after: { status: o.to },
+      ...(o.reason && { reasonCode: o.action === 'BOOKING.NOSHOW' ? 'NO_SHOW' : undefined, reasonNote: o.reason }),
+      requestId,
+    }, tx);
     publishBookingStatus(b, b.status);
     return b;
   });
@@ -423,9 +483,12 @@ async function transitionStay(
 }
 
 /** CHECKED_IN -> CHECKED_OUT (giải phóng giữ chỗ: reservation COMPLETED). Doanh thu "đã thực hiện" tính theo trạng thái này. */
-export const checkOut = (auth: AuthContext, bookingId: string, requestId?: string) =>
-  transitionStay(auth, bookingId, { from: 'CHECKED_IN', to: 'CHECKED_OUT', action: 'BOOKING.CHECKOUT', reservation: { from: 'CHECKED_IN', to: 'COMPLETED' } }, requestId);
+export const checkOut = async (auth: AuthContext, bookingId: string, requestId?: string) => {
+  const booking = await transitionStay(auth, bookingId, { from: 'CHECKED_IN', to: 'CHECKED_OUT', action: 'BOOKING.CHECKOUT', reservation: { from: 'CHECKED_IN', to: 'COMPLETED' } }, requestId);
+  await dispatchForBookingMilestone(booking.id, 'TO_AIRPORT');
+  return booking;
+};
 
 /** CONFIRMED -> NO_SHOW khi đã tới/qua ngày nhận phòng (giờ VN). Chỉ đổi trạng thái + nhả giữ chỗ, KHÔNG đụng tiền. */
-export const markNoShow = (auth: AuthContext, bookingId: string, requestId?: string) =>
-  transitionStay(auth, bookingId, { from: 'CONFIRMED', to: 'NO_SHOW', action: 'BOOKING.NOSHOW', reservation: { from: 'CONFIRMED', to: 'RELEASED' }, dueOnly: true }, requestId);
+export const markNoShow = (auth: AuthContext, bookingId: string, reason?: string, requestId?: string) =>
+  transitionStay(auth, bookingId, { from: 'CONFIRMED', to: 'NO_SHOW', action: 'BOOKING.NOSHOW', reservation: { from: 'CONFIRMED', to: 'RELEASED' }, dueOnly: true, reason }, requestId);

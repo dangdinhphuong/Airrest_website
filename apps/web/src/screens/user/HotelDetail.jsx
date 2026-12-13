@@ -11,6 +11,7 @@ import { copyText, partyFromPrefs } from './data';
 import GuestsPicker from './GuestsPicker';
 import HotelMap from './HotelMap';
 import Photo from './Photo';
+import { RequiredMark } from '../../components/ui';
 
 const TABS = [['overview', 'Tổng quan'], ['rooms', 'Phòng & giá'], ['amenities', 'Tiện ích'], ['location', 'Vị trí'], ['policy', 'Chính sách'], ['reviews', 'Đánh giá']];
 const SERVICE_TAGS = new Set(['SHUTTLE_FREE', 'SHUTTLE_PAID', 'SHUTTLE', '24H_RECEPTION', 'HOURLY', 'FAMILY_ROOM', 'LUGGAGE']);
@@ -91,7 +92,7 @@ function RoomType({ room: r, hotelId, date, nights, sel, onQty, onHours }) {
             <span>{r.smoking ? 'Cho phép hút thuốc' : 'Không hút thuốc'}</span>
           </p>
           {r.description && <p className="tw:mt-2 tw:text-xs tw:leading-5 tw:text-slate-600">{r.description}</p>}
-          {r.amenities.length > 0 && <p className="tw:mt-2 tw:flex tw:flex-wrap tw:gap-1.5">{r.amenities.map((a) => <span key={a} className="tw:rounded tw:border tw:border-slate-300 tw:px-1.5 tw:py-0.5 tw:text-[11px] tw:text-slate-600">{AMENITY_LABEL[a] ?? a}</span>)}</p>}
+          {(r.amenities.length > 0 || r.services?.length > 0) && <p className="tw:mt-2 tw:flex tw:flex-wrap tw:gap-1.5">{[...r.amenities.map((a) => AMENITY_LABEL[a] ?? a), ...(r.services ?? [])].map((label, i) => <span key={`${label}-${i}`} className="tw:rounded tw:border tw:border-slate-300 tw:px-1.5 tw:py-0.5 tw:text-[11px] tw:text-slate-600">{label}</span>)}</p>}
         </div>
       </div>
       <ul className="tw:m-0 tw:list-none tw:divide-y tw:divide-slate-100 tw:border-t tw:border-slate-100 tw:p-0 tw:md:border-l tw:md:border-t-0">
@@ -171,9 +172,9 @@ function Reviews({ hotelId }) {
         {!more ? <button type="button" onClick={() => setMore(true)} className="tw:min-h-11 tw:rounded-xl tw:border tw:border-blue-600 tw:px-4 tw:text-xs tw:font-bold tw:text-blue-600">Viết đánh giá</button> : (
           <form onSubmit={submit} className="tw:grid tw:gap-3 tw:sm:max-w-md" data-testid="review-form">
             <p className="tw:text-xs tw:text-slate-500">Dùng mã đặt phòng và số điện thoại của đơn đã trả phòng tại khách sạn này. Mỗi đơn đánh giá một lần.</p>
-            <label className="tw:grid tw:gap-1 tw:text-xs tw:font-semibold">Mã đặt phòng<input required value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} placeholder="AR-XXXXXXXX" autoComplete="off" /></label>
-            <label className="tw:grid tw:gap-1 tw:text-xs tw:font-semibold">Số điện thoại<input required type="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} autoComplete="tel" /></label>
-            <label className="tw:grid tw:gap-1 tw:text-xs tw:font-semibold">Điểm (1–10)<select value={form.score} onChange={(e) => setForm({ ...form, score: e.target.value })}>{[10, 9, 8, 7, 6, 5, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{n}</option>)}</select></label>
+            <label className="tw:grid tw:gap-1 tw:text-xs tw:font-semibold">Mã đặt phòng<RequiredMark /><input required value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} placeholder="AR-XXXXXXXX" autoComplete="off" /></label>
+            <label className="tw:grid tw:gap-1 tw:text-xs tw:font-semibold">Số điện thoại<RequiredMark /><input required type="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} autoComplete="tel" /></label>
+            <label className="tw:grid tw:gap-1 tw:text-xs tw:font-semibold">Điểm (1–10)<RequiredMark /><select value={form.score} onChange={(e) => setForm({ ...form, score: e.target.value })}>{[10, 9, 8, 7, 6, 5, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{n}</option>)}</select></label>
             <label className="tw:grid tw:gap-1 tw:text-xs tw:font-semibold">Nhận xét (tuỳ chọn)<textarea rows={3} maxLength={1000} value={form.comment} onChange={(e) => setForm({ ...form, comment: e.target.value })} /></label>
             <button type="submit" disabled={busy} className="tw:min-h-11 tw:rounded-xl tw:bg-blue-600 tw:text-xs tw:font-bold tw:text-white tw:disabled:opacity-60">{busy ? 'Đang gửi…' : 'Gửi đánh giá'}</button>
           </form>

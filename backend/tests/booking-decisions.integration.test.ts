@@ -10,7 +10,7 @@ const run = process.env.RUN_DB_TESTS ? describe : describe.skip;
 const DAY = 86400_000;
 const PHONE = '0912345678';
 
-// Đơn đã trả tiền nhưng còn chờ khách sạn duyệt (PENDING + HOLD): SePay nay xác nhận ngay nên trạng thái này chỉ còn ở đơn cũ (VNPay/MoMo trước khi bỏ); dựng lại để kiểm logic hoàn tiền.
+// Đơn đã trả tiền nhưng còn chờ khách sạn duyệt (PENDING + HOLD): dựng lại trạng thái để kiểm logic hoàn tiền.
 const asLegacyPaidPending = async (id: string) => {
   await db.query("UPDATE bookings SET status = 'PENDING', expires_at = now() + interval '1 hour' WHERE id = $1", [id]);
   await db.query("UPDATE room_reservations SET state = 'HOLD', hold_expires_at = now() + interval '1 hour' WHERE booking_id = $1", [id]);
@@ -37,6 +37,8 @@ run('tích hợp: xác nhận / từ chối booking', () => {
   const confirm = (id: string, t = staff1) => request(app).post(`/api/v1/hotel/bookings/${id}/confirm`).set(auth(t));
   const reject = (id: string, reason: unknown = 'Hết phòng', t = staff1) => request(app).post(`/api/v1/hotel/bookings/${id}/reject`).set(auth(t)).send({ reason });
   const lookup = (code: string) => request(app).post('/api/v1/bookings/lookup').send({ code, phone: PHONE });
+  const cancel = (id: string, reason: unknown = 'Khách sạn không còn phòng', t = staff1) =>
+    request(app).post(`/api/v1/hotel/bookings/${id}/cancel`).set(auth(t)).send({ reason });
 
   beforeAll(async () => {
     await freshDb({ roles: true });
@@ -115,6 +117,41 @@ run('tích hợp: xác nhận / từ chối booking', () => {
     expect((await request(app).post(`/api/v1/hotel/bookings/${id}/confirm`)).status).toBe(401);
     expect((await confirm(id, admin)).status).toBe(200);
     expect((await one<any>("SELECT actor FROM audit_logs WHERE action = 'BOOKING.CONFIRM' AND booking_id = $1", [id]))!.actor.type).toBe('ADMIN');
+  });
+
+  it('khách sạn hủy đơn bắt buộc lý do: CANCELLED, nhả phòng, hủy xe, lưu lý do và chuyển hoàn tiền PENDING', async () => {
+    const b = await book(H1, RT3, 35, 'SEPAY');
+    const id = await idOf(b.body.booking.code);
+    const pay = (await one<any>('SELECT txn_ref FROM payments WHERE booking_id = $1', [id]))!;
+    expect((await request(app).post('/api/v1/payments/sepay/dev-simulate').send({ orderId: pay.txnRef })).status).toBe(200);
+    expect((await cancel(id, 'ab')).status).toBe(422);
+    const res = await cancel(id, 'Khách sạn không còn đáp ứng điều kiện lưu trú');
+    expect(res.status).toBe(200);
+    expect(res.body.booking).toMatchObject({
+      status: 'CANCELLED',
+      payment: { status: 'PENDING_REFUND' },
+    });
+    expect((await one<any>('SELECT state FROM room_reservations WHERE booking_id = $1', [id]))!.state).toBe('RELEASED');
+    const refunds = (await db.query<any>('SELECT status, reason_code, amount_vnd FROM refunds WHERE booking_id = $1', [id])).rows;
+    expect(refunds).toEqual([expect.objectContaining({ status: 'PENDING', reasonCode: 'CANCEL_APPROVED' })]);
+    expect((await one<any>("SELECT reason_note FROM audit_logs WHERE action = 'BOOKING.CANCEL' AND booking_id = $1", [id]))?.reasonNote)
+      .toBe('Khách sạn không còn đáp ứng điều kiện lưu trú');
+    const look = await lookup(b.body.booking.code);
+    expect(look.body.booking.status).toBe('CANCELLED');
+    expect(look.body.booking.payment.status).toBe('PENDING_REFUND');
+    expect(look.body.booking.cancellation.reason).toBe('Khách sạn không còn đáp ứng điều kiện lưu trú');
+  });
+
+  it('hủy đơn thanh toán tại khách sạn: không tạo hoàn tiền và không chuyển PENDING_REFUND', async () => {
+    const b = await book(H1, RT3, 36, 'AT_HOTEL');
+    expect(['PENDING', 'CONFIRMED']).toContain(b.body.booking.status);
+    const id = await idOf(b.body.booking.code);
+    const res = await cancel(id, 'Khách sạn thay đổi lịch nhận phòng');
+    expect(res.status).toBe(200);
+    expect(res.body.booking.status).toBe('CANCELLED');
+    expect(res.body.booking.payment.status).not.toBe('PENDING_REFUND');
+    expect(await count('refunds', 'booking_id = $1', [id])).toBe(0);
+    expect((await one<any>('SELECT payment_status FROM bookings WHERE id = $1', [id]))!.paymentStatus).toBe('UNPAID');
   });
 
   it('đồng thời confirm + reject, và reject lặp: đúng một bên thắng, một dòng decision', async () => {

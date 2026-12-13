@@ -1,16 +1,19 @@
 // Logic thuần của màn "Chuyến bay delay" (đơn vị chi trả).
 export const CATEGORY = { INFANT: 'Em bé', CHILD: 'Trẻ em', ADULT: 'Người lớn' };
 
-// Mặc định chọn hết mọi khách trong mọi nhóm PNR.
-export const defaultSelected = (groups) => new Set((groups || []).flatMap((g) => g.passengers.map((p) => p.id)));
+export const identityComplete = (p) =>
+  !!p?.gender && (Number(p?.age) < 18 || /^\d{12}$/.test(String(p?.citizenId || '')));
+
+// Mặc định chỉ chọn khách đã đủ thông tin định danh để có thể đặt phòng.
+export const defaultSelected = (groups) => new Set((groups || []).flatMap((g) => g.passengers.filter(identityComplete).map((p) => p.id)));
 
 export const toggleId = (set, id) => { const n = new Set(set); if (n.has(id)) n.delete(id); else n.add(id); return n; };
 
 // Chọn/bỏ cả nhóm: nếu đã chọn đủ thì bỏ hết, ngược lại chọn hết.
 export const toggleGroup = (set, group) => {
-  const ids = group.passengers.map((p) => p.id);
+  const ids = group.passengers.filter(identityComplete).map((p) => p.id);
   const n = new Set(set);
-  const all = ids.every((i) => n.has(i));
+  const all = ids.length > 0 && ids.every((i) => n.has(i));
   ids.forEach((i) => (all ? n.delete(i) : n.add(i)));
   return n;
 };
@@ -25,6 +28,7 @@ const ERR = {
   PASSENGER_EMAIL_REQUIRED: 'Khách chưa có email. Hãy nhập email trước khi gửi lại.',
   RESEND_LIMIT: 'Đã gửi lại quá 3 lần trong 1 giờ. Vui lòng thử lại sau.',
   PAX_PHONE_REQUIRED: 'Người đại diện chưa có số điện thoại. Hãy nhập số điện thoại trước khi đặt.',
+  PAX_IDENTITY_REQUIRED: 'Cần bổ sung giới tính cho mọi hành khách và CCCD cho hành khách từ 18 tuổi trước khi đặt phòng.',
   UPGRADE_NOT_ALLOWED: 'Đơn vị của bạn chưa được phép nâng hạng phòng.',
   UPGRADE_NOT_AVAILABLE: 'Hạng phòng đã chọn không nâng được cho phòng này. Hãy xem lại phương án rồi chọn lại.',
   UPGRADE_UNIT_UNKNOWN: 'Phòng cần nâng hạng không còn trong phương án. Hãy mở lại phương án đặt phòng.',

@@ -3,6 +3,7 @@ import { useApp } from '../../state/store';
 import { FULLNAME_MAX, PAY_LABEL, describeAuthError, listAirports, listMyTickets, updateProfile } from '../../data/user';
 import Select from '../../components/Select';
 import { setTicketPrefill } from './data';
+import { RequiredMark } from '../../components/ui';
 
 // Các mục của trang Tài khoản: sửa hồ sơ, cấu hình cá nhân, ticket hỗ trợ của tôi.
 const SECTION = 'tw:mt-8 tw:border-t tw:border-slate-100 tw:pt-8';
@@ -38,7 +39,7 @@ export function EditProfile() {
     <section className={SECTION} aria-labelledby="edit-profile">
       <h2 id="edit-profile" className="tw:text-lg tw:font-bold">Thông tin cá nhân</h2>
       <form onSubmit={save} noValidate data-testid="edit-profile" className="tw:mt-4 tw:grid tw:gap-4 tw:sm:max-w-md">
-        <label className={LBL}>Họ và tên<input value={name} onChange={(e) => { setName(e.target.value); setMsg({ ok: false, text: '' }); }} maxLength={FULLNAME_MAX} autoComplete="name" /></label>
+        <label className={LBL}>Họ và tên<RequiredMark /><input value={name} onChange={(e) => { setName(e.target.value); setMsg({ ok: false, text: '' }); }} maxLength={FULLNAME_MAX} autoComplete="name" /></label>
         <Msg m={msg} />
         <button disabled={busy || name.trim() === (user.fullName || user.username)} className={BTN}>{busy ? 'Đang lưu…' : 'Lưu'}</button>
       </form>

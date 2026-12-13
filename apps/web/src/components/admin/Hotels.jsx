@@ -135,7 +135,7 @@ function PayoutForm({ id, onDone }) {
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   const submit = async (e) => {
     e.preventDefault();
-    const body = f.type === 'BANK' ? { type: 'BANK', accountNo: f.accountNo, accountName: f.accountName, ...(f.bankCode.trim() && { bankCode: f.bankCode.trim() }) } : { type: 'MOMO', accountNo: f.accountNo, accountName: f.accountName };
+    const body = { type: 'BANK', accountNo: f.accountNo, accountName: f.accountName, ...(f.bankCode.trim() && { bankCode: f.bankCode.trim() }) };
     const x = await run(() => proposePayout(id, body), 'Đã cập nhật tài khoản nhận tiền.');
     if (x.ok) { setF({ ...f, accountNo: '' }); onDone(); }
   };
@@ -143,10 +143,9 @@ function PayoutForm({ id, onDone }) {
     <form onSubmit={submit} data-testid="payout-form">
       {node}
       <div className="grid-2">
-        <Field id="po-type" label="Loại"><Select id="po-type" value={f.type} onChange={set('type')}><option value="BANK">Ngân hàng</option><option value="MOMO">Ví MoMo</option></Select></Field>
-        <Field id="po-no" label={f.type === 'BANK' ? 'Số tài khoản' : 'SĐT ví MoMo'}><input id="po-no" required value={f.accountNo} onChange={set('accountNo')} autoComplete="off" /></Field>
+        <Field id="po-no" label="Số tài khoản"><input id="po-no" required value={f.accountNo} onChange={set('accountNo')} autoComplete="off" /></Field>
         <Field id="po-name" label="Tên chủ tài khoản"><input id="po-name" required minLength={2} value={f.accountName} onChange={set('accountName')} /></Field>
-        {f.type === 'BANK' && <Field id="po-bank" label="Ngân hàng (không bắt buộc)"><Select id="po-bank" value={f.bankCode} onChange={set('bankCode')} data-testid="po-bank"><option value="">Chưa chọn</option>{BANKS.map(([c, n]) => <option key={c} value={c}>{n} ({c})</option>)}</Select></Field>}
+        <Field id="po-bank" label="Ngân hàng (không bắt buộc)"><Select id="po-bank" value={f.bankCode} onChange={set('bankCode')} data-testid="po-bank"><option value="">Chưa chọn</option>{BANKS.map(([c, n]) => <option key={c} value={c}>{n} ({c})</option>)}</Select></Field>
       </div>
       <button className="btn btn-sm btn-primary" disabled={busy} data-testid="payout-propose">Lưu tài khoản</button>
     </form>

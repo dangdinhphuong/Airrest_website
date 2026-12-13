@@ -8,17 +8,31 @@ import Select from '../Select';
 
 const TPL = { FLEXIBLE: 'Linh hoạt', STANDARD: 'Tiêu chuẩn', NON_REFUNDABLE: 'Không hoàn' };
 const MAX_IMAGES = 10;
+const SHUTTLE_TAGS = new Set(['SHUTTLE', 'SHUTTLE_FREE', 'SHUTTLE_PAID']);
+const shuttleMode = (amenities) => {
+  if ((amenities || []).includes('SHUTTLE_PAID')) return 'paid';
+  if ((amenities || []).some((x) => x === 'SHUTTLE' || x === 'SHUTTLE_FREE')) return 'free';
+  return 'none';
+};
+export const shuttleAmenities = (amenities, mode) => {
+  const base = (amenities || []).filter((x) => !SHUTTLE_TAGS.has(x));
+  if (mode === 'free') base.push('SHUTTLE_FREE');
+  if (mode === 'paid') base.push('SHUTTLE_PAID');
+  return base;
+};
 
 function InfoForm({ p, busy, onSave }) {
-  const [v, setV] = useState({ description: p.description || '', phone: p.contact?.phone || '', close: p.policy?.receptionCloseHour ?? '', tpl: p.policy?.cancellationTemplate || 'FLEXIBLE', amenities: (p.amenities || []).join(', '), cin: p.policy?.checkInTime || '14:00', cout: p.policy?.checkOutTime || '12:00', child: p.policy?.childPolicy || '', pets: p.policy?.petsAllowed ? 'yes' : 'no' });
+  const [v, setV] = useState({ description: p.description || '', phone: p.contact?.phone || '', close: p.policy?.receptionCloseHour ?? '', tpl: p.policy?.cancellationTemplate || 'FLEXIBLE', amenities: (p.amenities || []).filter((x) => !SHUTTLE_TAGS.has(x)).join(', '), shuttle: shuttleMode(p.amenities), cin: p.policy?.checkInTime || '14:00', cout: p.policy?.checkOutTime || '12:00', child: p.policy?.childPolicy || '', pets: p.policy?.petsAllowed ? 'yes' : 'no' });
   const set = (k) => (e) => setV({ ...v, [k]: e.target.value });
   const submit = (e) => {
     e.preventDefault();
+    const typedAmenities = v.amenities.split(',').map((x) => x.trim()).filter(Boolean);
+    const amenities = shuttleAmenities(typedAmenities, v.shuttle);
     onSave({
       description: v.description.trim(), phone: v.phone.trim(), cancellationTemplate: v.tpl,
       receptionCloseHour: v.close === '' ? null : Number(v.close),
       checkInTime: v.cin, checkOutTime: v.cout, childPolicy: v.child.trim() || null, petsAllowed: v.pets === 'yes',
-      amenities: v.amenities.split(',').map((x) => x.trim()).filter(Boolean),
+      amenities,
     });
   };
   return (
@@ -34,6 +48,17 @@ function InfoForm({ p, busy, onSave }) {
         <FormField id="pf-pets" label="Thú cưng"><Select id="pf-pets" value={v.pets} onChange={set('pets')} data-testid="pf-pets"><option value="no">Không cho phép</option><option value="yes">Cho phép</option></Select></FormField>
         <FormField id="pf-child" label="Chính sách trẻ em (tối đa 500 ký tự)"><input id="pf-child" maxLength={500} value={v.child} onChange={set('child')} placeholder="Ví dụ: Trẻ dưới 6 tuổi ở miễn phí nếu dùng giường có sẵn" data-testid="pf-child" /></FormField>
       </div>
+      <section className="card-inner" data-testid="profile-shuttle">
+        <h3>Dịch vụ xe đưa đón</h3>
+        <p className="muted">Chọn cách khách sạn cung cấp xe đưa đón từ sân bay/đến sân bay.</p>
+        <FormField id="pf-shuttle" label="Tình trạng dịch vụ">
+          <Select id="pf-shuttle" value={v.shuttle} onChange={set('shuttle')} data-testid="pf-shuttle">
+            <option value="none">Không cung cấp xe đưa đón</option>
+            <option value="free">Miễn phí</option>
+            <option value="paid">Có phí</option>
+          </Select>
+        </FormField>
+      </section>
       <FormField id="pf-desc" label="Mô tả (tối đa 5000 ký tự)"><textarea id="pf-desc" rows={4} maxLength={5000} value={v.description} onChange={set('description')} data-testid="pf-desc" /></FormField>
       <div className="row-actions"><button className="btn btn-primary" type="submit" disabled={busy} data-testid="pf-save">Lưu thông tin</button></div>
     </form>

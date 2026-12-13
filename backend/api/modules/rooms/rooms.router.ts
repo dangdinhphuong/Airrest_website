@@ -6,6 +6,8 @@ import { createBlock, createRoomType, getInventory, listBlocks, listRoomTypes, r
 import { createFloor, createRoom, createRoomsBulk, deleteFloor, deleteRoom, listFloors, listRooms, updateFloor, updateRoom } from '../../../services/rooms/roomUnits';
 import { authenticate, requirePermission } from '../../middleware/auth';
 import { validate } from '../../middleware/validate';
+import { createRoomServiceBody, patchRoomServiceBody, type RoomServiceBody } from '@airrest/validation';
+import { createRoomService, deleteRoomService, listRoomServices, updateRoomService } from '../../../services/rooms/roomServices';
 
 // Khách sạn tự quản lý loại phòng. Phạm vi khóa theo hotelId trong token; Admin (hotel:scope:all) phải nêu ?hotelId=.
 export const roomTypesRouter = Router();
@@ -13,6 +15,24 @@ roomTypesRouter.use(authenticate);
 
 const a = (req: { auth?: AuthContext }) => req.auth as AuthContext;
 const hid = (req: { valid: { query?: unknown } }) => (req.valid.query as { hotelId?: string } | undefined)?.hotelId;
+
+export const roomServicesRouter = Router();
+roomServicesRouter.use(authenticate);
+roomServicesRouter.get('/', requirePermission(PERM.BOOKING_READ), validate({ query: hotelTargetQuery }), async (req, res) => {
+  res.json({ items: await listRoomServices(a(req), hid(req)) });
+});
+roomServicesRouter.post('/', requirePermission(PERM.ROOM_MANAGE), validate({ query: hotelTargetQuery, body: createRoomServiceBody }), async (req, res) => {
+  res.status(201).json({ service: await createRoomService(a(req), hid(req), req.valid.body as RoomServiceBody, String(req.id)) });
+});
+roomServicesRouter.patch('/:id', requirePermission(PERM.ROOM_MANAGE), validate({ params: idParams, query: hotelTargetQuery, body: patchRoomServiceBody }), async (req, res) => {
+  const { id } = req.valid.params as { id: string };
+  res.json({ service: await updateRoomService(a(req), hid(req), id, req.valid.body as RoomServiceBody, String(req.id)) });
+});
+roomServicesRouter.delete('/:id', requirePermission(PERM.ROOM_MANAGE), validate({ params: idParams, query: hotelTargetQuery }), async (req, res) => {
+  const { id } = req.valid.params as { id: string };
+  await deleteRoomService(a(req), hid(req), id, String(req.id));
+  res.json({ ok: true });
+});
 
 roomTypesRouter.get('/', requirePermission(PERM.BOOKING_READ), validate({ query: roomTypeListQuery }), async (req, res) => {
   const q = req.valid.query as { hotelId?: string; includeRetired: boolean };

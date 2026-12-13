@@ -20,7 +20,7 @@ export interface OfferUnit {
   adjacent: boolean; // yêu cầu sát nhau (KS cam kết khi nhập số phòng)
   connecting: boolean; // yêu cầu phòng thông nhau
 }
-export type UnplacedReason = 'CHILD_WITHOUT_ADULT' | 'NO_ROOM_FOR_CLUSTER' | 'NO_ROOM';
+export type UnplacedReason = 'CHILD_WITHOUT_ADULT' | 'NO_ROOM_FOR_CLUSTER' | 'NO_ROOM' | 'UPGRADE_NO_ROOM' | 'BOOKING_FAILED';
 export interface Unplaced { paxId: string; pnr: string; reason: UnplacedReason }
 export interface RoomPlan { units: OfferUnit[]; unplaced: Unplaced[] }
 

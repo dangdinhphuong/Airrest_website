@@ -1,15 +1,16 @@
 import type { FlightDto } from '@airrest/shared-types';
 import type { CreateFlightBody, UpdateFlightBody } from '@airrest/validation';
 import { airportByIata } from '../../data/airports';
-import { db, withTransaction } from '../../database/pg';
+import { db, withTransaction, type Db } from '../../database/pg';
 import type { FlightChangeDoc, FlightDoc } from '../../database/types';
 import { AppError, isDuplicateKey } from '../../lib/errors';
 import type { AuthContext } from '../../lib/jwt';
 import { actorOf, writeAudit } from '../audit';
+import { buildSimulatedPassengers, randomPnrFactory } from '../delay/demoPassengers';
 import { onFlightTimeChanged } from '../delay/timeChange';
 import { getConfig } from '../systemConfig';
 
-export const FLIGHT_COLS = "id, seq, code, airline, origin, dest, sched_dep, to_char(flight_date, 'YYYY-MM-DD') AS flight_date, new_dep, status, cause, cancelled_at, distance_km, sim_scenario, created_at, updated_at";
+export const FLIGHT_COLS = "id, seq, code, airline, origin, dest, sched_dep, to_char(flight_date, 'YYYY-MM-DD') AS flight_date, new_dep, status, cause, cancelled_at, distance_km, simulated, sim_scenario, created_at, updated_at";
 const iso = (d: Date | undefined | null): string | null => (d ? new Date(d).toISOString() : null);
 
 /** Ngày hôm nay theo giờ Việt Nam, `YYYY-MM-DD`. */
@@ -182,6 +183,250 @@ export async function createFlight(auth: AuthContext, body: CreateFlightBody, re
     if (isDuplicateKey(e)) throw new AppError(409, 'FLIGHT_EXISTS', 'Chuyến bay này đã tồn tại trong ngày (mã + ngày khởi hành)');
     throw e;
   }
+}
+
+type DemoDelaySync = {
+  synced: boolean;
+  paxCount: number;
+  payerId?: string;
+  stationId?: string;
+  reason?: 'NO_STATION' | 'EXISTING_OWNERSHIP';
+};
+
+/**
+ * Gắn hành khách mô phỏng vào chính bản ghi flights đang có.
+ * Flight row được khóa trước khi kiểm tra/ghi pax để hai request đồng thời
+ * không thể sinh hai bộ hành khách khác nhau cho cùng một chuyến.
+ */
+async function ensurePublicDemoDelaySync(tx: Db, flight: FlightDoc): Promise<DemoDelaySync> {
+  await tx.query('SELECT id FROM flights WHERE id = $1 FOR UPDATE', [flight.id]);
+
+  const ownership = (
+    await tx.query<{ payerId: string; stationId: string; paxCount: number }>(
+      `SELECT payer_id, station_id, count(*)::int AS pax_count
+       FROM delay_flight_pax WHERE flight_id = $1
+       GROUP BY payer_id, station_id ORDER BY payer_id, station_id`,
+      [flight.id],
+    )
+  ).rows;
+  if (ownership.length) {
+    return {
+      synced: true,
+      paxCount: ownership.reduce((n, r) => n + r.paxCount, 0),
+      payerId: ownership.length === 1 ? ownership[0]!.payerId : undefined,
+      stationId: ownership.length === 1 ? ownership[0]!.stationId : undefined,
+      reason: ownership.length === 1 ? undefined : 'EXISTING_OWNERSHIP',
+    };
+  }
+
+  const station = (
+    await tx.query<{ payerId: string; stationId: string }>(
+      `SELECT p.id AS payer_id, ps.id AS station_id
+       FROM payer_stations ps
+       JOIN payers p ON p.id = ps.payer_id
+       WHERE ps.airport_iata = $1 AND ps.active AND p.status = 'ACTIVE'
+       ORDER BY CASE WHEN p.kind = 'AIRLINE' THEN 0 WHEN p.kind = 'GROUND_HANDLER' THEN 1 ELSE 2 END,
+                p.code, ps.id
+       LIMIT 1`,
+      [flight.origin],
+    )
+  ).rows[0];
+  if (!station) return { synced: false, paxCount: 0, reason: 'NO_STATION' };
+
+  const passengers = buildSimulatedPassengers(randomPnrFactory());
+  let created = 0;
+  for (const p of passengers) {
+    const category = p.age < 2 ? 'INFANT' : p.age < 12 ? 'CHILD' : 'ADULT';
+    const result = await tx.query(
+      `INSERT INTO delay_flight_pax
+         (payer_id, station_id, flight_id, pnr, full_name, age, category, is_representative, gender, citizen_id, email, phone, special_needs, simulated)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13::text[],true)
+       ON CONFLICT (flight_id, pnr, lower(full_name)) DO NOTHING`,
+      [station.payerId, station.stationId, flight.id, p.pnr, p.fullName, p.age, category, p.isRepresentative, p.gender, p.citizenId ?? null, p.email ?? null, p.phone ?? null, p.specialNeeds ?? []],
+    );
+    created += result.rowCount;
+  }
+
+  const paxCount = (
+    await tx.query<{ n: number }>('SELECT count(*)::int AS n FROM delay_flight_pax WHERE flight_id = $1 AND payer_id = $2 AND station_id = $3', [flight.id, station.payerId, station.stationId])
+  ).rows[0]?.n ?? created;
+  return { synced: paxCount > 0, paxCount, payerId: station.payerId, stationId: station.stationId };
+}
+
+/** Tạo bộ dữ liệu demo công khai: xen kẽ chuyến đúng giờ và trễ 15 phút-48 giờ. */
+export async function createPublicDemoFlights(body: { airport: string; date: string; direction: 'departures' | 'arrivals' }) {
+  if (!airportByIata(body.airport)) throw new AppError(422, 'AIRPORT_UNKNOWN', `Mã sân bay "${body.airport}" không có trong danh mục`);
+
+  const domesticDestinations = ['HAN', 'SGN', 'DAD', 'PQC', 'HPH', 'DLI', 'CXR', 'VII', 'VDO', 'VCS'].filter((code) => code !== body.airport);
+  const internationalDestinations = ['BKK', 'SIN', 'ICN', 'NRT', 'KIX', 'HKG', 'TPE', 'KUL'];
+  // 10 chuyến demo có đúng 5 nội địa + 5 quốc tế. Pattern cố ý không trùng pattern DELAYED
+  // để cả hai nhóm tuyến đều có chuyến đúng giờ và chuyến trễ.
+  const routeKinds = ['DOMESTIC', 'INTERNATIONAL', 'DOMESTIC', 'INTERNATIONAL', 'INTERNATIONAL', 'DOMESTIC', 'INTERNATIONAL', 'DOMESTIC', 'INTERNATIONAL', 'DOMESTIC'] as const;
+  const airlines = ['Demo Vietnam', 'Demo Vietjet', 'Demo Bamboo', 'Demo Pacific'];
+  const airportSeed = body.airport.split('').reduce((n, ch) => n + ch.charCodeAt(0), 0);
+  const now = new Date();
+
+  const items = await withTransaction(async (tx) => {
+    const createdItems: FlightDoc[] = [];
+    let skipped = 0;
+    let delayed = 0;
+    let ontime = 0;
+    let delaySynced = 0;
+    let delaySyncUnavailable = 0;
+    let passengerCount = 0;
+
+    for (let i = 0; i < 10; i++) {
+      const code = `DM${String((airportSeed * 11 + i) % 10000).padStart(4, '0')}`;
+      const hour = 6 + i * 1.7;
+      const schedMin = (Math.floor(hour) * 60 + (i % 2 === 0 ? 15 : 45));
+      const schedDep = new Date(`${body.date}T00:00:00+07:00`);
+      schedDep.setMinutes(schedMin);
+      const delayedFlight = i % 2 === 1;
+      // Giữ kết quả seed ổn định theo sân bay/ngày/chuyến, nhưng trải đều trên khoảng
+      // 15 phút đến 48 giờ để có cả delay ngắn, qua ngày và gần 2 ngày.
+      const delayMinutes = delayedFlight
+        ? 15 + ((airportSeed * 97 + i * 433 + body.date.split('').reduce((n, ch) => n + ch.charCodeAt(0), 0)) % 2866)
+        : 0;
+      const newDep = delayedFlight ? new Date(schedDep.getTime() + delayMinutes * 60_000) : null;
+      const routeKind = routeKinds[i]!;
+      const outboundPartner = routeKind === 'INTERNATIONAL'
+        ? internationalDestinations[(i + airportSeed) % internationalDestinations.length]!
+        : domesticDestinations[(i + airportSeed) % domesticDestinations.length]!;
+      // Mọi chuyến demo đều xuất phát trong nước. Khi đang xem tab "Đến", chỉ sinh
+      // chuyến nội địa đến sân bay đang chọn vì origin vẫn bắt buộc là sân bay Việt Nam.
+      const origin = body.direction === 'departures'
+        ? body.airport
+        : domesticDestinations[(i + airportSeed) % domesticDestinations.length]!;
+      const dest = body.direction === 'departures' ? outboundPartner : body.airport;
+
+      const result = await tx.query<FlightDoc>(
+        `INSERT INTO flights (code, airline, origin, dest, sched_dep, new_dep, status, cause, distance_km, sim_scenario, updated_at)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,NULL,'approve',$9)
+         ON CONFLICT (code, flight_date) DO NOTHING
+         RETURNING ${FLIGHT_COLS}`,
+        [code, airlines[i % airlines.length], origin, dest, schedDep, newDep, delayedFlight ? 'DELAYED' : 'ONTIME', delayedFlight ? 'AIRLINE' : 'UNKNOWN', now],
+      );
+      let flight = result.rows[0];
+      const wasCreated = !!flight;
+      if (!flight) {
+        skipped++;
+        flight = (
+          await tx.query<FlightDoc>(
+            `SELECT ${FLIGHT_COLS} FROM flights
+             WHERE code = $1 AND flight_date = (($2::timestamptz AT TIME ZONE 'Asia/Ho_Chi_Minh')::date)
+             FOR UPDATE`,
+            [code, schedDep],
+          )
+        ).rows[0];
+        if (!flight) throw new AppError(409, 'FLIGHT_CONFLICT', 'Không thể xác định chuyến bay demo sau xung đột tạo dữ liệu');
+      }
+      if (wasCreated && delayedFlight) {
+        await tx.query(
+          `INSERT INTO flight_changes (flight_id, from_dep, to_dep, status_before, status_after, cause_before, cause_after, reason, changed_by)
+           VALUES ($1,$2,$3,'ONTIME','DELAYED','UNKNOWN','AIRLINE','Tạo dữ liệu demo chuyến bay trễ',$4::jsonb)`,
+          [flight.id, flight.schedDep, flight.newDep, JSON.stringify({ type: 'SYSTEM', name: 'Demo' })],
+        );
+        delayed++;
+      } else if (wasCreated) {
+        ontime++;
+      }
+
+      // Backfill cả các chuyến demo đã tạo ở phiên bản cũ nhưng chưa có delay_flight_pax.
+      // Không ghi đè chuyến đã được quản trị viên chỉnh sửa sang ONTIME/CANCELLED.
+      if (flight.simulated && flight.status === 'DELAYED') {
+        const sync = await ensurePublicDemoDelaySync(tx, flight);
+        passengerCount += sync.paxCount;
+        if (sync.synced) delaySynced++;
+        else delaySyncUnavailable++;
+      }
+      if (wasCreated) createdItems.push(flight);
+    }
+    return { createdItems, skipped, delayed, ontime, delaySynced, delaySyncUnavailable, passengerCount };
+  });
+
+  const cfg = await getConfig('flight.thresholds', now);
+  return {
+    airport: body.airport,
+    date: body.date,
+    direction: body.direction,
+    count: items.createdItems.length,
+    delayed: items.delayed,
+    ontime: items.ontime,
+    skipped: items.skipped,
+    delaySynced: items.delaySynced,
+    delaySyncUnavailable: items.delaySyncUnavailable,
+    passengerCount: items.passengerCount,
+    items: items.createdItems.map((row) => toFlightDto(row, { delayHours: cfg.value.delayHours, lastChange: null, now })),
+  };
+}
+
+/** Chèn một bộ chuyến bay mô phỏng trễ ngẫu nhiên 6-30 giờ cho sân bay/ngày đang xem. */
+export async function createDemoDelayedFlights(
+  auth: AuthContext,
+  body: { airport: string; date: string; direction: 'departures' | 'arrivals'; count: number },
+  requestId?: string,
+) {
+  if (!airportByIata(body.airport)) throw new AppError(422, 'AIRPORT_UNKNOWN', `Mã sân bay "${body.airport}" không có trong danh mục`);
+
+  const destinations = ['HAN', 'SGN', 'DAD', 'PQC', 'HPH', 'DLI', 'CXR', 'VII', 'VDO', 'VCS'].filter((code) => code !== body.airport);
+  const airlines = ['Demo Vietnam', 'Demo Vietjet', 'Demo Bamboo', 'Demo Pacific'];
+  const now = new Date();
+
+  const out = await withTransaction(async (tx) => {
+    const items: FlightDoc[] = [];
+    let skipped = 0;
+
+    for (let i = 0; i < body.count; i++) {
+      const code = `DM${100 + i}`;
+      const hour = 6 + (i % 18);
+      const minute = i % 2 === 0 ? 15 : 45;
+      const schedDep = new Date(`${body.date}T${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}:00+07:00`);
+      const delayMinutes = 360 + ((i * 137 + body.date.charCodeAt(body.date.length - 1)) % 1441);
+      const newDep = new Date(schedDep.getTime() + delayMinutes * 60_000);
+      const partner = destinations[(i + 3) % destinations.length]!;
+      const origin = body.direction === 'departures' ? body.airport : partner;
+      const dest = body.direction === 'departures' ? partner : body.airport;
+
+      const result = await tx.query<FlightDoc>(
+        `INSERT INTO flights (code, airline, origin, dest, sched_dep, new_dep, status, cause, distance_km, sim_scenario, updated_at)
+         VALUES ($1,$2,$3,$4,$5,$6,'DELAYED','AIRLINE',NULL,'approve',$7)
+         ON CONFLICT (code, flight_date) DO NOTHING
+         RETURNING ${FLIGHT_COLS}`,
+        [code, airlines[i % airlines.length], origin, dest, schedDep, newDep, now],
+      );
+      const created = result.rows[0];
+      if (!created) {
+        skipped++;
+        continue;
+      }
+
+      await tx.query<FlightChangeDoc>(
+        `INSERT INTO flight_changes (flight_id, from_dep, to_dep, status_before, status_after, cause_before, cause_after, reason, changed_by)
+         VALUES ($1,$2,$3,'ONTIME','DELAYED','UNKNOWN','AIRLINE',$4,$5::jsonb)`,
+        [created.id, created.schedDep, created.newDep!, 'Tạo dữ liệu demo chuyến bay trễ 6-30 giờ', JSON.stringify(actorOf(auth))],
+      );
+      await writeAudit({
+        actor: actorOf(auth),
+        action: 'FLIGHT.DEMO_DELAY',
+        entity: { type: 'flight', id: created.id },
+        after: { code: created.code, flightDate: created.flightDate, origin: created.origin, dest: created.dest ?? null, status: 'DELAYED', newDepartureAt: created.newDep },
+        reasonNote: 'Tạo dữ liệu demo chuyến bay trễ',
+        requestId,
+      }, tx);
+      items.push(created);
+    }
+    return { items, skipped };
+  });
+
+  const cfg = await getConfig('flight.thresholds', now);
+  return {
+    airport: body.airport,
+    date: body.date,
+    direction: body.direction,
+    count: out.items.length,
+    skipped: out.skipped,
+    items: out.items.map((row) => toFlightDto(row, { delayHours: cfg.value.delayHours, lastChange: null, now })),
+  };
 }
 
 /** Xóa chuyến chưa có tham chiếu (chưa có lịch sử đổi giờ/trạng thái); đã có -> 409 FLIGHT_IN_USE. */

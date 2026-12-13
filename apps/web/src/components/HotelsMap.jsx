@@ -87,7 +87,7 @@ export default function HotelsMap({ hotels, filters, fitKey, loading = false, on
     const el = document.createElement('div'); el.style.cssText = 'display:grid;gap:4px;width:190px;font-family:system-ui,sans-serif';
     const name = document.createElement('strong'); name.textContent = h.name; name.style.fontSize = '14px';
     const price = document.createElement('span'); price.textContent = h.room ? `${money(h.room.price)} / đêm${h.rating ? ` · ★ ${h.rating}` : ''}` : ''; price.style.cssText = 'font-size:12px;color:#475569';
-    const btn = document.createElement('button'); btn.type = 'button'; btn.textContent = 'Xem phòng'; btn.style.cssText = 'margin-top:4px;min-height:36px;border:0;border-radius:8px;background:#2563eb;color:#fff;font-weight:700;cursor:pointer';
+    const btn = document.createElement('button'); btn.type = 'button'; btn.textContent = 'Xem chi tiết khách sạn'; btn.style.cssText = 'margin-top:4px;min-height:36px;border:0;border-radius:8px;background:#2563eb;color:#fff;font-weight:700;cursor:pointer';
     btn.addEventListener('click', () => cb.current.onOpen(h.id));
     el.append(name, price, btn);
     const pop = L.popup({ offset: [0, -30], closeButton: true, autoPan: false }).setLatLng([h.lat, h.lng]).setContent(el).openOn(m);

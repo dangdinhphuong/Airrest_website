@@ -1,6 +1,7 @@
 // Dữ liệu cho các màn người dùng cuối: gọi API thật /api/v1/* (công khai, không đăng nhập). Backend: backend/api/modules/*.
 import { ApiError, newIdempotencyKey } from '@airrest/api-client';
 import { api, apiBase, asGuest, describeError } from '../lib/api';
+import { pickupPointsOf } from './airportPickupPoints';
 
 // Tag trong hotels.amenities -> nhãn hiển thị (xem backend/services/hotels/catalog.ts).
 export const AMENITY_LABEL = {
@@ -29,7 +30,7 @@ export const nonRefundableNight = (base, pct) => Math.round((base * (100 - pct))
 
 function roomView(r, freeCancel) {
   return { id: r.id, name: r.name, price: r.baseNightVnd, nonRefundablePct: r.nonRefundablePct ?? null, nonRefundablePrice: r.nonRefundablePct ? nonRefundableNight(r.baseNightVnd, r.nonRefundablePct) : null, maxOccupancy: r.capacity, beds: r.beds, areaM2: r.areaM2, cancellationPolicy: freeCancel ? 'Hủy miễn phí' : 'Không hoàn hủy', availableRooms: r.roomsLeft, hourly: r.hourly?.enabled ? r.hourly : null,
-    description: r.description ?? '', view: r.view ?? '', smoking: !!r.smoking, amenities: r.amenities ?? [], images: (r.images ?? []).map((x) => x?.url).filter(Boolean) };
+    description: r.description ?? '', view: r.view ?? '', smoking: !!r.smoking, amenities: r.amenities ?? [], services: r.services ?? [], images: (r.images ?? []).map((x) => x?.url).filter(Boolean) };
 }
 
 // Khách sạn từ API -> dạng hiển thị của thẻ nơi nghỉ. `room` = loại phòng rẻ nhất còn phòng (hoặc rẻ nhất nếu hết).
@@ -95,7 +96,7 @@ const hhmm = (iso) => (iso ? new Date(iso).toLocaleTimeString('vi-VN', { hour: '
 export async function lookupFlight(code, dateIso) {
   const f = await api.get(`/api/v1/flights/${encodeURIComponent(code)}`, { query: { date: dateIso } });
   return {
-    code: f.code, origin: f.origin, dest: f.dest, status: f.status.toLowerCase(), delayMinutes: f.delayMinutes,
+    code: f.code, airline: f.airline, flightDate: f.flightDate, origin: f.origin, dest: f.dest, status: f.status.toLowerCase(), delayMinutes: f.delayMinutes,
     schedTime: hhmm(f.scheduledDepartureAt), newTime: hhmm(f.newDepartureAt), updatedAt: hhmm(f.asOf), notice: f.notice ?? null,
   };
 }
@@ -133,11 +134,12 @@ export function defaultPickup(direction, checkIn, checkOut, nowMs = Date.now(), 
   return want < soon ? soon : want;
 }
 export const pickupIso = (local) => `${local}:00+07:00`;
-// state: { airport, TO_HOTEL: {on, at, location}, TO_AIRPORT: {...} } -> body.shuttle (undefined nếu không chọn chiều nào). Không gửi giá/passengers.
+// state: { airport, TO_HOTEL: {on, at, location, note}, TO_AIRPORT: {...} } -> body.shuttle (undefined nếu không chọn chiều nào). Không gửi giá/passengers.
 export function buildShuttle(state, checkIn, checkOut, nowMs, hourly, times) {
   const legs = ['TO_HOTEL', 'TO_AIRPORT'].filter((d) => state[d]?.on).map((direction) => {
     const l = state[direction];
-    return { direction, pickupAt: pickupIso(l.at || defaultPickup(direction, checkIn, checkOut, nowMs, hourly, times)), ...(state.airport && { airport: state.airport }), ...(l.location?.trim() && { location: l.location.trim() }) };
+    const location = l.location?.trim() || (direction === 'TO_HOTEL' ? pickupPointsOf(state.airport)[0] : '');
+    return { direction, pickupAt: pickupIso(l.at || defaultPickup(direction, checkIn, checkOut, nowMs, hourly, times)), ...(state.airport && { airport: state.airport }), ...(location && { location }), ...(l.note?.trim() && { note: l.note.trim() }), ...(direction === 'TO_HOTEL' && l.passengers && { passengers: Number(l.passengers) }) };
   });
   return legs.length ? { legs } : undefined;
 }
@@ -194,13 +196,55 @@ export async function getPaymentLink(code, phone) {
 // Cổng đang bật (GET /api/v1/payments/methods). Lỗi mạng/API: chỉ còn 'tại khách sạn'.
 export const AT_HOTEL_ONLY = [{ id: 'AT_HOTEL', label: 'Thanh toán tại khách sạn' }];
 export const listPaymentMethods = () => api.get('/api/v1/payments/methods', { auth: false }).then((r) => r.methods);
-export const PAY_LABEL = { AT_HOTEL: 'Tại khách sạn', SEPAY: 'SePay', VNPAY: 'VNPay (cũ)', MOMO: 'MoMo (cũ)' }; // VNPAY/MOMO chỉ để hiển thị đơn cũ
+export const PAY_LABEL = { AT_HOTEL: 'Tại khách sạn', SEPAY: 'SePay' };
 
 // Đơn vừa tạo, để trang kết quả thanh toán tra lại trạng thái thật (chỉ giữ đơn gần nhất, mất khi đóng tab).
 const LAST = 'airrest.lastBooking';
-export const saveLastBooking = (code, phone) => { try { sessionStorage.setItem(LAST, JSON.stringify({ code, phone })); } catch { /* sessionStorage bị chặn: bỏ qua */ } };
+const GUEST_BOOKINGS = 'airrest.guestBookingClaims';
+const bookingIdentity = (booking) => `${booking.code}|${booking.phone}`;
+export const readGuestBookingClaims = () => {
+  try {
+    let saved = [];
+    try {
+      const parsed = JSON.parse(sessionStorage.getItem(GUEST_BOOKINGS) || '[]');
+      if (Array.isArray(parsed)) saved = parsed;
+    } catch { /* Preserve the last booking even if the saved queue is corrupted. */ }
+    const last = readLastBooking(); // Đơn tạo trước khi cập nhật vẫn được nhận diện.
+    const rows = [...saved, ...(last ? [last] : [])];
+    return [...new Map(rows.filter((b) => typeof b?.code === 'string' && typeof b?.phone === 'string')
+      .map((b) => [bookingIdentity(b), { code: b.code, phone: b.phone }])).values()];
+  } catch { return []; }
+};
+export const saveLastBooking = (code, phone) => {
+  try {
+    sessionStorage.setItem(LAST, JSON.stringify({ code, phone }));
+    const claims = readGuestBookingClaims();
+    sessionStorage.setItem(GUEST_BOOKINGS, JSON.stringify(claims.slice(-20)));
+  } catch { /* sessionStorage bị chặn: bỏ qua */ }
+};
 export const readLastBooking = () => { try { const v = JSON.parse(sessionStorage.getItem(LAST)); return v?.code && v?.phone ? v : null; } catch { return null; } };
 export const clearLastBooking = () => { try { sessionStorage.removeItem(LAST); } catch { /* bỏ qua */ } };
+export const removeGuestBookingClaim = (booking) => {
+  try {
+    const claims = readGuestBookingClaims().filter((b) => bookingIdentity(b) !== bookingIdentity(booking));
+    sessionStorage.setItem(GUEST_BOOKINGS, JSON.stringify(claims));
+    if (bookingIdentity(readLastBooking() || {}) === bookingIdentity(booking)) clearLastBooking();
+  } catch { /* Bỏ qua khi browser chặn sessionStorage. */ }
+};
+export const claimGuestBooking = (code, phone) => api.post('/api/v1/me/bookings/claim', { code, phone });
+
+const BOOKING_LOGIN = 'airrest.bookingLogin';
+export function setBookingLogin(value) {
+  try { if (value) sessionStorage.setItem(BOOKING_LOGIN, '1'); else sessionStorage.removeItem(BOOKING_LOGIN); } catch { /* storage unavailable */ }
+}
+export function wantsBookingLogin() {
+  try { return sessionStorage.getItem(BOOKING_LOGIN) === '1'; } catch { return false; }
+}
+export function takeBookingLogin() {
+  const value = wantsBookingLogin();
+  setBookingLogin(false);
+  return value;
+}
 
 export const simulateSepayPayment = (orderId, success) => api.post('/api/v1/payments/sepay/dev-simulate', { orderId, resultCode: success ? 0 : 1 }, { auth: false });
 

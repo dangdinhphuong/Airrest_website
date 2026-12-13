@@ -77,6 +77,8 @@ export async function beginBook(mem, ctx, h) {
   const u = ctx.user; // khách đã đăng nhập: dùng sẵn họ tên/SĐT của tài khoản (vẫn hiện lại ở bản tóm tắt để khách kiểm)
   if (u?.fullName) b.name = String(u.fullName).trim();
   if (u?.phone && PHONE.test(String(u.phone).replace(/[\s.-]/g, ''))) b.phone = String(u.phone).replace(/[\s.-]/g, '');
+  if (u?.email) b.email = String(u.email).trim().toLowerCase();
+  if (b.email && EMAIL.test(b.email)) b.emailDone = true;
   mem.flow = 'book'; mem.bk = b;
   return bookStep(mem, L(mem, `Được nhé, mình đặt giúp bạn ${h.name}. `, `Sure, I'll book ${h.name} for you. `, `好的，我来帮您预订${h.name}。`, `네, ${h.name} 예약을 도와드릴게요. `));
 }
@@ -113,7 +115,7 @@ async function bookStep(mem, lead = '') {
   if (b.hourly && !b.hourly.startsAt) return askStart(mem, lead);
   if (!b.name) { mem.step = 'name'; return ask(b, 'name', `${lead}${L(mem, 'Cho mình xin họ và tên người đặt nhé?', 'May I have the full name of the person booking?', '请问预订人的姓名是？', '예약하시는 분의 성함을 알려주시겠어요?')}`); }
   if (!b.phone) { mem.step = 'phone'; return ask(b, 'phone', `${lead}${L(mem, 'Số điện thoại liên hệ của bạn là gì?', 'What is your contact phone number? (a Vietnamese number is required, e.g. 0912345678 or +84912345678)', '请问您的联系电话是多少？（需要越南号码，例如 0912345678 或 +84912345678）', '연락 가능한 전화번호를 알려주세요. (베트남 번호가 필요해요. 예: 0912345678 또는 +84912345678)')}`); }
-  if (!b.emailDone) { mem.step = 'email'; return ask(b, 'email', `${lead}${L(mem, 'Bạn có muốn để lại email để nhận thông tin đặt phòng không? (không bắt buộc)', 'Would you like to leave an email to receive the booking details? (optional)', '需要留下邮箱以接收订单信息吗？（选填）', '예약 정보를 받을 이메일을 남기시겠어요? (선택)')}`, [BTN_SKIP(mem)]); }
+  if (!b.emailDone) { mem.step = 'email'; return ask(b, 'email', `${lead}${L(mem, 'Email của bạn để nhận xác nhận đặt phòng là gì? (bắt buộc)', 'What is your email for the booking confirmation? (required)', '请输入接收预订确认的邮箱。（必填）', '예약 확인을 받을 이메일을 입력해 주세요. (필수)')}`); }
   if (!b.pay) {
     b.methods ??= await listPaymentMethods().catch(() => AT_HOTEL_ONLY);
     if (b.methods.length === 1) b.pay = b.methods[0].id;
@@ -193,9 +195,8 @@ export async function bookFlow(text, n, ctx, mem) {
       b.phone = p; return bookStep(mem);
     }
     case 'email': {
-      if (/^(bo qua|khong|ko|thoi|khong can)\b/.test(n.trim()) || SKIP_X.test(t)) b.emailDone = true;
-      else if (EMAIL.test(t)) { b.email = t; b.emailDone = true; }
-      else return ask(b, 'email', L(mem, 'Email chưa đúng, bạn nhập lại hoặc bấm "Bỏ qua" nhé?', 'That email doesn\'t look right. Enter it again or tap "Skip".', '邮箱格式似乎不正确，请重新输入或点击“跳过”。', '이메일이 올바르지 않은 것 같아요. 다시 입력하시거나 "건너뛰기"를 눌러 주세요.'), [BTN_SKIP(mem)]);
+      if (EMAIL.test(t)) { b.email = t.trim().toLowerCase(); b.emailDone = true; }
+      else return ask(b, 'email', L(mem, 'Email chưa đúng, bạn nhập lại email hợp lệ để nhận xác nhận đặt phòng nhé.', 'That email doesn\'t look right. Please enter a valid email for the booking confirmation.', '邮箱格式似乎不正确，请输入有效邮箱以接收预订确认。', '이메일 형식이 올바르지 않아요. 예약 확인을 받을 유효한 이메일을 다시 입력해 주세요.'));
       return bookStep(mem);
     }
     case 'pay': {
@@ -220,9 +221,9 @@ async function placeOrder(mem) {
     const r = await createBooking({
       hotelId: b.hotel.id, rooms: roomsOf(b), guests: b.party.adults + b.party.children, children: b.party.children,
       checkIn: b.dates.checkIn, checkOut: b.dates.checkOut, paymentMethod: b.pay, idempotencyKey: b.key,
-      guest: { fullName: b.name, phone: b.phone, ...(b.email && { email: b.email }) },
+      guest: { fullName: b.name, phone: b.phone, email: b.email },
     });
-    saveLastBooking(r.code, b.phone); savePay(b.pay); saveGuest({ fullName: b.name, phone: b.phone }); // để trang kết quả thanh toán và form đặt phòng nhận ra khách
+    saveLastBooking(r.code, b.phone); savePay(b.pay); saveGuest({ fullName: b.name, phone: b.phone, email: b.email }); // để trang kết quả thanh toán và form đặt phòng nhận ra khách
     mem.lastOrder = { code: r.code, phone: b.phone };
     const total = r.pricing?.totalVnd ?? b.total;
     const online = r.payment?.method !== 'AT_HOTEL';

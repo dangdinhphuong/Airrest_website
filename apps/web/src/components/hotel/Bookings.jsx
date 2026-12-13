@@ -13,8 +13,8 @@ import { fmtDT, useAction, useLoad, usePaged } from './kit';
 import Select from '../Select';
 import { lineLabel, stayLabel, stayShort } from '../../lib/bookingText';
 
-const PAY_METHOD = { SEPAY: 'SePay', VNPAY: 'VNPay (cũ)', MOMO: 'MoMo (cũ)', AT_HOTEL: 'Thanh toán tại khách sạn' }; // VNPAY/MOMO chỉ để hiển thị đơn cũ
-const PAY_STATUS = { NONE: 'Chưa phát sinh', UNPAID: 'Chưa thanh toán', PENDING: 'Chờ thanh toán', PAID: 'Đã thanh toán', PARTIALLY_REFUNDED: 'Đã hoàn một phần', REFUNDED: 'Đã hoàn tiền', FAILED: 'Thanh toán lỗi', EXPIRED: 'Hết hạn thanh toán', CANCELLED: 'Đã hủy' };
+const PAY_METHOD = { SEPAY: 'SePay', AT_HOTEL: 'Thanh toán tại khách sạn' };
+const PAY_STATUS = { NONE: 'Chưa phát sinh', UNPAID: 'Chưa thanh toán', PENDING: 'Chờ thanh toán', PAID: 'Đã thanh toán', PENDING_REFUND: 'Đang chờ hoàn tiền', PARTIALLY_REFUNDED: 'Đã hoàn một phần', REFUNDED: 'Đã hoàn tiền', FAILED: 'Thanh toán lỗi', EXPIRED: 'Hết hạn thanh toán', CANCELLED: 'Đã hủy' };
 export const pay = (p) => `${PAY_METHOD[p.method] || p.method || PAY_METHOD.AT_HOTEL} · ${PAY_STATUS[p.status] || p.status}`;
 const DECISION = { CONFIRMED: 'Đã xác nhận', APPROVED: 'Đã duyệt', REJECTED: 'Đã từ chối' };
 // Thanh quy trình của đơn: bước hiện tại + nhãn việc đang chờ. Đơn kết thúc bất thường (hủy/từ chối/hết hạn/không đến) chỉ hiện huy hiệu trạng thái.
@@ -45,6 +45,7 @@ function Detail({ id }) {
   if (d.loading) return <Loading />;
   if (d.err) return <ErrorState onRetry={d.reload}>{describeError(d.err)}</ErrorState>;
   const { booking: b, decision } = d.data;
+  const cancelReason = [...b.statusHistory].reverse().find((h) => h.to === 'CANCELLED')?.reasonNote;
   return (
     <div className="card-inner" data-testid="booking-detail">
       <div>Khách: <strong>{b.guest.fullName}</strong> · {b.guest.phone}{b.guest.email ? ` · ${b.guest.email}` : ''}</div>
@@ -53,6 +54,7 @@ function Detail({ id }) {
       <div data-testid="detail-lines">Phòng: {b.lines.map((l) => `${lineLabel(l)} (${money(l.unitPriceVnd)})`).join('; ')}</div>
       <div>Tiền phòng {money(b.pricing.roomVnd)} · Xe {money(b.pricing.shuttleVnd)} · Phí dịch vụ {money(b.pricing.serviceFeeVnd)} · Tổng {money(b.pricing.totalVnd)}</div>
       <div>Thanh toán: {pay(b.payment)} (đã thu {money(b.payment.paidVnd)}, đã hoàn {money(b.payment.refundedVnd)})</div>
+      {b.status === 'CANCELLED' && cancelReason && <div role="note" data-testid="booking-cancel-reason" className="tw:rounded-xl tw:bg-rose-50 tw:p-3 tw:text-sm tw:text-rose-900"><strong>Lý do hủy:</strong> {cancelReason}</div>}
       {decision && <div>Quyết định: {DECISION[decision.decision] || decision.decision}{decision.reason ? `, lý do: ${decision.reason}` : ''}</div>}
       <div className="muted">Lịch sử: {b.statusHistory.map((h) => `${STATUS[h.to]?.[0] || h.to} ${fmtDT(h.at)}`).join(' → ')}</div>
       <EventLog fetchPage={events} />
@@ -94,9 +96,25 @@ export default function Bookings() {
           <ConfirmAction label="Xác nhận" ask="Xác nhận đơn này?" disabled={act.busy} testid="bk-confirm" onConfirm={() => go(() => H.confirmBooking(b.id), `Đã xác nhận đơn ${b.code}.`)} />
           <ConfirmAction label="Từ chối" title="Từ chối đơn" tone="danger" confirmLabel="Từ chối đơn" ask={`Từ chối đơn ${b.code}?`} reason={{ label: 'Lý do từ chối (bắt buộc)' }} testid="bk-reject" onConfirm={(r) => go(() => H.rejectBooking(b.id, r), `Đã từ chối đơn ${b.code}.`)} />
         </>}
-        {b.status === 'CONFIRMED' && can(PERM.BOOKING_CHECKIN) && <ConfirmAction label="Check-in" ask="Khách đã đến nhận phòng?" disabled={act.busy} testid="bk-checkin" onConfirm={() => go(() => H.checkInBooking(b.id), `Đã check-in đơn ${b.code}.`)} />}
-        {b.status === 'CONFIRMED' && can(PERM.BOOKING_CHECKIN) && <ConfirmAction label="Không đến (No-show)" tone="danger" ask="Khách không đến nhận phòng? Đơn sẽ chuyển sang Không đến." disabled={act.busy} testid="bk-noshow" onConfirm={() => go(() => H.noShowBooking(b.id), `Đã đánh dấu không đến đơn ${b.code}.`)} />}
-        {b.status === 'CHECKED_IN' && can(PERM.BOOKING_CHECKIN) && <ConfirmAction label="Check-out" ask="Khách đã trả phòng?" disabled={act.busy} testid="bk-checkout" onConfirm={() => go(() => H.checkOutBooking(b.id), `Đã check-out đơn ${b.code}.`)} />}
+        {b.status === 'CONFIRMED' && can(PERM.BOOKING_CHECKIN) && <ConfirmAction label="Check-in" title="Xác nhận check-in" confirmLabel="Xác nhận check-in" ask="Xác nhận khách đã đến nhận phòng? Trạng thái đơn sẽ chuyển sang Đang ở." disabled={act.busy} testid="bk-checkin" onConfirm={() => go(() => H.checkInBooking(b.id), `Đã check-in đơn ${b.code}.`)} />}
+        {b.status === 'CONFIRMED' && can(PERM.BOOKING_CHECKIN) && <ConfirmAction label="Không đến (No-show)" title="Xác nhận khách không đến" tone="danger" confirmLabel="Xác nhận không đến" ask="Khách không đến nhận phòng? Đơn sẽ chuyển sang Không đến." disabled={act.busy} testid="bk-noshow" reason={{ label: 'Lý do xác nhận khách không đến', minLength: 3, placeholder: 'Ví dụ: không liên hệ được sau khi đến hạn nhận phòng' }} onConfirm={(reason) => go(() => H.noShowBooking(b.id, reason), `Đã đánh dấu không đến đơn ${b.code}.`)} />}
+        {b.status === 'CHECKED_IN' && can(PERM.BOOKING_CHECKIN) && <ConfirmAction label="Check-out" title="Xác nhận check-out" confirmLabel="Xác nhận check-out" ask="Xác nhận khách đã trả phòng? Trạng thái đơn sẽ chuyển sang Đã trả phòng." disabled={act.busy} testid="bk-checkout" onConfirm={() => go(() => H.checkOutBooking(b.id), `Đã check-out đơn ${b.code}.`)} />}
+        {['PENDING_PAYMENT', 'PENDING', 'CONFIRMED', 'CHECKED_IN'].includes(b.status) && can(PERM.BOOKING_DECIDE) && <ConfirmAction
+          label="Hủy đơn"
+          title="Xác nhận hủy đơn"
+          tone="danger"
+          confirmLabel="Xác nhận hủy"
+          ask="Hủy đơn này? Đơn sẽ chuyển sang Đã hủy. Chỉ đơn thanh toán online đã thanh toán mới ghi trạng thái chờ hoàn tiền."
+          disabled={act.busy}
+          testid="bk-cancel"
+          reason={{ label: 'Lý do hủy đơn (bắt buộc)', minLength: 3, placeholder: 'Nêu lý do hủy đơn cho khách' }}
+          onConfirm={(reason) => go(
+            () => H.cancelHotelBooking(b.id, reason),
+            b.payment?.method === 'SEPAY' && b.payment?.status === 'PAID'
+              ? `Đã hủy đơn ${b.code}. Đơn thanh toán online đã chuyển sang chờ hoàn tiền.`
+              : `Đã hủy đơn ${b.code}. Đơn không cần hoàn tiền.`,
+          )}
+        />}
       </div>
     ) },
   ];

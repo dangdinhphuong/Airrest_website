@@ -83,6 +83,28 @@ run('tích hợp: lô đặt phòng delay', () => {
     expect(fam.phoneMissing).toBe(false); // lấy SĐT người đại diện
   });
 
+  it('số phòng do nhân viên nhập theo PNR được preview và kiểm tra không vượt số người lớn', async () => {
+    const ids = [pax['An Lớn']!, pax['An Nhỏ']!, pax['Binh']!, pax['Cuong']!];
+    const r = await previewBatch({
+      auth,
+      flightId: flight,
+      passengerIds: ids,
+      roomCounts: [
+        { pnr: 'AAAAA', qty: 1 },
+        { pnr: 'BBBBB', qty: 1 },
+        { pnr: 'CCCCC', qty: 1 },
+      ],
+    });
+    expect(r.unplaced).toEqual([]);
+    expect(r.units.find((u) => u.pnr === 'AAAAA')?.rooms).toHaveLength(1);
+    await expect(previewBatch({
+      auth,
+      flightId: flight,
+      passengerIds: ids,
+      roomCounts: [{ pnr: 'AAAAA', qty: 2 }, { pnr: 'BBBBB', qty: 1 }, { pnr: 'CCCCC', qty: 1 }],
+    })).rejects.toMatchObject({ status: 422, code: 'ROOM_COUNT_EXCEEDS_ADULTS' });
+  });
+
   it('giờ bay chưa biết -> 409 FLIGHT_TIME_UNKNOWN; thiếu SĐT -> 422', async () => {
     await expect(previewBatch({ auth, flightId: flightNoTime, passengerIds: [pax['Em']!] })).rejects.toMatchObject({ status: 409, code: 'FLIGHT_TIME_UNKNOWN' });
     await expect(placeBatch({ auth, flightId: flight, passengerIds: [pax['Dung']!], idempotencyKey: idem() })).rejects.toMatchObject({ status: 422, code: 'PAX_PHONE_REQUIRED' });

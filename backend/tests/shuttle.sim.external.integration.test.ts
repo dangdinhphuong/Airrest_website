@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../api/app';
 import { PERM } from '../config/permissions';
 import { env } from '../config/env';
@@ -20,13 +20,18 @@ run('tích hợp: mô phỏng xe ngoài (tự đặt xe + tự chạy)', () => {
 
   beforeAll(async () => {
     await freshDb({ roles: true });
+    vi.stubGlobal('fetch', async (url: string) => {
+      const m = /driving\/([\d.]+),([\d.]+);([\d.]+),([\d.]+)/.exec(String(url))!;
+      const [a, b, c, d] = m.slice(1).map(Number);
+      return Response.json({ code: 'Ok', routes: [{ distance: 3000, duration: 300, geometry: { coordinates: [[a, b], [c, d]] } }] });
+    });
     hotelId = await mkHotel();
     rt = await mkRoomType(hotelId, 30);
     handler = (await mkStaff(hotelId, [PERM.SHUTTLE_HANDLE])).token;
     env.SHUTTLE_SIM_TIME_SCALE = 1;
   });
   afterEach(() => { env.SHUTTLE_SIM_AUTO = saved.auto; });
-  afterAll(async () => { env.SHUTTLE_SIM_TIME_SCALE = saved.scale; await closeDb(); });
+  afterAll(async () => { env.SHUTTLE_SIM_TIME_SCALE = saved.scale; vi.unstubAllGlobals(); await closeDb(); });
 
   // Khách sạn không có xe -> yêu cầu xe sinh ngay chuyến EXTERNAL NEEDS_EXTERNAL.
   const needsExternal = async () => {
@@ -48,7 +53,7 @@ run('tích hợp: mô phỏng xe ngoài (tự đặt xe + tự chạy)', () => {
   const guestTrip = async (code: string) => (await request(app).post('/api/v1/shuttle-requests/lookup').set(ip()).send({ code, phone: '0912345678' })).body.shuttles[0].trips[0];
   const staffTrip = async (id: string) => (await request(app).get(`/api/v1/hotel/shuttle-trips/${id}`).set(ip()).set({ Authorization: `Bearer ${handler}` })).body.trip;
 
-  it('AUTO: quá thời gian mô phỏng -> tự đặt xe ngoài (SYSTEM) -> ARRIVED -> ONBOARD -> DROPPED_OFF, request DONE', async () => {
+  it('AUTO: xe ngoài mô phỏng có tuyến và ETA, đi qua các bước đón khách tới nơi', async () => {
     env.SHUTTLE_SIM_AUTO = true;
     const x = await needsExternal();
     const now = Date.now();
@@ -59,27 +64,27 @@ run('tích hợp: mô phỏng xe ngoài (tự đặt xe + tự chạy)', () => {
     expect(t).toMatchObject({ status: 'ACCEPTED', simulated: true, extDriverName: 'Tài xế mô phỏng', extPlate: '51A-DEMO', extPhone: '+84900000000' });
     expect(['GRAB', 'XANHSM']).toContain(t.provider);
     expect(t.shareUrl).toMatch(/\/DEMO-[0-9A-F]{8}$/);
-    expect(t.extEtaAt).toBeTruthy();
-    expect(t.route).toBeFalsy(); // xe ngoài không có tuyến
+    expect(t.route).toMatchObject({ source: 'osrm' });
     const ev = await one<any>("SELECT actor_type, actor_id, data FROM booking_events WHERE booking_id = $1 AND type = 'EXTERNAL_LINK_SET'", [x.bookingId]);
     expect(ev).toMatchObject({ actorType: 'SYSTEM', data: { provider: t.provider, simulated: true } });
 
     const g = await guestTrip(x.code);
     expect(g).toMatchObject({ kind: 'EXTERNAL', status: 'ACCEPTED', simulated: true, shareUrl: t.shareUrl });
-    expect(g.route).toBeUndefined();
-    expect(g.position).toBeUndefined();
+    expect(g.route.approach.length).toBeGreaterThan(1);
+    expect(g.position).toMatchObject({ phase: 'APPROACH' });
+    expect(g.position.etaSec).toBeGreaterThan(0);
     expect((await staffTrip(x.id)).external).toMatchObject({ simulated: true, provider: t.provider });
 
-    await simTick(Date.now() + 5_000); // chưa đủ 10 giây kể từ lúc nhận
-    expect((await trip(x.id)).status).toBe('ACCEPTED');
-    await simTick(Date.now() + 60_000);
+    await simTick(Date.now() + 5_000);
+    expect((await trip(x.id)).status).toBe('EN_ROUTE');
+    await simTick(Date.now() + 300_000);
     expect((await trip(x.id)).status).toBe('ARRIVED');
-    await simTick(Date.now() + 60_000);
+    await simTick(Date.now() + 300_000);
     expect((await trip(x.id)).status).toBe('ONBOARD');
-    await simTick(Date.now() + 60_000);
+    await simTick(Date.now() + 600_000);
     expect((await trip(x.id)).status).toBe('DROPPED_OFF');
     expect((await one<any>('SELECT status FROM shuttle_requests WHERE id = $1', [x.requestId]))!.status).toBe('DONE');
-    for (const type of ['TRIP_ARRIVED', 'TRIP_ONBOARD', 'TRIP_DROPPED_OFF', 'SHUTTLE_DONE']) {
+    for (const type of ['TRIP_EN_ROUTE', 'TRIP_ARRIVED', 'TRIP_ONBOARD', 'TRIP_DROPPED_OFF', 'SHUTTLE_DONE']) {
       expect((await one<any>('SELECT actor_type FROM booking_events WHERE booking_id = $1 AND type = $2', [x.bookingId, type]))!.actorType, type).toBe('SYSTEM');
     }
   });

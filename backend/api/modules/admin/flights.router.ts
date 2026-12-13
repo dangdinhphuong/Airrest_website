@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { createFlightBodySchema, flightCodeSchema, flightDateSchema, idParams, updateFlightBodySchema, type CreateFlightBody, type UpdateFlightBody } from '@airrest/validation';
 import { PERM } from '../../../config/permissions';
 import type { AuthContext } from '../../../lib/jwt';
-import { createFlight, deleteFlight, listFlightChanges, listFlights, updateFlight } from '../../../services/flights/flights.service';
+import { createDemoDelayedFlights, createFlight, deleteFlight, listFlightChanges, listFlights, updateFlight } from '../../../services/flights/flights.service';
 import { requirePermission } from '../../middleware/auth';
 import { validate } from '../../middleware/validate';
 
@@ -22,6 +22,22 @@ adminFlightsRouter.patch('/flights/:id', need, validate({ params: idParams, body
 
 adminFlightsRouter.get('/flights/:id/changes', need, validate({ params: idParams, query: z.object(page) }), async (req, res) => {
   res.json(await listFlightChanges((req.valid.params as { id: string }).id, req.valid.query as { limit: number; cursor?: number }));
+});
+
+// Tạo bộ chuyến bay mô phỏng trễ 6-30 giờ cho sân bay/ngày đang xem.
+adminFlightsRouter.post('/flights/demo-delays', need, validate({
+  body: z.object({
+    airport: z.string().regex(/^[A-Z]{3}$/, 'Mã sân bay gồm 3 chữ in hoa'),
+    date: flightDateSchema,
+    direction: z.enum(['departures', 'arrivals']).default('departures'),
+    count: z.coerce.number().int().min(1).max(20).default(10),
+  }),
+}), async (req, res) => {
+  res.status(201).json(await createDemoDelayedFlights(
+    req.auth as AuthContext,
+    req.valid.body as { airport: string; date: string; direction: 'departures' | 'arrivals'; count: number },
+    String(req.id),
+  ));
 });
 
 // Tạo chuyến mô phỏng (ONTIME). 201 { flight }; 409 FLIGHT_EXISTS khi trùng (mã + ngày); 422 AIRPORT_UNKNOWN khi mã sân bay lạ.

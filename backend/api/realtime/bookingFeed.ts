@@ -2,11 +2,11 @@ import { bookingEvents, type BookingChange } from '../../services/events';
 import { notify, type NotificationType } from '../../services/notifications';
 import { emitToRoom, rooms } from './socket';
 
-// Loại thông báo (có thể nhiều) cho một thay đổi đơn. Đơn PENDING_PAYMENT chưa báo: báo khi khách thanh toán.
+// Báo đơn mới ngay khi được tạo; thông báo thanh toán là sự kiện riêng.
 const typesOf = (c: BookingChange): NotificationType[] => [
   ...(c.kind === 'PAID' ? ['BOOKING_PAID' as const] : []),
   ...(c.status === 'PENDING' ? ['BOOKING_PENDING' as const] : []),
-  ...(c.isNew && c.status === 'CONFIRMED' ? ['BOOKING_NEW' as const] : []),
+  ...(c.isNew ? ['BOOKING_NEW' as const] : []),
   ...(c.status === 'CANCELLED' ? ['BOOKING_CANCELLED' as const] : []),
   ...(c.status === 'NO_SHOW' ? ['BOOKING_NO_SHOW' as const] : []),
 ];

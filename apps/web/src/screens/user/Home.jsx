@@ -12,6 +12,7 @@ import { peekStaysIntent, clearStaysIntent, partyFromPrefs, scrollToId, setStays
 import ScanTicket from './ScanTicket';
 import GuestsPicker from './GuestsPicker';
 import Select from '../../components/Select';
+import { RequiredMark } from '../../components/ui';
 
 gsap.registerPlugin(useGSAP);
 
@@ -45,7 +46,6 @@ function ScannedInfo({ q }) {
 export default function Home() {
   const { state, dispatch } = useApp();
   const root = useRef(null);
-
   const [mode, setMode] = useState('flight');
   const [flight, setFlight] = useState('VN218');
   const [scanning, setScanning] = useState(false);
@@ -158,8 +158,8 @@ export default function Home() {
             </div>
             {mode === 'flight' ? (
               <div className="tw:mt-5 tw:grid tw:gap-3 tw:sm:grid-cols-2">
-                <label className="tw:grid tw:gap-2 tw:text-[13px] tw:font-semibold tw:text-slate-700">Số hiệu chuyến bay<span className="ui-box"><Plane size={18} className="tw:text-slate-400" /><input className="ui-bare" value={flight} onChange={(e) => setFlight(e.target.value.toUpperCase())} required /></span></label>
-                <label className="tw:grid tw:gap-2 tw:text-[13px] tw:font-semibold tw:text-slate-700">Ngày bay<span className="ui-box"><CalendarDays size={18} className="tw:text-slate-400" /><input className="ui-bare" type="date" value={date} onChange={(e) => setDate(e.target.value)} required /></span></label>
+                <label className="tw:grid tw:gap-2 tw:text-[13px] tw:font-semibold tw:text-slate-700">Số hiệu chuyến bay<RequiredMark /><span className="ui-box"><Plane size={18} className="tw:text-slate-400" /><input className="ui-bare" value={flight} onChange={(e) => setFlight(e.target.value.toUpperCase())} required /></span></label>
+                <label className="tw:grid tw:gap-2 tw:text-[13px] tw:font-semibold tw:text-slate-700">Ngày bay<RequiredMark /><span className="ui-box"><CalendarDays size={18} className="tw:text-slate-400" /><input className="ui-bare" type="date" value={date} onChange={(e) => setDate(e.target.value)} required /></span></label>
                 <button type="button" onClick={() => setScanning(true)} className="tw:flex tw:min-h-11 tw:items-center tw:justify-center tw:gap-2 tw:rounded-xl tw:border tw:border-dashed tw:border-blue-300 tw:bg-blue-50/60 tw:px-4 tw:text-sm tw:font-bold tw:text-blue-700 tw:hover:bg-blue-50 tw:sm:col-span-2"><ScanBarcode size={18} /> Quét mã thẻ lên tàu</button>
               </div>
             ) : (
@@ -180,7 +180,10 @@ export default function Home() {
           {result.s === 'found' ? (
             <div data-result className="tw:overflow-hidden tw:rounded-2xl tw:border tw:border-slate-200 tw:bg-white tw:shadow-lg">
               {f.notice && <p role="status" data-testid="flight-notice" className="tw:border-b tw:border-amber-200 tw:bg-amber-50 tw:px-5 tw:py-3 tw:text-xs tw:font-semibold tw:text-amber-800">{f.notice}</p>}
-              <div className="tw:flex tw:flex-col tw:justify-between tw:gap-3 tw:border-b tw:border-slate-200 tw:p-5 tw:sm:flex-row tw:sm:items-center"><div className="tw:flex tw:items-center tw:gap-3"><strong className="tw:text-xl">{f.code}</strong><span className={`tw:rounded-full tw:px-3 tw:py-1.5 tw:text-[11px] tw:font-bold ${chipTone}`}>{chipText}</span></div><span className="tw:text-[11px] tw:text-slate-500">Cập nhật lúc {f.updatedAt}</span></div>
+              <div className="tw:flex tw:flex-col tw:justify-between tw:gap-3 tw:border-b tw:border-slate-200 tw:p-5 tw:sm:flex-row tw:sm:items-center">
+                <div className="tw:flex tw:flex-wrap tw:items-center tw:gap-3"><strong className="tw:text-xl">{f.code}</strong>{f.airline && <span className="tw:text-sm tw:font-semibold tw:text-slate-600">{f.airline}</span>}<span className={`tw:rounded-full tw:px-3 tw:py-1.5 tw:text-[11px] tw:font-bold ${chipTone}`}>{chipText}</span></div>
+                <span className="tw:text-[11px] tw:text-slate-500">{f.flightDate && `Ngày bay ${f.flightDate.split('-').reverse().join('/')} · `}Cập nhật lúc {f.updatedAt}</span>
+              </div>
               <div className="tw:grid tw:grid-cols-[1fr_1.4fr_1fr] tw:items-center tw:px-4 tw:py-7 tw:text-center tw:sm:px-16"><div><strong className="tw:text-3xl">{f.origin}</strong><p className="tw:text-xs tw:text-slate-500">{airportCity(f.origin)}{f.schedTime && ` · Giờ cũ ${f.schedTime}`}</p></div><div className="tw:flex tw:items-center tw:text-blue-600"><span className="tw:h-px tw:flex-1 tw:bg-blue-200" /><Plane className="tw:mx-2" /><span className="tw:h-px tw:flex-1 tw:bg-blue-200" /></div><div><strong className="tw:text-3xl">{f.dest ?? '—'}</strong><p className="tw:text-xs tw:font-bold tw:text-blue-600">{airportCity(f.dest)}{f.status !== 'cancelled' && ` · Giờ mới ${f.newTime ?? (f.status === 'ontime' ? f.schedTime : 'chưa rõ')}`}</p></div></div>
               <div className="tw:flex tw:flex-col tw:justify-between tw:gap-4 tw:bg-blue-50 tw:p-5 tw:sm:flex-row tw:sm:items-center"><div className="tw:flex tw:items-center tw:gap-3"><span className="tw:grid tw:size-11 tw:place-items-center tw:rounded-xl tw:bg-white tw:text-blue-600"><MoonStar /></span><div><small className="tw:text-slate-500">Tình trạng</small><p className="tw:font-bold">{f.status === 'ontime' ? 'Chuyến bay đúng giờ, chưa cần tìm nơi nghỉ' : 'Có thể tìm nơi nghỉ gần sân bay'}</p></div></div><button type="button" onClick={() => toStays(f.origin)} className="tw:rounded-xl tw:bg-blue-600 tw:px-5 tw:py-3 tw:text-xs tw:font-bold tw:text-white">Tìm khách sạn gần sân bay</button></div>
             </div>
@@ -230,7 +233,7 @@ export default function Home() {
 
 
       <section className="tw:bg-[#1262e8] tw:text-white">
-        <div className="tw:mx-auto tw:flex tw:max-w-[1180px] tw:flex-col tw:justify-between tw:gap-6 tw:px-5 tw:py-9 tw:sm:flex-row tw:sm:items-center"><div className="tw:flex tw:items-start tw:gap-4"><span className="tw:grid tw:size-12 tw:shrink-0 tw:place-items-center tw:rounded-xl tw:bg-white/15"><CircleHelp /></span><div><h2 className="tw:text-lg tw:font-bold">Bạn cần hỗ trợ thêm?</h2><p className="tw:mt-1 tw:text-xs tw:text-blue-100">Gửi ticket hoặc tra cứu booking bằng thông tin xác minh.</p></div></div><div className="tw:flex tw:gap-3"><button type="button" onClick={() => dispatch({ type: 'go', screen: 'support' })} className="tw:rounded-xl tw:border tw:border-white/50 tw:px-4 tw:py-3 tw:text-xs tw:font-bold">Gửi yêu cầu</button><button type="button" onClick={() => dispatch({ type: 'go', screen: 'track' })} className="tw:rounded-xl tw:bg-white tw:px-4 tw:py-3 tw:text-xs tw:font-bold tw:text-blue-700">Theo dõi booking</button></div></div>
+        <div className="tw:mx-auto tw:flex tw:max-w-[1180px] tw:flex-col tw:justify-between tw:gap-6 tw:px-5 tw:py-9 tw:sm:flex-row tw:sm:items-center"><div className="tw:flex tw:items-start tw:gap-4"><span className="tw:grid tw:size-12 tw:shrink-0 tw:place-items-center tw:rounded-xl tw:bg-white/15"><CircleHelp /></span><div><h2 className="tw:text-lg tw:font-bold">Bạn cần hỗ trợ thêm?</h2><p className="tw:mt-1 tw:text-xs tw:text-blue-100">Gửi ticket hoặc tra cứu booking bằng thông tin xác minh.</p></div></div><div className="tw:flex tw:gap-3"><button type="button" onClick={() => dispatch({ type: 'go', screen: 'support' })} className="tw:rounded-xl tw:border tw:border-white/50 tw:px-4 tw:py-3 tw:text-xs tw:font-bold">Gửi yêu cầu</button><button type="button" onClick={() => dispatch(state.user ? { type: 'route', screen: 'account', partnerTab: 'don-dat-phong' } : { type: 'go', screen: 'track' })} className="tw:rounded-xl tw:bg-white tw:px-4 tw:py-3 tw:text-xs tw:font-bold tw:text-blue-700">Theo dõi booking</button></div></div>
       </section>
 
       {scanning && <ScanTicket onResult={onScanned} onClose={() => setScanning(false)} />}

@@ -10,7 +10,7 @@ const run = process.env.RUN_DB_TESTS ? describe : describe.skip;
 const DAY = 86400_000;
 const PHONE = '0912345678';
 
-// Đơn đã trả tiền nhưng còn chờ khách sạn duyệt (PENDING + HOLD): SePay nay xác nhận ngay nên trạng thái này chỉ còn ở đơn cũ (VNPay/MoMo trước khi bỏ); dựng lại để kiểm logic hoàn tiền.
+// Đơn đã trả tiền nhưng còn chờ khách sạn duyệt (PENDING + HOLD): dựng lại trạng thái để kiểm logic hoàn tiền.
 const asLegacyPaidPending = async (id: string) => {
   await db.query("UPDATE bookings SET status = 'PENDING', expires_at = now() + interval '1 hour' WHERE id = $1", [id]);
   await db.query("UPDATE room_reservations SET state = 'HOLD', hold_expires_at = now() + interval '1 hour' WHERE booking_id = $1", [id]);

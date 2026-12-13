@@ -43,6 +43,8 @@ export const delayPaxInput = z
     fullName: z.string().trim().min(2).max(100),
     age: z.number().int().min(0).max(120),
     isRepresentative: z.boolean().default(false),
+    gender: z.enum(['MALE', 'FEMALE']).optional(),
+    citizenId: z.string().trim().regex(/^\d{12}$/, 'CCCD phải gồm đúng 12 chữ số').optional(),
     email: z.string().trim().toLowerCase().email().max(200).optional(),
     phone: lookupBody.shape.phone.optional(),
     specialNeeds: z.array(z.string().trim().min(1).max(50)).max(10).default([]),

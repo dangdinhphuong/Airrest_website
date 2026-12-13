@@ -10,6 +10,8 @@ vi.mock('../../data/hotel', () => ({
   confirmBooking: async (id) => { calls.push(['confirm', id]); },
   rejectBooking: async (id, r) => { calls.push(['reject', id, r]); },
   listRoomTypes: async () => ({ items: [{ id: 't1', code: 'DLX', name: 'Deluxe', capacity: 2, beds: 1, areaM2: 20, totalRooms: 3, pricing: { baseNightVnd: 500000 }, images: [] }] }),
+  listRoomServices: async () => ({ items: [] }),
+  createRoomType: async (body) => { calls.push(['createRoomType', body]); return { roomType: { id: 't2' } }; },
   listFloors: async () => ({ items: [{ id: 'f1', name: 'Tầng 1', level: 1, roomCount: 1 }] }),
   listRooms: async () => ({ items: [{ id: 'r1', number: '101', floorId: 'f1', roomTypeId: 't1', status: 'ACTIVE', images: [] }] }),
   listVehicles: async () => ({ items: [{ id: 'v1', plate: '51A', seats: 4, active: true }] }),
@@ -50,6 +52,15 @@ describe('hotel tabs', () => {
     fireEvent.click(screen.getByText('Đóng', { selector: 'button.btn' }));
     fireEvent.click(screen.getByTestId('rt-new'));
     expect(screen.getByTestId('room-form')).toBeTruthy();
+    for (const field of ['rt-total', 'rt-capacity', 'rt-beds', 'rt-area', 'rt-view', 'rt-adults', 'rt-children', 'rt-smoking']) expect(screen.queryByTestId(field)).toBeNull();
+    expect(screen.queryByText('Ảnh loại phòng')).toBeNull();
+    fireEvent.change(screen.getByTestId('rt-code'), { target: { value: 'STD' } });
+    fireEvent.change(screen.getByTestId('rt-name'), { target: { value: 'Standard' } });
+    fireEvent.click(screen.getByTestId('rt-save'));
+    await waitFor(() => expect(calls.some(([name, body]) => name === 'createRoomType' && body.totalRooms === 0 && !('view' in body) && !('images' in body))).toBe(true));
+    fireEvent.click(screen.getByTestId('rt-edit'));
+    for (const field of ['rt-view', 'rt-adults', 'rt-children', 'rt-smoking']) expect(screen.queryByTestId(field)).toBeNull();
+    expect(screen.queryByText('Tổng số phòng')).toBeNull();
     fireEvent.click(screen.getByText('Đóng', { selector: 'button.btn' }));
     fireEvent.click(screen.getByTestId('fl-new'));
     expect(screen.getByTestId('floor-form')).toBeTruthy();

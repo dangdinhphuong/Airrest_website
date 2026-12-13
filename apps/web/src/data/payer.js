@@ -4,12 +4,12 @@ import { api } from '../lib/api';
 
 export const listPayerFlights = (cursor) => api.get('/api/v1/payer/flights', { query: { cursor } });
 export const getPayerFlightPassengers = (id) => api.get(`/api/v1/payer/flights/${encodeURIComponent(id)}/passengers`);
-export const simulateDelay = (delayUntil, idempotencyKey = newIdempotencyKey()) => api.post('/api/v1/payer/simulate-delay', { delayUntil }, { idempotencyKey });
+export const simulateDelay = (idempotencyKey = newIdempotencyKey()) => api.post('/api/v1/payer/simulate-delay', {}, { idempotencyKey });
 
 // Đặt phòng theo lô. Idempotency-Key mới cho mỗi lần xác nhận (bấm đúp không tạo hai lô).
-export const previewBatch = (flightId, passengerIds) => api.post(`/api/v1/payer/flights/${encodeURIComponent(flightId)}/batches/preview`, { passengerIds });
+export const previewBatch = (flightId, passengerIds, roomCounts) => api.post(`/api/v1/payer/flights/${encodeURIComponent(flightId)}/batches/preview`, { passengerIds, ...(roomCounts?.length && { roomCounts }) });
 export const getPickupPoints = (airport) => api.get('/api/v1/payer/pickup-points', { query: { airport } });
-export const createBatch = (flightId, passengerIds, pickupPoint, upgrades, idempotencyKey = newIdempotencyKey()) => api.post(`/api/v1/payer/flights/${encodeURIComponent(flightId)}/batches`, { passengerIds, ...(pickupPoint && { pickupPoint }), ...(upgrades?.length && { upgrades }) }, { idempotencyKey });
+export const createBatch = (flightId, passengerIds, pickupPoint, upgrades, roomCounts, idempotencyKey = newIdempotencyKey()) => api.post(`/api/v1/payer/flights/${encodeURIComponent(flightId)}/batches`, { passengerIds, ...(pickupPoint && { pickupPoint }), ...(upgrades?.length && { upgrades }), ...(roomCounts?.length && { roomCounts }) }, { idempotencyKey });
 export const getBatch = (id) => api.get(`/api/v1/payer/batches/${encodeURIComponent(id)}`);
 export const patchPassenger = (id, body) => api.patch(`/api/v1/payer/passengers/${encodeURIComponent(id)}`, body);
 export const resendPaxEmail = (id, idempotencyKey = newIdempotencyKey()) => api.post(`/api/v1/payer/passengers/${encodeURIComponent(id)}/resend-email`, undefined, { idempotencyKey });

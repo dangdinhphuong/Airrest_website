@@ -125,7 +125,7 @@ export default function ChatBot() {
     if (act.type === 'pay') { window.location.assign(act.url); return; } // url đã được botBook kiểm (chỉ http/https)
     setOpen(false);
     if (act.type === 'openProperty') dispatch({ type: 'openProperty', id: act.id });
-    else if (act.type === 'go') dispatch({ type: 'go', screen: act.screen });
+    else if (act.type === 'go') dispatch(act.screen === 'track' && state.user ? { type: 'route', screen: 'account', partnerTab: 'don-dat-phong' } : { type: 'go', screen: act.screen });
     else if (act.type === 'book') { setStaysIntent({ airport: act.airport, hotelId: act.hotelId, party: act.party, dates: act.dates }); dispatch({ type: 'go', screen: 'stays' }); }
     else { dispatch({ type: 'go', screen: 'home' }); scrollToId('stays'); return; }
     window.scrollTo({ top: 0 });

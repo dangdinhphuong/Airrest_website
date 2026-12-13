@@ -77,9 +77,9 @@ export const tripPosition = (t: Parameters<typeof computePosition>[0], nowMs = D
 };
 
 const SIM_VISIBLE = ['ACCEPTED', 'EN_ROUTE', 'ARRIVED', 'ONBOARD', 'DROPPED_OFF'];
-/** Trường thêm cho DTO chuyến (khách/nhân sự/tài xế): chỉ chuyến OWN từ ACCEPTED trở đi và đã có tuyến. Không có -> {} (tương thích P1). */
+/** Trường thêm cho DTO chuyến có tuyến mô phỏng: xe nội bộ hoặc xe ngoài mô phỏng. */
 export function simFields(t: any): { route?: Pick<Route, 'approach' | 'ride' | 'source'> & Partial<Route>; position?: Position } {
-  if (!env.SHUTTLE_SIM_ENABLED || t.kind !== 'OWN' || !t.route || !SIM_VISIBLE.includes(t.status)) return {};
+  if (!env.SHUTTLE_SIM_ENABLED || !(t.kind === 'OWN' || (t.kind === 'EXTERNAL' && t.simulated)) || !t.route || !SIM_VISIBLE.includes(t.status)) return {};
   const position = tripPosition(t);
   return { route: t.route, ...(position && { position }) };
 }
@@ -139,27 +139,31 @@ export async function buildRoute(start: LatLng, pickup: LatLng, dropoff: LatLng)
 }
 
 /** Chiều TO_HOTEL: đón ở sân bay, trả tại khách sạn. TO_AIRPORT: đón tại khách sạn, trả ở sân bay. null nếu thiếu tọa độ. */
-export function endpoints(direction: string, airportIata: string, hotelLocation: any): { start: LatLng; pickup: LatLng; dropoff: LatLng } | null {
+export function endpoints(direction: string, airportIata: string, hotelLocation: any, pickupLocation?: { lat: number; lng: number }): { start: LatLng; pickup: LatLng; dropoff: LatLng } | null {
   const c = hotelLocation?.coordinates;
   const ap = AIRPORTS.find((a) => a.iata === airportIata);
   if (!ap || !Array.isArray(c) || !Number.isFinite(c[0]) || !Number.isFinite(c[1])) return null;
   const hotel: LatLng = [c[1], c[0]];
   const airport: LatLng = [ap.lat, ap.lng];
-  return direction === 'TO_HOTEL' ? { start: hotel, pickup: airport, dropoff: hotel } : { start: hotel, pickup: hotel, dropoff: airport };
+  const outboundPickup = pickupLocation ? [pickupLocation.lat, pickupLocation.lng] as LatLng : hotel;
+  return direction === 'TO_HOTEL' ? { start: hotel, pickup: airport, dropoff: hotel } : { start: outboundPickup, pickup: outboundPickup, dropoff: airport };
 }
 
 /** Tính và lưu tuyến một lần cho chuyến OWN (idempotent: đã có thì trả luôn). Phát TRIP_ROUTE_READY để client tải lại chi tiết. */
 export async function ensureRoute(tripId: string): Promise<Route | null> {
   const r = (
     await db.query<any>(
-      `SELECT t.id, t.route, t.status, t.booking_id, t.hotel_id, t.request_id, t.driver_account_id, q.direction, q.airport_iata, h.location
-       FROM shuttle_trips t JOIN shuttle_requests q ON q.id = t.request_id JOIN hotels h ON h.id = t.hotel_id WHERE t.id = $1 AND t.kind = 'OWN'`,
+      `      SELECT t.id, t.route, t.status, t.booking_id, t.hotel_id, t.request_id, t.driver_account_id, q.direction, q.airport_iata, q.pickup_lat, q.pickup_lng, h.location
+       FROM shuttle_trips t JOIN shuttle_requests q ON q.id = t.request_id JOIN hotels h ON h.id = t.hotel_id WHERE t.id = $1 AND (t.kind = 'OWN' OR (t.kind = 'EXTERNAL' AND t.simulated))`,
       [tripId],
     )
   ).rows[0];
   if (!r) return null;
   if (r.route) return r.route as Route;
-  const e = endpoints(r.direction, r.airportIata, r.location);
+  const pickupLocation = Number.isFinite(r.pickupLat) && Number.isFinite(r.pickupLng)
+    ? { lat: r.pickupLat, lng: r.pickupLng }
+    : undefined;
+  const e = endpoints(r.direction, r.airportIata, r.location, pickupLocation);
   if (!e) return null;
   const route = await buildRoute(e.start, e.pickup, e.dropoff);
   const saved = await db.query('UPDATE shuttle_trips SET route = $2::jsonb, updated_at = now() WHERE id = $1 AND route IS NULL RETURNING id', [tripId, JSON.stringify(route)]);

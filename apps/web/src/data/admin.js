@@ -34,6 +34,7 @@ export const deleteRole = (id) => api.delete(`${A}/roles/${id}`);
 export const putConfig = (key, body) => adminApi.put(`/configs/${encodeURIComponent(key)}`, body);
 // Flights
 export const patchFlight = (id, body) => adminApi.patch(`/flights/${id}`, body);
+export const createDemoDelayedFlights = (body) => adminApi.post('/flights/demo-delays', body);
 // Payments
 export const reconcile = () => adminApi.post('/payments/reconcile', {});
 export const retryRefund = (id) => adminApi.post(`/refunds/${id}/retry`, {});

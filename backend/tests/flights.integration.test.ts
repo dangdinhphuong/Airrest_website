@@ -105,6 +105,25 @@ run('tích hợp: chuyến bay mô phỏng', () => {
       expect((await request(app).get('/api/v1/admin/flights').set(auth(ops))).status).toBe(200);
     });
 
+    it('tạo chuyến bay demo delay 6-30 giờ; chạy lại không ghi đè hoặc nhân đôi', async () => {
+      const body = { airport: 'CXR', date: '2026-11-12', direction: 'departures', count: 10 };
+      const first = await request(app).post('/api/v1/admin/flights/demo-delays').set(auth(ops)).send(body);
+      expect(first.status).toBe(201);
+      expect(first.body).toMatchObject({ airport: 'CXR', date: '2026-11-12', direction: 'departures', count: 10, skipped: 0 });
+      expect(first.body.items).toHaveLength(10);
+      for (const flight of first.body.items) {
+        expect(flight.status).toBe('DELAYED');
+        expect(flight.delayMinutes).toBeGreaterThanOrEqual(360);
+        expect(flight.delayMinutes).toBeLessThanOrEqual(1800);
+        expect(flight.origin).toBe('CXR');
+      }
+      const second = await request(app).post('/api/v1/admin/flights/demo-delays').set(auth(ops)).send(body);
+      expect(second.status).toBe(201);
+      expect(second.body.count).toBe(0);
+      expect(second.body.skipped).toBeGreaterThan(0);
+      expect((await request(app).post('/api/v1/admin/flights/demo-delays').set(auth(sup)).send(body)).status).toBe(403);
+    });
+
     it('lọc theo sân bay (đi hoặc đến); mã sai định dạng -> 422', async () => {
       const all = (await request(app).get('/api/v1/admin/flights?limit=100').set(auth(ops))).body.items as Array<{ origin: string; dest: string | null }>;
       const han = (await request(app).get('/api/v1/admin/flights?airport=HAN&limit=100').set(auth(ops))).body.items as Array<{ origin: string; dest: string | null }>;

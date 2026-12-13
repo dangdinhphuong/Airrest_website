@@ -6,7 +6,7 @@ import { RIGHTS } from '../config/rights';
 import { deriveRequest, REQ_STATUS } from '../lib/request';
 import { delayMinutes, leaveTime, receptionLabel } from '../lib/domain';
 import { fmtDateTime, fmtDuration, fmtTime, money } from '../lib/time';
-import { Notice, SimBadge } from '../components/Common';
+import { Notice, RequiredMark, SimBadge } from '../components/Common';
 import { usePartner } from '../mock/partner';
 
 const STATUS_LABELS = {
@@ -161,7 +161,7 @@ export default function Request() {
 
         <form onSubmit={handleTrack} className="track-form-area" noValidate>
           <div className="hero-input-field">
-            <label htmlFor="t-code">Mã booking *</label>
+            <label htmlFor="t-code">Mã booking<RequiredMark /></label>
             <div className="hero-input-box">
               <input
                 id="t-code"
@@ -174,7 +174,7 @@ export default function Request() {
           </div>
 
           <div className="hero-input-field">
-            <label htmlFor="t-phone">Số điện thoại xác minh *</label>
+            <label htmlFor="t-phone">Số điện thoại xác minh<RequiredMark /></label>
             <div className="hero-input-box">
               <input
                 id="t-phone"

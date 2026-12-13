@@ -3,6 +3,7 @@ import { Car, RefreshCw, X } from 'lucide-react';
 import { createChangeRequest, describeApiError, createShuttle, listAirports, listChangeRequests, quoteCancel, quoteShuttle } from '../../data/user';
 import { money } from '../../lib/time';
 import Select from '../../components/Select';
+import { RequiredMark } from '../../components/ui';
 
 const BOX = 'tw:mt-6 tw:rounded-2xl tw:border tw:border-slate-200 tw:p-5';
 const BTN = 'tw:min-h-11 tw:rounded-xl tw:px-4 tw:text-xs tw:font-bold tw:disabled:opacity-60';
@@ -25,11 +26,13 @@ function Msg({ ok, children }) {
 // Danh sách/hủy xe nằm ở ShuttleTracker (dữ liệu sống); ở đây chỉ còn form đặt xe, xong gọi onShuttleChange để màn theo dõi làm mới.
 export default function BookingActions({ booking, phone, onShuttleChange }) {
   const code = booking.code;
-  const live = ['PENDING_PAYMENT', 'PENDING', 'CONFIRMED'].includes(booking.status);
+  const terminal = ['CANCELLED', 'REJECTED', 'EXPIRED', 'NO_SHOW'].includes(booking.status);
+  const live = !terminal && ['PENDING_PAYMENT', 'PENDING', 'CONFIRMED'].includes(booking.status);
   const hasHourly = booking.lines?.some((l) => l.kind === 'HOURLY'); // đơn có phòng theo giờ chưa hỗ trợ đổi ngày (chỉ hủy)
-  const rideable = ['PENDING', 'CONFIRMED', 'CHECKED_IN'].includes(booking.status);
+  const rideable = !terminal && booking.shuttle?.legCount > 0 && ['PENDING', 'CONFIRMED', 'CHECKED_IN'].includes(booking.status);
   const [requests, setRequests] = useState([]);
   const [type, setType] = useState('CANCEL');
+  const [reasonCode, setReasonCode] = useState(Object.keys(REASONS)[0]);
   const [quote, setQuote] = useState(null);
   const [sq, setSq] = useState(null);
   const [msg, setMsg] = useState({ ok: false, text: '' });
@@ -87,6 +90,22 @@ export default function BookingActions({ booking, phone, onShuttleChange }) {
 
   return (
     <>
+      {terminal && (
+        <section className="tw:mt-6 tw:rounded-2xl tw:border tw:border-rose-200 tw:bg-rose-50 tw:p-5" data-testid="booking-cancellation">
+          <h3 className="tw:text-sm tw:font-bold tw:text-rose-800">
+            {booking.status === 'REJECTED' ? 'Đơn đã bị từ chối'
+              : booking.status === 'EXPIRED' ? 'Đơn đã hết hạn'
+              : booking.status === 'NO_SHOW' ? 'Khách không đến nhận phòng'
+              : 'Đơn đã hủy'}
+          </h3>
+          {(booking.cancellation?.reason || booking.decision?.reason) && (
+            <p className="tw:mt-2 tw:text-xs tw:leading-5 tw:text-rose-900">
+              <strong>Lý do:</strong> {booking.cancellation?.reason || booking.decision.reason}
+            </p>
+          )}
+          {booking.payment?.status === 'PENDING_REFUND' && <p className="tw:mt-2 tw:text-xs tw:font-bold tw:text-amber-800">Trạng thái: Đang chờ hoàn tiền</p>}
+        </section>
+      )}
       {live && (
         <section className={BOX} aria-label="Hủy hoặc đổi ngày">
           <h3 className="tw:flex tw:items-center tw:gap-2 tw:text-sm tw:font-bold"><RefreshCw size={16} /> Hủy hoặc đổi ngày</h3>
@@ -99,9 +118,9 @@ export default function BookingActions({ booking, phone, onShuttleChange }) {
                 <div className="tw:flex tw:items-start tw:justify-between tw:gap-3"><h2 className="tw:text-xl tw:font-bold">Hủy hoặc đổi ngày</h2><button type="button" onClick={close} aria-label="Đóng" data-testid="change-close" className="tw:grid tw:size-11 tw:shrink-0 tw:place-items-center tw:rounded-full tw:bg-slate-100"><X size={18} /></button></div>
           <form onSubmit={submitRequest} className="tw:mt-4 tw:grid tw:gap-3 tw:sm:grid-cols-2">
             <label className="tw:grid tw:gap-1 tw:text-[13px] tw:font-semibold tw:text-slate-700">Loại yêu cầu<Select value={type} onChange={(e) => { setType(e.target.value); setQuote(null); }}><option value="CANCEL">Hủy đặt phòng</option><option value="CHANGE" disabled={hasHourly}>Đổi ngày lưu trú{hasHourly ? ' (không áp dụng cho đơn theo giờ)' : ''}</option></Select></label>
-            <label className="tw:grid tw:gap-1 tw:text-[13px] tw:font-semibold tw:text-slate-700">Lý do<Select name="reasonCode">{Object.entries(REASONS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select></label>
-            {type === 'CHANGE' && <><label className="tw:grid tw:gap-1 tw:text-[13px] tw:font-semibold tw:text-slate-700">Nhận phòng mới<input name="newFrom" type="date" required /></label><label className="tw:grid tw:gap-1 tw:text-[13px] tw:font-semibold tw:text-slate-700">Trả phòng mới<input name="newTo" type="date" required /></label></>}
-            <label className="tw:grid tw:gap-1 tw:text-[13px] tw:font-semibold tw:text-slate-700 tw:sm:col-span-2">Ghi chú (bắt buộc nếu chọn lý do khác)<input name="reasonNote" maxLength={500} /></label>
+            <label className="tw:grid tw:gap-1 tw:text-[13px] tw:font-semibold tw:text-slate-700">Lý do<Select name="reasonCode" value={reasonCode} onChange={(e) => setReasonCode(e.target.value)}>{Object.entries(REASONS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select></label>
+            {type === 'CHANGE' && <><label className="tw:grid tw:gap-1 tw:text-[13px] tw:font-semibold tw:text-slate-700">Nhận phòng mới<RequiredMark /><input name="newFrom" type="date" required /></label><label className="tw:grid tw:gap-1 tw:text-[13px] tw:font-semibold tw:text-slate-700">Trả phòng mới<RequiredMark /><input name="newTo" type="date" required /></label></>}
+            <label className="tw:grid tw:gap-1 tw:text-[13px] tw:font-semibold tw:text-slate-700 tw:sm:col-span-2">Ghi chú (bắt buộc nếu chọn lý do khác){reasonCode === 'OTHER' && <RequiredMark />}<input name="reasonNote" maxLength={500} /></label>
             {type === 'CANCEL' && quote && <p className="tw:rounded-xl tw:bg-amber-50 tw:p-3 tw:text-xs tw:text-amber-900 tw:sm:col-span-2">{TIER[quote.tier] ?? quote.tier}: phí giữ lại <strong>{money(quote.keepVnd)}</strong>, hoàn lại <strong>{money(quote.refundVnd)}</strong>.{quote.shuttleKeepVnd > 0 && <span data-testid="quote-shuttle"> Trong đó phí xe đưa đón <strong>{money(quote.shuttleKeepVnd)}</strong> được giữ lại và không hoàn (khách không đi xe thì không hoàn phí xe).</span>}</p>}
             <div className="tw:flex tw:flex-wrap tw:gap-3 tw:sm:col-span-2">
               {type === 'CANCEL' && <button type="button" disabled={busy} onClick={showQuote} className={`${BTN} tw:border tw:border-slate-300`}>Xem phí hủy</button>}
@@ -122,7 +141,7 @@ export default function BookingActions({ booking, phone, onShuttleChange }) {
             <label className="tw:grid tw:gap-1 tw:text-[13px] tw:font-semibold tw:text-slate-700">Chiều đi<Select name="direction">{Object.entries(DIRECTION).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select></label>
             <label className="tw:grid tw:gap-1 tw:text-[13px] tw:font-semibold tw:text-slate-700">Sân bay<Select name="airport">{airports.map((a) => <option key={a.iata} value={a.iata}>{a.name} ({a.iata})</option>)}</Select></label>
             <p className="tw:text-[13px] tw:font-semibold tw:text-slate-700">Số khách đi xe<span data-testid="shuttle-guests" className="tw:mt-1 tw:block tw:text-sm tw:font-normal">{booking.guests ?? 1} khách (theo đơn)</span></p>
-            <label className="tw:grid tw:gap-1 tw:text-[13px] tw:font-semibold tw:text-slate-700">Giờ đón<input name="pickupAt" type="datetime-local" required /></label>
+            <label className="tw:grid tw:gap-1 tw:text-[13px] tw:font-semibold tw:text-slate-700">Giờ đón<RequiredMark /><input name="pickupAt" type="datetime-local" required /></label>
             <label className="tw:grid tw:gap-1 tw:text-[13px] tw:font-semibold tw:text-slate-700">Điểm đón (không bắt buộc)<input name="location" maxLength={200} /></label>
             {sq && <p className="tw:rounded-xl tw:bg-amber-50 tw:p-3 tw:text-xs tw:text-amber-900 tw:sm:col-span-2">Giá dự kiến <strong>{money(sq.priceVnd)}</strong> cho {sq.distanceKm} km, {sq.passengers ?? ''} khách{sq.night ? ' (phụ phí đêm)' : ''}.</p>}
             <div className="tw:flex tw:flex-wrap tw:gap-3 tw:sm:col-span-2"><button type="button" disabled={busy} onClick={askShuttle} className={`${BTN} tw:border tw:border-slate-300`}>Xem giá</button><button disabled={busy} className={`${BTN} tw:bg-blue-600 tw:text-white`}>{busy ? 'Đang gửi…' : 'Đặt xe'}</button></div>

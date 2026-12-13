@@ -1,6 +1,41 @@
 // Luật kiểm tra đăng ký khách phía client (khớp backend). Chạy: npx vitest run apps/web/src/data/user.test.js (từ thư mục gốc monorepo)
-import { describe, expect, it } from 'vitest';
-import { checkAttachments, listTopRated, bestRoom, bookingFieldError, buildShuttle, defaultPickup, describeAuthError, guestsSummary, roomFits, validateRegister, weekdayLabel } from './user';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { checkAttachments, listTopRated, bestRoom, bookingFieldError, buildShuttle, defaultPickup, describeAuthError, guestsSummary, roomFits, validateRegister, weekdayLabel, readGuestBookingClaims, saveLastBooking, clearLastBooking, removeGuestBookingClaim } from './user';
+import { pickupPointsOf } from './airportPickupPoints';
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe('guest bookings awaiting passenger account linking', () => {
+  const mockStorage = () => {
+    const items = new Map();
+    const storage = {
+      getItem: (key) => items.get(key) ?? null,
+      setItem: (key, value) => items.set(key, String(value)),
+      removeItem: (key) => items.delete(key),
+    };
+    vi.stubGlobal('sessionStorage', storage);
+    return storage;
+  };
+
+  it('retains multiple pending claims when payment clears the last booking', () => {
+    mockStorage();
+    saveLastBooking('AR001', '0900000001');
+    saveLastBooking('AR002', '0900000002');
+    clearLastBooking();
+    expect(readGuestBookingClaims()).toEqual([
+      { code: 'AR001', phone: '0900000001' }, { code: 'AR002', phone: '0900000002' },
+    ]);
+    removeGuestBookingClaim({ code: 'AR001', phone: '0900000001' });
+    expect(readGuestBookingClaims()).toEqual([{ code: 'AR002', phone: '0900000002' }]);
+  });
+
+  it('recovers the last booking when the older queue contains invalid JSON', () => {
+    const storage = mockStorage();
+    storage.setItem('airrest.guestBookingClaims', '{invalid');
+    storage.setItem('airrest.lastBooking', JSON.stringify({ code: 'AR003', phone: '0900000003' }));
+    expect(readGuestBookingClaims()).toEqual([{ code: 'AR003', phone: '0900000003' }]);
+  });
+});
 
 const ok = { email: 'minhanh@example.com', username: 'minhanh', fullName: 'Minh Anh', password: 'matkhau123' };
 
@@ -87,6 +122,25 @@ describe('buildShuttle', () => {
       { direction: 'TO_HOTEL', pickupAt: '2026-11-12T14:00:00+07:00', airport: 'HAN', location: 'Cổng A' },
       { direction: 'TO_AIRPORT', pickupAt: '2026-11-13T09:30:00+07:00', airport: 'HAN' },
     ] });
+  });
+  it('để riêng số người đón ở sân bay cho chiều TO_HOTEL', () => {
+    const b = buildShuttle({ airport: 'HAN', TO_HOTEL: { on: true, at: '2026-11-12T14:30', passengers: 2 }, TO_AIRPORT: { on: true, at: '2026-11-13T09:30', passengers: 3 } }, '2026-11-12', '2026-11-13', now);
+    expect(b.legs[0]).toMatchObject({ direction: 'TO_HOTEL', passengers: 2 });
+    expect(b.legs[1]).not.toHaveProperty('passengers');
+  });
+  it('lấy điểm đón nhà ga từ sân bay và chuyển ghi chú đúng trường backend', () => {
+    const b = buildShuttle({ airport: 'HAN', TO_HOTEL: { on: true, at: '', location: '', note: ' Cửa ra bên phải ' }, TO_AIRPORT: { on: true, at: '', note: ' Có hai vali ' } }, '2026-11-12', '2026-11-13', now);
+    expect(b.legs[0]).toMatchObject({ airport: 'HAN', location: pickupPointsOf('HAN')[0], note: 'Cửa ra bên phải' });
+    expect(b.legs[1]).toMatchObject({ airport: 'HAN', note: 'Có hai vali' });
+    expect(b.legs[1]).not.toHaveProperty('location');
+  });
+  it('tôn trọng nhà ga khách chọn và lấy điểm đón dự phòng cho sân bay khác', () => {
+    const selected = pickupPointsOf('SGN')[1];
+    const custom = buildShuttle({ airport: 'SGN', TO_HOTEL: { on: true, location: selected, note: '  ' } }, '2026-11-12', '2026-11-13', now);
+    expect(custom.legs[0].location).toBe(selected);
+    expect(custom.legs[0]).not.toHaveProperty('note');
+    const fallback = buildShuttle({ airport: 'VCA', TO_HOTEL: { on: true, location: '' } }, '2026-11-12', '2026-11-13', now);
+    expect(fallback.legs[0].location).toBe('Nhà ga hành khách - cửa ra khu vực đón');
   });
 });
 

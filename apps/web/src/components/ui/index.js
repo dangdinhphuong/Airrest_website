@@ -6,6 +6,6 @@ export { StatusBadge, Tag, STATUS } from './StatusBadge';
 export { Modal, ConfirmDialog } from './Modal';
 export { EmptyState, ErrorState, Loading } from './states';
 export { Toolbar } from './Toolbar';
-export { FormField } from './FormField';
+export { FormField, RequiredMark } from './FormField';
 export { ConfirmAction } from './ConfirmAction';
 export { default as MultiSelect } from './MultiSelect';

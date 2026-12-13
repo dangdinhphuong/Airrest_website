@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Plane, Search, X } from 'lucide-react';
-import { getFlightSummary, listAirports, listFlightBoard } from '../../data/flights';
+import { createPublicDemoFlights, getFlightSummary, listAirports, listFlightBoard } from '../../data/flights';
 import { describeError } from '../../lib/api';
 import { useApp } from '../../state/store';
 import { hasPerm } from '../../lib/access';
@@ -91,6 +91,8 @@ export default function Flights() {
   const manage = hasPerm(app?.state?.session, PERM.FLIGHT_MANAGE); // chỉ theo quyền; máy chủ vẫn kiểm lại
   const [creating, setCreating] = useState(false);
   const [changing, setChanging] = useState(null);
+  const [demoBusy, setDemoBusy] = useState(false);
+  const [demoMessage, setDemoMessage] = useState('');
   const seq = useRef(0);
   const tabRefs = useRef({});
 
@@ -144,10 +146,35 @@ export default function Flights() {
       className={`tw:px-4 tw:py-2.5 tw:text-sm tw:font-semibold ${dir === v ? 'tw:bg-[#1262e8] tw:text-white' : 'tw:bg-white tw:text-slate-700 tw:hover:bg-blue-50'}`}>{label}</button>
   );
 
+  const createDemoDelays = async () => {
+    if (demoBusy) return;
+    if (!window.confirm(`Tạo 10 chuyến bay demo cho ${airport} ngày ${date}: gồm tuyến nội địa/quốc tế, 5 chuyến đúng giờ và 5 chuyến trễ từ 15 phút đến gần 2 ngày?`)) return;
+    setDemoBusy(true);
+    setDemoMessage('');
+    try {
+      const r = await createPublicDemoFlights({ airport, date, direction: dir });
+      setDemoMessage(`Đã tạo ${r.count} chuyến bay demo: ${r.ontime} đúng giờ, ${r.delayed} trễ${r.skipped ? `; bỏ qua ${r.skipped} mã trùng` : ''}.`);
+      load(false);
+    } catch (e) {
+      setDemoMessage(describeError(e));
+    } finally {
+      setDemoBusy(false);
+    }
+  };
+
   return (
     <div className="tw:min-h-screen tw:bg-slate-50 tw:px-4 tw:py-8 tw:sm:py-12">
       <div className="tw:mx-auto tw:max-w-[1100px]">
-        <h1 className="tw:flex tw:items-center tw:gap-3 tw:text-3xl tw:font-bold tw:tracking-tight tw:text-[#062253]"><Plane aria-hidden="true" /> Chuyến bay{manage && <button type="button" className="tw:ml-auto tw:rounded-lg tw:bg-[#1262e8] tw:px-4 tw:py-2.5 tw:text-sm tw:font-semibold tw:text-white" onClick={() => setCreating(true)} data-testid="flight-new">Tạo chuyến bay</button>}</h1>
+        <h1 className="tw:flex tw:flex-wrap tw:items-center tw:gap-3 tw:text-3xl tw:font-bold tw:tracking-tight tw:text-[#062253]">
+          <Plane aria-hidden="true" /> Chuyến bay
+          <span className="tw:ml-auto tw:flex tw:flex-wrap tw:gap-2">
+            <button type="button" disabled={demoBusy} className="tw:rounded-lg tw:border tw:border-amber-300 tw:bg-amber-100 tw:px-4 tw:py-2.5 tw:text-sm tw:font-semibold tw:text-amber-950 tw:hover:bg-amber-200 disabled:tw:opacity-60" onClick={createDemoDelays} data-testid="flight-demo-delay">{demoBusy ? 'Đang tạo dữ liệu…' : 'Tạo dữ liệu demo'}</button>
+            {manage && (
+              <button type="button" className="tw:rounded-lg tw:bg-[#1262e8] tw:px-4 tw:py-2.5 tw:text-sm tw:font-semibold tw:text-white" onClick={() => setCreating(true)} data-testid="flight-new">Tạo chuyến bay</button>
+            )}
+          </span>
+        </h1>
+        {demoMessage && <p className="tw:mt-2 tw:text-sm tw:font-semibold tw:text-amber-900" role="status">{demoMessage}</p>}
         <p className="tw:mt-2 tw:text-sm tw:text-slate-600">Bảng giờ bay theo từng sân bay. <strong>Dữ liệu mô phỏng</strong>, không phải thông tin khai thác thật của hãng bay.</p>
 
         <div className="tw:mt-6 tw:flex tw:flex-wrap tw:items-end tw:gap-3">

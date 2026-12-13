@@ -2,6 +2,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../api/app';
 import { PERM } from '../config/permissions';
+import { publicRooms } from '../services/hotels/catalog';
 import { closeDb, count, db, freshDb, mkAdmin, mkHotel, mkRoomType, mkStaff, one } from './support/db';
 
 const run = process.env.RUN_DB_TESTS ? describe : describe.skip;
@@ -195,6 +196,19 @@ run('tích hợp: tầng / phòng / ảnh + đồng bộ tồn', () => {
     const created = await api('post', 'room-types', t1, { code: 'IMG', name: 'Có ảnh', capacity: 2, beds: 1, totalRooms: 1, baseNightVnd: 500000, images: [key()], amenities: ['TV'] });
     expect(created.status).toBe(201);
     expect(created.body.roomType.images).toHaveLength(1);
+  });
+
+  it('ảnh phòng hiển thị ở danh sách bán khi loại phòng chưa có ảnh', async () => {
+    const rt = await mkRoomType(H1, 0);
+    const fl = await floor(15);
+    const photo = key();
+    const added = await api('post', 'rooms', t1, { floorId: fl, roomTypeId: rt, number: '1501', images: [photo] });
+    expect(added.status).toBe(201);
+    const from = new Date(Date.now() + 20 * DAY);
+    const to = new Date(from.getTime() + DAY);
+    const listed = (await publicRooms([H1], { from, to })).get(H1)?.find((room) => room.id === rt);
+    expect(listed?.roomsLeft).toBe(1);
+    expect(listed?.images?.[0]?.key).toBe(photo);
   });
 
   it('quyền: thiếu ROOM_MANAGE -> 403 khi ghi, GET (BOOKING_READ) 200', async () => {

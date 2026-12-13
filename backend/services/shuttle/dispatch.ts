@@ -5,6 +5,7 @@ import { logger } from '../../lib/logger';
 import { writeAudit } from '../audit';
 import { logBookingEvent } from '../bookings/bookingEvents';
 import { publishAll, type ShuttleEvent } from './events';
+import { ensureRoute } from './route';
 
 const SYSTEM: Actor = { type: 'SYSTEM' };
 // Chuyến còn "giữ" xe và tài xế (xe không được điều thêm chuyến trùng giờ).
@@ -119,11 +120,27 @@ export async function dispatchRequest(requestId: string, actor: Actor = SYSTEM):
     if (req.status !== 'REQUESTED') return no('NOT_REQUESTED');
     if ((await tx.query('SELECT 1 FROM shuttle_trips WHERE request_id = $1 UNION ALL SELECT 1 FROM shuttle_trip_requests WHERE request_id = $1 LIMIT 1', [requestId])).rowCount > 0) return no('ALREADY_DISPATCHED');
     const b = (await tx.query<{ status: string }>('SELECT status FROM bookings WHERE id = $1', [req.bookingId])).rows[0];
-    if (!b || !['CONFIRMED', 'CHECKED_IN'].includes(b.status)) return no('BOOKING_NOT_ELIGIBLE');
+    if (!b) return no('BOOKING_NOT_ELIGIBLE');
+    const activeStay = ['CONFIRMED', 'CHECKED_IN'].includes(b.status);
+    let eligible = activeStay || (b.status === 'CHECKED_OUT' && req.direction === 'TO_AIRPORT');
+    if (env.SHUTTLE_SIM_BOOKING_FLOW) {
+      eligible = req.direction === 'TO_HOTEL' ? activeStay : b.status === 'CHECKED_OUT';
+      // Nút "Gọi xe ngay" là yêu cầu chủ động của khách và vẫn chạy trước checkout.
+      if (!eligible && req.direction === 'TO_AIRPORT' && activeStay) {
+        eligible = (await tx.query(`SELECT 1 FROM booking_events WHERE booking_id = $1 AND type = 'SHUTTLE_CALL_NOW'
+          AND data->>'requestId' = $2 LIMIT 1`, [req.bookingId, req.id])).rowCount > 0;
+      }
+    }
+    if (!eligible) return no('BOOKING_NOT_ELIGIBLE');
     const r = await allocateTrips(tx, req, req.passengers, [], actor);
     return { o: { dispatched: true, trips: r.trips }, events: r.events };
   });
   publishAll(out.events);
+  if (out.o.dispatched) {
+    await Promise.all(out.o.trips.filter((trip) => trip.kind === 'OWN').map((trip) =>
+      ensureRoute(trip.id).catch((err) => logger.error({ err, tripId: trip.id }, 'Không tạo được tuyến xe dự kiến')),
+    ));
+  }
   return out.o;
 }
 
@@ -132,22 +149,43 @@ const dispatchQuietly = (id: string) => dispatchRequest(id).catch((err) => logge
 /** Hook sau khi đơn được xác nhận/thanh toán xong: điều phối các yêu cầu của đơn đã tới hạn (còn <= SHUTTLE_DISPATCH_LEAD_MIN tới giờ đón). Không bao giờ ném lỗi. */
 export async function dispatchDueForBooking(bookingId: string, now = new Date()): Promise<void> {
   try {
-    const ids = (await db.query<{ id: string }>(DUE_SQL + ' AND booking_id = $3 ORDER BY pickup_at', [dueFrom(now), dueTo(now), bookingId])).rows;
+    const ids = (await db.query<{ id: string }>(DUE_SQL + ' AND s.booking_id = $3 ORDER BY s.pickup_at', [dueFrom(now), dueTo(now), bookingId])).rows;
     for (const r of ids) await dispatchQuietly(r.id);
   } catch (err) {
     logger.error({ err, bookingId }, 'dispatchDueForBooking lỗi');
   }
 }
 
+/** Chế độ demo: xác nhận đơn chạy chiều đón sân bay, checkout chạy chiều ra sân bay, không chờ giờ đón đã đặt. */
+export async function dispatchForBookingMilestone(bookingId: string, direction: 'TO_HOTEL' | 'TO_AIRPORT'): Promise<void> {
+  if (!env.SHUTTLE_SIM_BOOKING_FLOW) return dispatchDueForBooking(bookingId);
+  try {
+    const ids = (await db.query<{ id: string }>(
+      `SELECT id FROM shuttle_requests WHERE booking_id = $1 AND direction = $2 AND status = 'REQUESTED' ORDER BY seq`,
+      [bookingId, direction],
+    )).rows;
+    for (const { id } of ids) await dispatchQuietly(id);
+  } catch (err) {
+    logger.error({ err, bookingId, direction }, 'Điều phối xe theo mốc đơn lỗi');
+  }
+}
+
 // Yêu cầu REQUESTED chưa có chuyến nào, giờ đón - LEAD <= now, và chưa quá cũ (giờ đón > now - cửa sổ xe) để không điều xe cho yêu cầu đã trôi qua.
-const DUE_SQL = `SELECT id FROM shuttle_requests s WHERE status = 'REQUESTED' AND pickup_at <= $1 AND pickup_at > $2 AND NOT EXISTS (SELECT 1 FROM shuttle_trips t WHERE t.request_id = s.id) AND NOT EXISTS (SELECT 1 FROM shuttle_trip_requests l WHERE l.request_id = s.id)
-  AND EXISTS (SELECT 1 FROM bookings b WHERE b.id = s.booking_id AND b.status IN ('CONFIRMED','CHECKED_IN'))`;
+const DUE_SQL = `SELECT s.id FROM shuttle_requests s WHERE s.status = 'REQUESTED' AND s.pickup_at <= $1 AND s.pickup_at > $2 AND NOT EXISTS (SELECT 1 FROM shuttle_trips t WHERE t.request_id = s.id) AND NOT EXISTS (SELECT 1 FROM shuttle_trip_requests l WHERE l.request_id = s.id)
+  AND EXISTS (SELECT 1 FROM bookings b WHERE b.id = s.booking_id AND (b.status IN ('CONFIRMED','CHECKED_IN') OR (b.status = 'CHECKED_OUT' AND s.direction = 'TO_AIRPORT')))`;
 const dueFrom = (now: Date) => new Date(now.getTime() + env.SHUTTLE_DISPATCH_LEAD_MIN * 60_000);
 const dueTo = (now: Date) => new Date(now.getTime() - env.SHUTTLE_VEHICLE_WINDOW_MIN * 60_000);
 
 /** Vòng quét định kỳ (server.ts). Nhiều tiến trình cùng quét vẫn an toàn: dispatchRequest khóa yêu cầu và kiểm tra đã điều. */
 export async function dispatchDueRequests(now = new Date()): Promise<{ dispatched: number }> {
-  const due = (await db.query<{ id: string }>(`${DUE_SQL} ORDER BY pickup_at LIMIT 100`, [dueFrom(now), dueTo(now)])).rows;
+  const due = env.SHUTTLE_SIM_BOOKING_FLOW
+    ? (await db.query<{ id: string }>(`SELECT s.id FROM shuttle_requests s JOIN bookings b ON b.id = s.booking_id
+        WHERE s.status = 'REQUESTED' AND s.created_at > now() - interval '2 days'
+          AND ((s.direction = 'TO_HOTEL' AND b.status IN ('CONFIRMED','CHECKED_IN')) OR (s.direction = 'TO_AIRPORT' AND b.status = 'CHECKED_OUT'))
+          AND NOT EXISTS (SELECT 1 FROM shuttle_trips t WHERE t.request_id = s.id)
+          AND NOT EXISTS (SELECT 1 FROM shuttle_trip_requests l WHERE l.request_id = s.id)
+        ORDER BY s.created_at LIMIT 100`)).rows
+    : (await db.query<{ id: string }>(`${DUE_SQL} ORDER BY s.pickup_at LIMIT 100`, [dueFrom(now), dueTo(now)])).rows;
   let dispatched = 0;
   for (const r of due) if ((await dispatchQuietly(r.id))?.dispatched) dispatched++;
   return { dispatched };

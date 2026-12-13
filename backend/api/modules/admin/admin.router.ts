@@ -12,6 +12,7 @@ import { auditRouter } from './audit.router';
 import { configsRouter } from './configs.router';
 import { mediaRouter } from './media.router';
 import { adminPaymentsRouter } from './payments.router';
+import { emailRouter } from './email.router';
 
 // Cổng Admin: authenticate một lần ở đây; quyền kiểm ở từng route (requirePermission).
 // Thêm nhóm API Admin mới: tạo file *.router.ts trong thư mục này rồi thêm 1 dòng use() bên dưới.
@@ -19,6 +20,7 @@ export const adminRouter = Router();
 adminRouter.use(authenticate, denyPassenger);
 adminRouter.use(auditRouter);
 adminRouter.use(configsRouter);
+adminRouter.use(emailRouter);
 adminRouter.use(rolesRouter);
 adminRouter.use(accountsRouter);
 adminRouter.use(adminHotelsRouter);

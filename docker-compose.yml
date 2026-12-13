@@ -54,6 +54,8 @@ services:
     env_file: ./backend/.env
     environment:
       NODE_ENV: development
+      # Prefer IPv4 where available; Docker Desktop may not have an IPv6 route to the database.
+      NODE_OPTIONS: --dns-result-order=ipv4first
       PORT: "3000"
       # JWT_SECRET, DATA_ENC_KEY, DATABASE_URL đọc từ backend/.env (env_file): đặt cứng ở đây sẽ ghi đè .env và sai khóa so với dữ liệu thật
       CORS_ORIGINS: http://localhost:5174,https://airrest.dpdns.org,https://localhost,capacitor://localhost # thêm tên miền công khai (Cloudflare Tunnel), phân cách bằng dấu phẩy

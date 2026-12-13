@@ -5,41 +5,19 @@ import { useApp } from '../../state/store';
 import { hasPerm } from '../../lib/access';
 import { PERM } from '../../lib/perms';
 import { createBatch, getBatch, getPickupPoints, getPayerFlightPassengers, listPayerFlights, patchPassenger, previewBatch, requestExtensions, resendPaxEmail, simulateDelay } from '../../data/payer';
-import { cols, dt, errText, isoOrUndef } from './kit';
-import { CATEGORY, OFFER_STATUS, alertView, batchSummary, chosenUpgrade, defaultPickup, defaultSelected, delayErrText, extensionLabel, hasExtensionAlert, pickupErrText, pickupOptions, proposedOfferIds, pruneChoices, pushAlert, roomUpgradeOptions, toggleGroup, toggleId, unplacedReason, upgradeLabel, upgradesPayload, upgradeTotal, vnd } from './payerDelay';
+import { cols, errText } from './kit';
+import { CATEGORY, OFFER_STATUS, alertView, batchSummary, chosenUpgrade, defaultPickup, defaultSelected, delayErrText, extensionLabel, hasExtensionAlert, identityComplete, pickupErrText, pickupOptions, proposedOfferIds, pruneChoices, pushAlert, roomUpgradeOptions, toggleGroup, toggleId, unplacedReason, upgradeLabel, upgradesPayload, upgradeTotal, vnd } from './payerDelay';
 import { useLiveData } from '../../lib/useRealtime';
 import { fmtCountdown, remainingSeconds, useNow } from '../../lib/countdown';
 import { money } from '../../lib/time';
 
 const delayErr = (e) => delayErrText(e) || pickupErrText(e) || errText(e);
+const dt = (v) => (v ? new Date(v).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour12: false }) : '—');
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const CCCD_RE = /^\d{12}$/;
+const GENDER = { MALE: 'Nam', FEMALE: 'Nữ' };
 
 const CAUSE = { AIRLINE: 'Hãng bay', FORCE: 'Bất khả kháng', UNKNOWN: 'Chưa rõ' };
-
-function SimulateModal({ onClose, onDone, onDisabled }) {
-  const [at, setAt] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState('');
-  const submit = async (e) => {
-    e.preventDefault();
-    setBusy(true); setErr('');
-    try { await simulateDelay(isoOrUndef(at)); onDone(); }
-    catch (x) {
-      // Backend tắt DELAY_SIM_ENABLED thì trả 404/403: ẩn nút.
-      if (x?.status === 404 || x?.status === 403) { onDisabled(); onClose(); } else setErr(errText(x));
-    } finally { setBusy(false); }
-  };
-  return (
-    <Modal open onClose={onClose} title="Tạo chuyến bay delay (mô phỏng)" size="sm">
-      <form onSubmit={submit} data-testid="delay-sim-modal">
-        {err && <p className="field-error" role="alert">{err}</p>}
-        <Field id="ds-at" label="Delay đến thời điểm"><input id="ds-at" type="datetime-local" required value={at} onChange={(e) => setAt(e.target.value)} data-testid="ds-at" /></Field>
-        <div className="row-actions"><button className="btn btn-primary" disabled={busy || !at} data-testid="ds-submit">{busy ? 'Đang tạo…' : 'Tạo chuyến'}</button><button type="button" className="btn" onClick={onClose}>Đóng</button></div>
-      </form>
-    </Modal>
-  );
-}
-
 
 // Sửa email/SĐT của một khách ngay tại chỗ (PATCH /api/v1/payer/passengers/:id). onSaved nhận { id, email, phone }.
 function ContactEdit({ pax, onSaved }) {
@@ -75,6 +53,71 @@ function ContactEdit({ pax, onSaved }) {
   );
 }
 
+function GenderEdit({ pax, onSaved }) {
+  const [edit, setEdit] = useState(false);
+  const [value, setValue] = useState(pax.gender || '');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  if (!edit) {
+    return (
+      <span>
+        {pax.gender ? GENDER[pax.gender] : <b className="field-error">Thiếu giới tính</b>}{' '}
+        <button type="button" className="link-btn" onClick={() => { setValue(pax.gender || ''); setEdit(true); }}>{pax.gender ? 'Sửa' : 'Bổ sung'}</button>
+      </span>
+    );
+  }
+  const save = async () => {
+    if (!value) { setErr('Vui lòng chọn giới tính.'); return; }
+    setBusy(true); setErr('');
+    try { const r = await patchPassenger(pax.id, { gender: value }); onSaved({ ...pax, ...r }); setEdit(false); }
+    catch (e) { setErr(delayErr(e)); } finally { setBusy(false); }
+  };
+  return (
+    <span className="inline-form">
+      <select aria-label="Giới tính" value={value} onChange={(e) => setValue(e.target.value)}>
+        <option value="">Chọn giới tính</option>
+        <option value="MALE">Nam</option>
+        <option value="FEMALE">Nữ</option>
+      </select>
+      <button type="button" className="btn btn-sm btn-primary" disabled={busy} onClick={save}>{busy ? 'Đang lưu…' : 'Lưu'}</button>
+      <button type="button" className="link-btn" onClick={() => setEdit(false)}>Huỷ</button>
+      {err && <small className="field-error block" role="alert">{err}</small>}
+    </span>
+  );
+}
+
+function CitizenIdEdit({ pax, onSaved }) {
+  const required = Number(pax.age) >= 18;
+  const [edit, setEdit] = useState(false);
+  const [value, setValue] = useState(pax.citizenId || '');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  if (!required) return <span>—</span>;
+  if (!edit) {
+    return (
+      <span>
+        {pax.citizenId || <b className="field-error">Thiếu CCCD</b>}{' '}
+        <button type="button" className="link-btn" onClick={() => { setValue(pax.citizenId || ''); setEdit(true); }}>{pax.citizenId ? 'Sửa' : 'Bổ sung'}</button>
+      </span>
+    );
+  }
+  const save = async () => {
+    const citizenId = value.trim();
+    if (!CCCD_RE.test(citizenId)) { setErr('CCCD phải gồm đúng 12 chữ số.'); return; }
+    setBusy(true); setErr('');
+    try { const r = await patchPassenger(pax.id, { citizenId }); onSaved({ ...pax, ...r }); setEdit(false); }
+    catch (e) { setErr(delayErr(e)); } finally { setBusy(false); }
+  };
+  return (
+    <span className="inline-form">
+      <input aria-label="CCCD" inputMode="numeric" maxLength={12} placeholder="12 chữ số" value={value} onChange={(e) => setValue(e.target.value.replace(/\D/g, '').slice(0, 12))} />
+      <button type="button" className="btn btn-sm btn-primary" disabled={busy} onClick={save}>{busy ? 'Đang lưu…' : 'Lưu'}</button>
+      <button type="button" className="link-btn" onClick={() => setEdit(false)}>Huỷ</button>
+      {err && <small className="field-error block" role="alert">{err}</small>}
+    </span>
+  );
+}
+
 // Gửi lại email xác nhận phòng (chỉ khách thuộc phòng đã CONFIRMED). Thông báo thành công/lỗi ngay cạnh nút.
 function ResendEmail({ pax }) {
   const [st, setSt] = useState({ busy: false, msg: '', bad: false });
@@ -92,27 +135,36 @@ function ResendEmail({ pax }) {
 }
 
 // Xem trước phương án xếp phòng; nhân viên chỉnh email/SĐT người đại diện rồi "Xác nhận đặt".
-function PreviewModal({ flightId, airport, ids, repOf, onPaxSaved, onClose, onCreated }) {
+function PreviewModal({ flightId, airport, ids, groups, repOf, onPaxSaved, onClose, onCreated }) {
   const [s, set] = useState({ data: null, err: '' });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [ups, setUps] = useState({}); // nâng hạng: { [unitKey]: roomTypeId }
   const [pp, setPp] = useState({ items: null, value: '' }); // điểm đón: API lỗi thì items=null, ẩn ô chọn, backend dùng mặc định
+  const selectedGroups = (groups || []).filter((g) => g.passengers?.some((p) => ids.includes(p.id)));
+  const [roomCounts, setRoomCounts] = useState(() => Object.fromEntries(selectedGroups.map((g) => [g.pnr, String(Math.max(1, g.passengers.filter((p) => ids.includes(p.id) && p.category === 'ADULT').length))])));
   useEffect(() => {
     if (!airport) return;
     getPickupPoints(airport).then((r) => setPp({ items: pickupOptions(r), value: defaultPickup(r) }), () => setPp({ items: null, value: '' }));
   }, [airport]);
   const load = useCallback(() => {
     set({ data: null, err: '' });
-    previewBatch(flightId, ids).then((r) => { set({ data: r, err: '' }); setUps((c) => pruneChoices(r.units, c)); }, (e) => set({ data: null, err: delayErr(e) }));
-  }, [flightId, ids]);
+    const counts = Object.entries(roomCounts).filter(([, qty]) => String(qty).trim() !== '').map(([pnr, qty]) => ({ pnr, qty: Number(qty) }));
+    previewBatch(flightId, ids, counts).then((r) => { set({ data: r, err: '' }); setUps((c) => pruneChoices(r.units, c)); }, (e) => set({ data: null, err: delayErr(e) }));
+  }, [flightId, ids, roomCounts]);
   useEffect(() => { load(); }, [load]);
   const { data } = s;
   const missing = data ? data.units.some((u) => u.phoneMissing) : false;
+  const invalidCounts = selectedGroups.some((g) => {
+    const adultCount = g.passengers.filter((p) => ids.includes(p.id) && p.category === 'ADULT').length;
+    const qty = Number(roomCounts[g.pnr]);
+    return !Number.isInteger(qty) || qty < 1 || qty > Math.max(1, adultCount);
+  });
   const upTotal = data ? upgradeTotal(data.units, ups) : 0;
   const confirm = async () => {
     setBusy(true); setErr('');
-    try { onCreated(await createBatch(flightId, ids, pp.items ? pp.value : undefined, upgradesPayload(ups))); } catch (e) { setErr(delayErr(e)); } finally { setBusy(false); }
+    const counts = Object.entries(roomCounts).map(([pnr, qty]) => ({ pnr, qty: Number(qty) }));
+    try { onCreated(await createBatch(flightId, ids, pp.items ? pp.value : undefined, upgradesPayload(ups), counts)); } catch (e) { setErr(delayErr(e)); } finally { setBusy(false); }
   };
   return (
     <Modal open onClose={onClose} title="Phương án đặt phòng nghỉ" size="lg">
@@ -121,6 +173,32 @@ function PreviewModal({ flightId, airport, ids, repOf, onPaxSaved, onClose, onCr
         {!data && !s.err && <Loading />}
         {data && (
           <>
+            {selectedGroups.length > 0 && (
+              <section className="card-inner" data-testid="room-counts">
+                <strong>Chọn số phòng cho từng PNR</strong>
+                <div className="grid-2" style={{ marginTop: 8 }}>
+                  {selectedGroups.map((g) => {
+                    const chosen = g.passengers.filter((p) => ids.includes(p.id));
+                    const adultCount = chosen.filter((p) => p.category === 'ADULT').length;
+                    const qty = Number(roomCounts[g.pnr] || 1);
+                    return (
+                      <Field key={g.pnr} id={`room-count-${g.pnr}`} label={`PNR ${g.pnr} · ${chosen.length} khách`}>
+                        <input
+                          id={`room-count-${g.pnr}`}
+                          type="number"
+                          min={1}
+                          max={Math.max(1, adultCount)}
+                          value={roomCounts[g.pnr] ?? 1}
+                          onChange={(e) => setRoomCounts((c) => ({ ...c, [g.pnr]: e.target.value }))}
+                          data-testid={`room-count-${g.pnr}`}
+                        />
+                        {qty > adultCount && <small className="field-error" role="alert">Số phòng không được vượt {adultCount} người lớn.</small>}
+                      </Field>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
             {!data.units.length && <EmptyState title="Không xếp được phòng nào">Hệ thống không xếp được phòng cho các khách đã chọn. Xem danh sách cần xử lý tay bên dưới.</EmptyState>}
             {data.units.map((u) => {
               const rep = repOf(u);
@@ -169,7 +247,7 @@ function PreviewModal({ flightId, airport, ids, repOf, onPaxSaved, onClose, onCr
           </>
         )}
         <div className="row-actions">
-          <button type="button" className="btn btn-primary" disabled={busy || !data || !data.units.length || missing} onClick={confirm} data-testid="batch-confirm">{busy ? 'Đang đặt…' : 'Xác nhận đặt'}</button>
+          <button type="button" className="btn btn-primary" disabled={busy || !data || !data.units.length || missing || invalidCounts} onClick={confirm} data-testid="batch-confirm">{busy ? 'Đang đặt…' : 'Xác nhận đặt'}</button>
           <button type="button" className="btn" onClick={onClose}>Đóng</button>
         </div>
       </div>
@@ -250,11 +328,15 @@ function Detail({ id, onBack }) {
   const { data } = s;
   const manage = hasPerm(useApp().state.session, PERM.PAYER_DELAY_MANAGE);
   const ids = useMemo(() => [...sel], [sel]);
-  // Cập nhật khách tại chỗ sau khi sửa email/SĐT (không tải lại để giữ nguyên lựa chọn).
-  const paxSaved = (p) => set((st) => ({ ...st, data: { ...st.data, groups: st.data.groups.map((g) => ({ ...g, passengers: g.passengers.map((x) => (x.id === p.id ? { ...x, email: p.email, phone: p.phone } : x)) })) } }));
+  // Cập nhật khách tại chỗ sau khi sửa thông tin, không tải lại để giữ nguyên lựa chọn.
+  const paxSaved = (p) => {
+    set((st) => ({ ...st, data: { ...st.data, groups: st.data.groups.map((g) => ({ ...g, passengers: g.passengers.map((x) => (x.id === p.id ? { ...x, ...p } : x)) })) } }));
+    if (identityComplete(p)) setSel((old) => new Set(old).add(p.id));
+  };
   const repOf = (u) => { const g = data.groups.find((x) => x.pnr === u.pnr); return g?.passengers.find((x) => x.isRepresentative) || g?.passengers[0]; };
   if (batchId) return <BatchView id={batchId} onBack={() => setBatchId(null)} />;
   const total = data ? data.groups.reduce((n, g) => n + g.passengers.length, 0) : 0;
+  const missingIdentity = data ? data.groups.flatMap((g) => g.passengers).filter((p) => !identityComplete(p)).length : 0;
   return (
     <>
       {!data && <PageHeader title="Hành khách chuyến delay" back={{ onClick: onBack }} />}
@@ -264,16 +346,20 @@ function Detail({ id, onBack }) {
         <>
           <PageHeader title={`${data.flight.code} · ${data.flight.origin} → ${data.flight.dest}`} back={{ onClick: onBack }}
             description={`Giờ dự kiến ${dt(data.flight.scheduledDepartureAt)} · giờ bay mới ${data.flight.newDepartureAt ? dt(data.flight.newDepartureAt) : 'chưa biết'}${data.flight.cause ? ` · ${CAUSE[data.flight.cause] || data.flight.cause}` : ''}`} />
+          {missingIdentity > 0 && <Notice tone="warn">Có <b>{missingIdentity}</b> hành khách cần bổ sung giới tính hoặc CCCD trước khi đặt phòng. CCCD bắt buộc với hành khách từ 18 tuổi.</Notice>}
           {!data.groups.length && <EmptyState title="Chưa có hành khách">Chuyến này chưa có hành khách.</EmptyState>}
           {data.groups.map((g) => {
-            const all = g.passengers.every((p) => sel.has(p.id));
+            const selectable = g.passengers.filter(identityComplete);
+            const all = selectable.length > 0 && selectable.every((p) => sel.has(p.id));
             return (
               <section key={g.pnr} className="card" data-testid="pnr-group">
-                <div className="card-head"><h3>PNR {g.pnr}</h3><label><input type="checkbox" checked={all} onChange={() => setSel(toggleGroup(sel, g))} /> Chọn cả nhóm</label></div>
+                <div className="card-head"><h3>PNR {g.pnr}</h3><label><input type="checkbox" checked={all} disabled={!selectable.length} onChange={() => setSel(toggleGroup(sel, g))} /> Chọn cả nhóm</label></div>
                 <DataTable rows={g.passengers} columns={cols([
-                  ['Nhận phòng', (p) => <input type="checkbox" aria-label={`Chọn ${p.fullName}`} checked={sel.has(p.id)} onChange={() => setSel(toggleId(sel, p.id))} data-testid="pax-check" />],
+                  ['Nhận phòng', (p) => <input type="checkbox" aria-label={`Chọn ${p.fullName}`} checked={sel.has(p.id)} disabled={!identityComplete(p)} onChange={() => setSel(toggleId(sel, p.id))} data-testid="pax-check" />],
                   ['Họ tên', (p) => <>{p.fullName}{p.isRepresentative && <> <Tag tone="ok">Đại diện</Tag></>}{p.simulated && <> <SimBadge>Mô phỏng</SimBadge></>}</>],
                   ['Loại', (p) => `${CATEGORY[p.category] || p.category}${p.age != null ? ` (${p.age} tuổi)` : ''}`],
+                  ['Giới tính', (p) => (manage ? <GenderEdit key={p.gender || 'missing'} pax={p} onSaved={paxSaved} /> : (GENDER[p.gender] || 'Thiếu giới tính'))],
+                  ['CCCD', (p) => (manage ? <CitizenIdEdit key={p.citizenId || 'missing'} pax={p} onSaved={paxSaved} /> : (Number(p.age) >= 18 ? (p.citizenId || 'Thiếu CCCD') : '—'))],
                   ['Email / điện thoại', (p) => (manage ? <><ContactEdit key={`${p.email}|${p.phone}`} pax={p} onSaved={paxSaved} />{p.roomConfirmed && <ResendEmail pax={p} />}</> : `${p.email || '—'} · ${p.phone || '—'}`)],
                   ['Nhu cầu đặc biệt', (p) => (p.specialNeeds?.length ? p.specialNeeds.join(', ') : '—')]])} />
               </section>
@@ -283,7 +369,7 @@ function Detail({ id, onBack }) {
             <button type="button" className="btn btn-primary" disabled={!manage || !sel.size} onClick={() => setPreview(true)} data-testid="book-rooms">Đặt phòng nghỉ ({sel.size}/{total})</button>
             {!manage && <small>Bạn chưa có quyền đặt phòng cho khách delay.</small>}
           </div>
-          {preview && <PreviewModal flightId={id} airport={data.flight.origin} ids={ids} repOf={repOf} onPaxSaved={paxSaved} onClose={() => setPreview(false)} onCreated={(b) => { setPreview(false); setBatchId(b.id); }} />}
+          {preview && <PreviewModal flightId={id} airport={data.flight.origin} ids={ids} groups={data.groups} repOf={repOf} onPaxSaved={paxSaved} onClose={() => setPreview(false)} onCreated={(b) => { setPreview(false); setBatchId(b.id); }} />}
         </>
       )}
     </>
@@ -294,8 +380,9 @@ export default function PayerDelay() {
   const { state } = useApp();
   const manage = hasPerm(state.session, PERM.PAYER_DELAY_MANAGE);
   const [simOff, setSimOff] = useState(false);
-  const [modal, setModal] = useState(false);
+  const [simBusy, setSimBusy] = useState(false);
   const [done, setDone] = useState('');
+  const [simErr, setSimErr] = useState('');
   const [open, setOpen] = useState(null);
   const [s, set] = useState({ items: [], next: null, loading: true, err: null });
   const load = useCallback(async (cursor) => {
@@ -306,12 +393,28 @@ export default function PayerDelay() {
   useEffect(() => { load(null); }, [load]);
 
   if (open) return <Detail id={open} onBack={() => setOpen(null)} />;
+  const createDelay = async () => {
+    if (simBusy) return;
+    setSimBusy(true);
+    setSimErr('');
+    setDone('');
+    try {
+      await simulateDelay();
+      setDone('Đã tạo chuyến bay delay từ dữ liệu chuyến bay mới nhất.');
+      load(null);
+    } catch (e) {
+      if (e?.status === 404 || e?.status === 403) setSimOff(true);
+      else setSimErr(errText(e));
+    } finally {
+      setSimBusy(false);
+    }
+  };
   return (
     <>
       <PageHeader title="Chuyến bay delay" description="Các chuyến delay của sân bay trạm"
-        actions={manage && !simOff && <button type="button" className="btn btn-primary" onClick={() => setModal(true)} data-testid="delay-sim-open">Tạo chuyến bay delay</button>} />
-      {modal && <SimulateModal onClose={() => setModal(false)} onDisabled={() => setSimOff(true)} onDone={() => { setModal(false); setDone('Đã tạo chuyến bay delay mô phỏng.'); load(null); }} />}
+        actions={manage && !simOff && <button type="button" className="btn btn-primary" disabled={simBusy} onClick={createDelay} data-testid="delay-sim-open">{simBusy ? 'Đang tạo…' : 'Tạo chuyến bay delay'}</button>} />
       {done && <Notice tone="ok" onClose={() => setDone('')}>{done}</Notice>}
+      {simErr && <p className="field-error" role="alert">{simErr}</p>}
       <DataTable emptyTitle="Chưa có chuyến delay" empty="Hiện không có chuyến delay nào ở sân bay của bạn."
         rows={s.items} loading={s.loading} error={s.err} onRetry={() => load(null)} hasMore={s.next != null} onLoadMore={() => load(s.next)} loadingMore={s.loading}
         columns={cols([

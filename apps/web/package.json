@@ -12,6 +12,7 @@
   "dependencies": {
     "@airrest/api-client": "*",
     "@gsap/react": "^2.1.2",
+    "@supabase/supabase-js": "^2.120.0",
     "@tailwindcss/vite": "^4.3.5",
     "@tesseract.js-data/eng": "1.0.0",
     "gsap": "^3.15.1",

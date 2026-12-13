@@ -27,7 +27,7 @@ run('tích hợp: đặt phòng + realtime (cần Postgres)', () => {
     roomTypeId,
     from: from.toISOString(),
     to: to.toISOString(),
-    guest: { fullName: 'Nguyễn Văn A', phone },
+    guest: { fullName: 'Nguyễn Văn A', phone, email: 'guest-booking@test.vn' },
   });
 
   beforeAll(async () => {
@@ -60,6 +60,14 @@ run('tích hợp: đặt phòng + realtime (cần Postgres)', () => {
     expect(await count('bookings')).toBe(1);
     expect(await count('room_reservations')).toBe(1);
     expect(await count('audit_logs', "action = 'BOOKING.CREATE'")).toBe(1);
+  });
+
+  it('khách chưa đăng nhập đặt bằng Email mới: tạo tài khoản khách và gắn đơn vào tài khoản đó', async () => {
+    const account = await one<{ id: string; type: string; contactEmail: string }>(
+      `SELECT id, type, contact_email FROM accounts WHERE lower(contact_email) = 'guest-booking@test.vn'`,
+    );
+    expect(account).toMatchObject({ type: 'PASSENGER', contactEmail: 'guest-booking@test.vn' });
+    expect(await count('bookings', `account_id = '${account!.id}'`)).toBeGreaterThan(0);
   });
 
   it('cùng Idempotency-Key + cùng body: trả lại kết quả cũ, không tạo thêm', async () => {

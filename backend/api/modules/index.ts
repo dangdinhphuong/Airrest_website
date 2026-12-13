@@ -25,7 +25,7 @@ import { hotelExtensionsRouter, payerExtensionsRouter } from './delayTimeChange/
 import { businessAuthRouter, businessHotelsRouter, businessReportsRouter } from './business/business.router';
 import { hotelPermissionsRouter, hotelRolesRouter, hotelStaffRouter } from './hotelStaff/hotelStaff.router';
 import { hotelNotificationSettingsRouter, hotelNotificationsRouter } from './notifications/notifications.router';
-import { floorsRouter, roomBlocksRouter, roomsRouter, roomTypesRouter } from './rooms/rooms.router';
+import { floorsRouter, roomBlocksRouter, roomsRouter, roomTypesRouter, roomServicesRouter } from './rooms/rooms.router';
 
 // Gắn mọi module vào /api/v1. Thêm module mới: tạo thư mục modules/<ten>/ rồi thêm 1 dòng ở đây.
 export const v1Router = Router();
@@ -40,6 +40,7 @@ v1Router.use('/hotel/bookings', hotelBookingsRouter);
 v1Router.use('/hotel/delay-offers', hotelDelayRouter);
 v1Router.use('/hotel/delay-offers', hotelExtensionsRouter);
 v1Router.use('/hotel/room-types', roomTypesRouter);
+v1Router.use('/hotel/room-services', roomServicesRouter);
 v1Router.use('/hotel/room-blocks', roomBlocksRouter);
 v1Router.use('/hotel/floors', floorsRouter);
 v1Router.use('/hotel/rooms', roomsRouter);

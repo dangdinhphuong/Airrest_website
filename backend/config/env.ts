@@ -7,6 +7,9 @@ const schema = z.object({
   DATABASE_URL: z.string().default('postgres://postgres:postgres@localhost:5432/airrest'),
   DATABASE_SSL: z.enum(['auto', 'true', 'false']).default('auto'), // auto: bật TLS trừ khi host là localhost
   DATABASE_POOL_MAX: z.coerce.number().int().min(1).max(100).default(10),
+  SUPABASE_URL: z.string().url().optional(),
+  SUPABASE_PUBLISHABLE_KEY: z.string().min(1).optional(),
+  SUPABASE_ANON_KEY: z.string().min(1).optional(),
   JWT_SECRET: z.string().min(16, 'JWT_SECRET phải >= 16 ký tự'),
   DATA_ENC_KEY: z.string().min(16, 'DATA_ENC_KEY phải >= 16 ký tự'),
   JWT_EXPIRES_IN: z.string().default('1h'),
@@ -27,18 +30,19 @@ const schema = z.object({
   // Mô phỏng vị trí xe (chỉ chuyến OWN). SIM_AUTO mặc định: bật ngoài production (tự đổi trạng thái để demo), tắt ở production.
   SHUTTLE_SIM_ENABLED: z.enum(['true', 'false']).default('true').transform((v) => v === 'true'),
   SHUTTLE_SIM_AUTO: z.enum(['true', 'false']).optional().transform((v) => (v === undefined ? undefined : v === 'true')),
+  SHUTTLE_SIM_BOOKING_FLOW: z.enum(['true', 'false']).default('false').transform((v) => v === 'true'),
   SHUTTLE_SIM_SPEED_KMH: z.coerce.number().min(1).max(300).default(40),
   SHUTTLE_SIM_TIME_SCALE: z.coerce.number().min(0.1).max(100000).default(1), // tua nhanh: thời gian mô phỏng = thời gian thật x hệ số
   SHUTTLE_SIM_ACCEPT_DELAY_S: z.coerce.number().int().min(0).default(15), // SIM_AUTO: tài xế mô phỏng tự nhận chuyến OFFERED sau số giây này (0 = tắt, để tự thử bằng app tài xế)
   SHUTTLE_SIM_TICK_MS: z.coerce.number().int().min(200).default(2000),
-  // Nút "Tạo chuyến bay delay" (mô phỏng, đi qua cổng kết nối): mặc định bật ngoài production, tắt ở production.
-  DELAY_SIM_ENABLED: z.enum(['true', 'false']).optional().transform((v) => (v === undefined ? undefined : v === 'true')),
+  // Nút "Tạo chuyến bay delay" (mô phỏng, đi qua cổng kết nối): có thể bật/tắt theo môi trường demo.
+  DELAY_SIM_ENABLED: z.enum(['true', 'false']).default('true').transform((v) => v === 'true'),
   OSRM_URL: z.string().url().default('https://router.project-osrm.org'), // máy chủ demo công cộng; lỗi/timeout 5s -> đường thẳng
   // Tên miền được phép cho liên kết chia sẻ chuyến xe ngoài (khớp hậu tố theo nhãn: 'grab.com' khớp 'r.grab.com', không khớp 'evilgrab.com').
   // Mặc định là phỏng đoán: PHẢI kiểm tra tên miền chia sẻ thực tế của Grab / Xanh SM trước khi chạy thật.
   EXTERNAL_RIDE_LINK_HOSTS: z.string().default('grab.com,xanhsm.com'),
 
-  // --- Email giao dịch (outbox + nodemailer). Thiếu SMTP_URL: chỉ ghi log, KHÔNG gửi (dev). Production thiếu SMTP_URL không chặn khởi động; transport cảnh báo khi dùng.
+  // --- Email giao dịch (outbox + nodemailer). Cấu hình Admin ưu tiên hơn SMTP_URL. Chưa cấu hình hoặc tắt SMTP: giữ thư PENDING.
   SMTP_URL: z.string().min(1).optional(), // vd smtps://user:pass@smtp.example.com:465
   EMAIL_FROM: z.string().min(3).default('Airrest <no-reply@airrest.vn>'),
   EMAIL_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(20).default(5),
@@ -79,9 +83,8 @@ const parsed = schema
     if (e.NODE_ENV === 'production' && e.SHUTTLE_SIM_AUTO === true) {
       ctx.addIssue({ code: 'custom', path: ['SHUTTLE_SIM_AUTO'], message: 'SHUTTLE_SIM_AUTO=true không được dùng ở production (tự đặt xe ngoài với liên kết giả)' });
     }
-    // Chuyến/hành khách mô phỏng lẫn vào dữ liệu thật của đơn vị chi trả: cấm bật tường minh ở production.
-    if (e.NODE_ENV === 'production' && e.DELAY_SIM_ENABLED === true) {
-      ctx.addIssue({ code: 'custom', path: ['DELAY_SIM_ENABLED'], message: 'DELAY_SIM_ENABLED=true không được dùng ở production (tạo chuyến/hành khách mô phỏng)' });
+    if (e.NODE_ENV === 'production' && e.SHUTTLE_SIM_BOOKING_FLOW) {
+      ctx.addIssue({ code: 'custom', path: ['SHUTTLE_SIM_BOOKING_FLOW'], message: 'SHUTTLE_SIM_BOOKING_FLOW chỉ dùng cho môi trường mô phỏng' });
     }
     // Không có SEPAY_IPN_SECRET thì IPN không xác thực được -> ai cũng giả mạo "đã thanh toán": bắt buộc khi live, và cấm mock ở production.
     if (e.SEPAY_MODE === 'live') {
@@ -93,7 +96,7 @@ const parsed = schema
       ctx.addIssue({ code: 'custom', path: ['SEPAY_MODE'], message: 'SEPAY_ENABLED ở production yêu cầu SEPAY_MODE=live' });
     }
   })
-  .transform((e) => ({ ...e, SHUTTLE_SIM_AUTO: e.SHUTTLE_SIM_AUTO ?? e.NODE_ENV !== 'production', DELAY_SIM_ENABLED: e.DELAY_SIM_ENABLED ?? e.NODE_ENV !== 'production' }))
+  .transform((e) => ({ ...e, SHUTTLE_SIM_AUTO: e.SHUTTLE_SIM_AUTO ?? e.NODE_ENV !== 'production' }))
   .parse(process.env);
 
 // Fail-fast: thiếu/sai biến môi trường thì dừng ngay khi khởi động.

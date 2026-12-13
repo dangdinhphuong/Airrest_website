@@ -62,10 +62,12 @@ const listQuery = z.object({
   after: seqCursor.optional(),
 });
 const reasonBody = z.object({ reason: z.string().trim().min(3).max(500) });
-const payoutBody = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('MOMO'), accountNo: z.string().regex(/^\+?\d{9,15}$/, 'SĐT ví MoMo không hợp lệ'), accountName: z.string().trim().min(2).max(100) }),
-  z.object({ type: z.literal('BANK'), accountNo: z.string().regex(/^\d{6,20}$/, 'Số tài khoản không hợp lệ'), accountName: z.string().trim().min(2).max(100), bankCode: z.string().trim().min(2).max(20).optional() }),
-]);
+const payoutBody = z.object({
+  type: z.literal('BANK'),
+  accountNo: z.string().regex(/^\d{6,20}$/, 'Số tài khoản không hợp lệ'),
+  accountName: z.string().trim().min(2).max(100),
+  bankCode: z.string().trim().min(2).max(20).optional(),
+});
 const statsQuery = z.object({ from: z.coerce.date().optional(), to: z.coerce.date().optional() });
 
 // Không bao giờ trả detailsEnc; chỉ trả nhãn đã che (4 số cuối).
@@ -82,7 +84,7 @@ const pub = (h: HotelDoc) => {
     },
   };
 };
-const maskLabel = (type: string, no: string) => `${type === 'MOMO' ? 'MoMo' : 'TK'} ****${no.slice(-4)}`;
+const maskLabel = (no: string) => `TK ****${no.slice(-4)}`;
 
 const loadHotel = async (id: string, tx: Db = db, lock = false) => {
   const h = (await tx.query<HotelDoc>(`SELECT * FROM hotels WHERE id = $1${lock ? ' FOR UPDATE' : ''}`, [id])).rows[0];
@@ -307,8 +309,8 @@ adminHotelsRouter.put('/hotels/:id/payout-account', manage, validate({ params: i
   const now = new Date();
   const next: PayoutAccountData = {
     type: b.type,
-    labelMasked: maskLabel(b.type, b.accountNo),
-    detailsEnc: encryptJson({ accountNo: b.accountNo, accountName: b.accountName, ...(b.type === 'BANK' && b.bankCode && { bankCode: b.bankCode }) }),
+    labelMasked: maskLabel(b.accountNo),
+    detailsEnc: encryptJson({ accountNo: b.accountNo, accountName: b.accountName, ...(b.bankCode && { bankCode: b.bankCode }) }),
   };
   await withTransaction(async (tx) => {
     const h = await loadHotel(id, tx, true);

@@ -13,6 +13,8 @@ import {
   idParams,
   lookupByCodeBody,
   rejectBookingBody,
+  cancelBookingBody,
+  noShowBookingBody,
   staffListQuery,
   type BookingQuoteBody,
   type CreateBookingBody,
@@ -20,6 +22,8 @@ import {
   type GroupLookupBody,
   type LookupByCodeBody,
   type RejectBookingBody,
+  type CancelBookingBody,
+  type NoShowBookingBody,
   type StaffListQuery,
 } from '@airrest/validation';
 import { guestHotel, guestShuttleState, loadGuestShuttles } from '../../../services/shuttle/guestView';
@@ -27,7 +31,7 @@ import { groupLookup } from '../../../services/delay/groupLookup';
 import { listBookingEvents } from '../../../services/bookings/bookingEvents';
 import { startBookingPayment } from '../../../services/payments/payments.service';
 import { hotelScope } from '../../../services/scope';
-import { confirmBooking, rejectBooking } from '../../../services/bookings/decisions';
+import { cancelBookingByHotel, confirmBooking, rejectBooking } from '../../../services/bookings/decisions';
 import { syncSepayPayment } from '../../../services/payments/payments.service';
 import { checkIn, checkOut, createBooking, quoteBooking, getBookingDetail, getDecision, listHotelBookings, lookupBooking, markNoShow, toGuestView } from '../../../services/bookings/bookings.service';
 
@@ -41,7 +45,7 @@ bookingsRouter.post('/', optionalPassenger, validate({ body: createBookingBody }
   const view = { ...toGuestView(booking), hotel: await guestHotel(booking) };
   const shuttles = booking.shuttle.legCount > 0 ? { shuttles: await loadGuestShuttles(booking.id) } : {}; // xe đặt cùng đơn (giá từng chiều, passengers = guests)
   if (booking.payment.method === 'AT_HOTEL') return void res.status(201).json({ booking: view, ...shuttles });
-  // VNPay lỗi thì đơn vẫn giữ chỗ (PENDING_PAYMENT); khách lấy lại link ở POST /api/v1/payments/link.
+  // Nếu tạo link SePay lỗi, đơn vẫn giữ chỗ (PENDING_PAYMENT); khách lấy lại link qua POST /api/v1/payments/link.
   const paymentLink = await startBookingPayment(booking.id, booking.code).catch((e: { code?: string }) => ({ error: e.code ?? 'PAYMENT_UNAVAILABLE' }));
   res.status(201).json({ booking: view, ...shuttles, paymentLink });
 });
@@ -104,9 +108,10 @@ hotelBookingsRouter.post('/:id/check-out', requirePermission(PERM.BOOKING_CHECKI
   res.json({ booking: await checkOut(req.auth as AuthContext, id, String(req.id)) });
 });
 
-hotelBookingsRouter.post('/:id/no-show', requirePermission(PERM.BOOKING_CHECKIN), validate({ params: idParams }), async (req, res) => {
+hotelBookingsRouter.post('/:id/no-show', requirePermission(PERM.BOOKING_CHECKIN), validate({ params: idParams, body: noShowBookingBody }), async (req, res) => {
   const { id } = req.valid.params as { id: string };
-  res.json({ booking: await markNoShow(req.auth as AuthContext, id, String(req.id)) });
+  const { reason } = req.valid.body as NoShowBookingBody;
+  res.json({ booking: await markNoShow(req.auth as AuthContext, id, reason, String(req.id)) });
 });
 
 // Khách sạn (hoặc admin có booking:decide + hotel:scope:all) xác nhận / từ chối đơn chờ. Từ chối bắt buộc lý do, kèm tối đa 3 gợi ý.
@@ -119,4 +124,10 @@ hotelBookingsRouter.post('/:id/reject', requirePermission(PERM.BOOKING_DECIDE), 
   const { id } = req.valid.params as { id: string };
   const { reason } = req.valid.body as RejectBookingBody;
   res.json(await rejectBooking(req.auth as AuthContext, id, { reason }, String(req.id)));
+});
+
+hotelBookingsRouter.post('/:id/cancel', requirePermission(PERM.BOOKING_DECIDE), validate({ params: idParams, body: cancelBookingBody }), async (req, res) => {
+  const { id } = req.valid.params as { id: string };
+  const { reason } = req.valid.body as CancelBookingBody;
+  res.json({ booking: await cancelBookingByHotel(req.auth as AuthContext, id, reason, String(req.id)) });
 });

@@ -329,3 +329,17 @@ Không có AC/TC: chưa được phê duyệt. Mỗi ứng viên truy ngược v
 - AC: 64; TC: 59; AC chưa có TC vì thiếu thông tin: 5.
 - Ứng viên yêu cầu (Proposed/Deferred/Blocked): 12, tất cả có nguồn, gap, quyết định hoặc “—”; không có AC.
 - ID trùng: 0. Tham chiếu OQ/BR/AC không tồn tại: 0.
+
+## 8. Truy vết phần mở rộng Google Auth (AIRREST-AUTH-GOOGLE-001)
+
+| Requirement | Test cases | Implementation |
+|---|---|---|
+| GA-FR-01 | GA-TC-01, 02, 03 | Login.jsx, googleAuth.js |
+| GA-FR-02 | GA-TC-04, 05, 11, 16 | googleAuth.service.ts, migration 037 |
+| GA-FR-03 | GA-TC-06, 07, 08, 16 | /auth/passenger/google/link |
+| GA-FR-04 | GA-TC-13, 14 | /me/bookings/claim, data/user.js |
+| GA-FR-05 | GA-TC-09, 10, 11, 12, 18 | GoogleCallback.jsx, state/store.jsx |
+| GA-NFR-01 | GA-TC-02, 07, 15, 16, 17, 20 | RBAC middleware, mapping RLS, rate limit, config |
+| GA-NFR-02 | GA-TC-01…20 | [Test cases](../auth-google/TEST_CASES.md), [Evidence](../auth-google/evidence/browser-smoke.json) |
+
+Phần mở rộng có 7 yêu cầu và 20 ca kiểm thử, theo dõi độc lập với số liệu baseline MVP tại mục 7.

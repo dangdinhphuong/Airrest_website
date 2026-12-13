@@ -4,7 +4,7 @@ import { useApp } from '../state/store';
 import { createBooking } from '../mock/service';
 import { isOpen } from '../lib/domain';
 import { fmtDateTime, money } from '../lib/time';
-import { ErrorBox, Loading, Notice, SimBadge } from '../components/Common';
+import { ErrorBox, Loading, Notice, RequiredMark, SimBadge } from '../components/Common';
 import { priceNote } from '../components/PropertyCard';
 import BookingLive from '../components/BookingLive';
 
@@ -150,7 +150,7 @@ export default function Booking() {
             {/* Các trường thông tin hành khách */}
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '14px', marginTop: '16px' }}>
               <div className="hero-input-field">
-                <label htmlFor="b-passenger">Họ và tên *</label>
+                <label htmlFor="b-passenger">Họ và tên<RequiredMark /></label>
                 <div className="hero-input-box">
                   <UserRound size={17} style={{ color: '#94a3b8' }} />
                   <input
@@ -165,7 +165,7 @@ export default function Booking() {
               </div>
 
               <div className="hero-input-field">
-                <label htmlFor="b-phone">Số điện thoại *</label>
+                <label htmlFor="b-phone">Số điện thoại<RequiredMark /></label>
                 <div className="hero-input-box">
                   <Phone size={17} style={{ color: '#94a3b8' }} />
                   <input
@@ -180,7 +180,7 @@ export default function Booking() {
               </div>
 
               <div className="hero-input-field" style={{ gridColumn: '1 / -1' }}>
-                <label htmlFor="b-email">Email nhận xác nhận *</label>
+                <label htmlFor="b-email">Email<RequiredMark /></label>
                 <div className="hero-input-box">
                   <Mail size={17} style={{ color: '#94a3b8' }} />
                   <input
@@ -196,7 +196,7 @@ export default function Booking() {
               </div>
 
               <div className="hero-input-field">
-                <label htmlFor="b-checkin">Nhận phòng *</label>
+                <label htmlFor="b-checkin">Nhận phòng<RequiredMark /></label>
                 <div className="hero-input-box">
                   <CalendarDays size={17} style={{ color: '#94a3b8' }} />
                   <input
@@ -211,7 +211,7 @@ export default function Booking() {
               </div>
 
               <div className="hero-input-field">
-                <label htmlFor="b-checkout">Trả phòng *</label>
+                <label htmlFor="b-checkout">Trả phòng<RequiredMark /></label>
                 <div className="hero-input-box">
                   <CalendarDays size={17} style={{ color: '#94a3b8' }} />
                   <input

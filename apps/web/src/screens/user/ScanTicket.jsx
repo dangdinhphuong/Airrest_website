@@ -4,6 +4,7 @@ import { parseBcbp } from '../../lib/bcbp';
 import { ocrImage, terminateOcr } from '../../lib/ocr';
 import { assessTicketText, redactTicketText } from '../../lib/ticketText';
 import { extractTicket, extractTicketFromImage } from '../../data/user';
+import { RequiredMark } from '../../components/ui';
 
 // Bộ giải mã (~1,4 MB wasm) chỉ tải khi người dùng mở cửa sổ quét; wasm phục vụ cùng origin, không qua CDN.
 let readerPromise;
@@ -301,7 +302,7 @@ export default function ScanTicket({ onResult, onClose }) {
                   ['time', 'Giờ khởi hành', 'time', false],
                 ].map(([field, label, type, required]) => (
                   <label key={field} className="tw:grid tw:gap-1 tw:text-xs tw:font-semibold tw:text-slate-800">
-                    <span>{label}{required && <span className="tw:ml-1 tw:text-amber-700">· Kiểm tra</span>}</span>
+                    <span>{label}{required && <><RequiredMark /><span className="tw:ml-1 tw:text-amber-700">· Kiểm tra</span></>}</span>
                     <input type={type} value={review[field]} required={required} onChange={(e) => { setReview((current) => ({ ...current, [field]: e.target.value })); setReviewError(''); }}
                       autoComplete="off" className="tw:min-h-11 tw:w-full tw:rounded-lg tw:border tw:border-amber-300 tw:bg-white tw:px-3 tw:text-sm tw:font-semibold tw:text-slate-900" />
                   </label>

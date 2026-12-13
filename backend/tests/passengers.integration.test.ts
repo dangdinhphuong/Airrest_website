@@ -89,9 +89,11 @@ run('tích hợp: tài khoản khách (PASSENGER)', () => {
     expect((await request(app).post('/api/v1/auth/login').send({ email: 'lananh@x.vn', password: 'MatKhau123' })).status).toBe(401);
   });
 
-  it('rate limit: quá 10 lần/phút -> 429', async () => {
+  it('rate limit: quá 100 lần/phút trong NODE_ENV=test -> 429', async () => {
     let last = 0;
-    for (let i = 0; i < 12; i++) last = (await login({ username: 'nobody', password: 'x' }, 50)).status;
+    for (let i = 0; i < 100; i++) last = (await login({ username: 'nobody', password: 'x' }, 50)).status;
+    expect(last).toBe(401);
+    last = (await login({ username: 'nobody', password: 'x' }, 50)).status;
     expect(last).toBe(429);
   });
 

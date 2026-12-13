@@ -40,7 +40,7 @@ describe('understand', () => {
     const f = ok({ intent: 'search', params: { ...params, airport: 'HAN', maxPrice: 800000 } });
     const r = await understand('tìm phòng gần Nội Bài dưới 800k, gọi 0912345678', f);
     expect(r).toEqual({ intent: 'search', params: { ...params, airport: 'HAN', maxPrice: 800000 } });
-    const body = JSON.parse((vi.mocked(f).mock.calls[0][1] as RequestInit).body as string);
+    const body = JSON.parse((vi.mocked(f).mock.calls[0]![1] as RequestInit).body as string);
     expect(body.messages[1].content).toContain('<SDT>');
     expect(body.messages[1].content).not.toContain('0912345678');
   });

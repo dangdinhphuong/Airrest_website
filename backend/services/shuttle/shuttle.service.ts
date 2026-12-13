@@ -21,11 +21,12 @@ export { cancelShuttlesForBooking };
 export type { ShuttleGuestView };
 
 const DAY = 24 * 3600_000;
-const ELIGIBLE = ['PENDING', 'CONFIRMED', 'CHECKED_IN'];
+const ELIGIBLE = ['PENDING', 'CONFIRMED', 'CHECKED_IN', 'CHECKED_OUT'];
 
 // Kiểm tra và tính giá; dùng chung cho báo giá và tạo yêu cầu. Số khách đi xe: mặc định = guests của đơn, không vượt guests.
 async function price(b: BookingDoc, i: ShuttleQuoteBody, now: Date, checkWindow: boolean) {
   if (!ELIGIBLE.includes(b.status)) throw new AppError(409, 'BOOKING_NOT_ELIGIBLE', 'Đơn không còn hiệu lực để yêu cầu xe');
+  if (b.status === 'CHECKED_OUT' && i.direction !== 'TO_AIRPORT') throw new AppError(409, 'BOOKING_NOT_ELIGIBLE', 'Đơn đã trả phòng chỉ có thể gọi xe ra sân bay');
   const passengers = resolvePassengers(b.guest.count ?? 1, i.passengers);
   const hotel = (await db.query<Pick<HotelDoc, 'airports' | 'amenities' | 'policy'>>('SELECT airports, amenities, policy FROM hotels WHERE id = $1', [b.hotelId])).rows[0];
   const p = await priceLeg(hotel?.airports ?? [], i, now, checkWindow ? b.stay : undefined);
@@ -69,9 +70,9 @@ export async function createShuttleRequest(i: CreateShuttleBody, requestId?: str
       const p = await price(b, i, new Date(), true);
       const s = (
         await tx.query<ShuttleRequestDoc>(
-          `INSERT INTO shuttle_requests (booking_id, hotel_id, direction, airport_iata, distance_km, pickup_at, location, note, price_vnd, config_version, passengers)
-           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING *`,
-          [b.id, b.hotelId, i.direction, i.airport, p.km, i.pickupAt, i.location || null, i.note || null, p.priceVnd, p.configVersion, p.passengers],
+          `INSERT INTO shuttle_requests (booking_id, hotel_id, direction, airport_iata, distance_km, pickup_at, location, pickup_lat, pickup_lng, note, price_vnd, config_version, passengers)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING *`,
+          [b.id, b.hotelId, i.direction, i.airport, p.km, i.pickupAt, i.location || null, i.pickupLat ?? null, i.pickupLng ?? null, i.note || null, p.priceVnd, p.configVersion, p.passengers],
         )
       ).rows[0]!;
       await writeAudit({ actor: { type: 'GUEST' }, action: 'SHUTTLE.REQUEST', entity: { type: 'shuttle', id: s.id }, hotelId: b.hotelId, bookingId: b.id, after: { direction: i.direction, priceVnd: p.priceVnd, passengers: p.passengers }, requestId }, tx);
@@ -90,10 +91,12 @@ export async function createShuttleRequest(i: CreateShuttleBody, requestId?: str
 /** Khách gọi xe ngay chiều ra sân bay: giờ đón = bây giờ + SHUTTLE_CALL_NOW_MIN. Đơn phải CONFIRMED/CHECKED_IN; trùng yêu cầu đang hoạt động -> 409 SHUTTLE_ALREADY_REQUESTED. */
 export async function callShuttleNow(i: CallNowBody, requestId?: string): Promise<ShuttleGuestView> {
   const b = await lookupBooking(i.code, i.phone);
-  if (!['CONFIRMED', 'CHECKED_IN'].includes(b.status)) throw new AppError(409, 'BOOKING_NOT_ELIGIBLE', 'Chỉ gọi xe ngay khi đơn đã xác nhận hoặc đang lưu trú');
+  const maxPassengers = b.guest.count ?? 1;
+  if (i.passengers && i.passengers > maxPassengers) throw new AppError(422, 'SHUTTLE_PASSENGERS_EXCEED_GUESTS', `Số người đi xe không được vượt ${maxPassengers} người đã đặt phòng`);
+  if (!['CONFIRMED', 'CHECKED_IN', 'CHECKED_OUT'].includes(b.status)) throw new AppError(409, 'BOOKING_NOT_ELIGIBLE', 'Chỉ gọi xe ngay khi đơn đã xác nhận, đang lưu trú hoặc đã trả phòng');
   const airport = i.airport ?? (await db.query<Pick<HotelDoc, 'airports'>>('SELECT airports FROM hotels WHERE id = $1', [b.hotelId])).rows[0]?.airports[0]?.iata.toUpperCase();
   if (!airport) throw new AppError(422, 'AIRPORT_NOT_SERVED', 'Khách sạn không phục vụ sân bay nào');
-  return createShuttleRequest({ code: i.code, phone: i.phone, direction: 'TO_AIRPORT', airport, pickupAt: new Date(Date.now() + env.SHUTTLE_CALL_NOW_MIN * 60_000), passengers: i.passengers, location: i.location, note: i.note }, requestId, 'CALL_NOW');
+  return createShuttleRequest({ code: i.code, phone: i.phone, direction: 'TO_AIRPORT', airport, pickupAt: new Date(Date.now() + env.SHUTTLE_CALL_NOW_MIN * 60_000), passengers: i.passengers, location: i.location, pickupLat: i.pickupLat, pickupLng: i.pickupLng, note: i.note }, requestId, 'CALL_NOW');
 }
 
 /**
@@ -109,6 +112,7 @@ export async function cancelShuttleByGuest(id: string, code: string, phone: stri
     const b = bookingFromRow((await tx.query('SELECT * FROM bookings WHERE id = $1 FOR UPDATE', [found.id])).rows[0]!);
     const s = (await tx.query<ShuttleRequestDoc>('SELECT * FROM shuttle_requests WHERE id = $1 AND booking_id = $2 FOR UPDATE', [id, b.id])).rows[0];
     if (!s) throw new AppError(404, 'SHUTTLE_NOT_FOUND', 'Không tìm thấy yêu cầu xe');
+    if (b.status === 'CHECKED_OUT') throw new AppError(409, 'BOOKING_CHECKED_OUT', 'Đơn đã trả phòng, không thể hủy xe đưa đón');
     if (!['REQUESTED', 'ASSIGNED'].includes(s.status)) throw new AppError(409, 'SHUTTLE_NOT_CANCELLABLE', 'Yêu cầu xe không thể hủy ở trạng thái hiện tại');
     const actor = { type: 'GUEST' } as const;
     const reduceTotal = b.payment.method === 'AT_HOTEL' && (await untakenLegs(tx, b.id, id)).length > 0; // tính TRƯỚC khi hủy chuyến
@@ -172,7 +176,7 @@ export async function assignShuttle(auth: AuthContext, id: string, input: Assign
     if (!['REQUESTED', 'ASSIGNED'].includes(s.status)) throw new AppError(409, 'INVALID_TRANSITION', `Không thể gán tài xế khi xe ở trạng thái ${s.status}`);
     await assertNoLiveTrips(tx, id);
     const b = (await tx.query<{ status: string }>('SELECT status FROM bookings WHERE id = $1', [s.bookingId])).rows[0]!;
-    if (!['CONFIRMED', 'CHECKED_IN'].includes(b.status)) throw new AppError(409, 'BOOKING_NOT_CONFIRMED', 'Chỉ gán xe cho đơn đã được xác nhận');
+    if (!['CONFIRMED', 'CHECKED_IN'].includes(b.status) && !(b.status === 'CHECKED_OUT' && s.direction === 'TO_AIRPORT')) throw new AppError(409, 'BOOKING_NOT_CONFIRMED', 'Chỉ gán xe cho đơn đã được xác nhận hoặc chuyến ra sân bay sau trả phòng');
     const next = (await tx.query<ShuttleRequestDoc>("UPDATE shuttle_requests SET status = 'ASSIGNED', driver = $2::jsonb, assigned_at = now(), updated_at = now() WHERE id = $1 RETURNING *", [id, json({ name: input.driverName, phone: input.driverPhone })])).rows[0]!;
     await writeAudit({ actor: actorOf(auth), action: 'SHUTTLE.ASSIGN', entity: { type: 'shuttle', id }, hotelId: s.hotelId, bookingId: s.bookingId, before: { driver: s.driver }, after: { driver: next.driver }, requestId }, tx);
     return next;

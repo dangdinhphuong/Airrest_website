@@ -13,7 +13,7 @@ import { getConfig } from '../systemConfig';
 import { contractPrice, loadContractRate, loadPlanHotelsWithMinutes } from './candidates';
 import { publishOffer } from './offers';
 import { payerScope } from './queries';
-import { planRooms, type OfferUnit, type PlanHotel, type PlannedRoom, type PlanPax } from './rooms/plan';
+import { planRooms, type OfferUnit, type PlanHotel, type PlannedRoom, type PlanPax, type RoomPlan, type UnplacedReason } from './rooms/plan';
 
 const MIN_STAY_MIN = 30; // khung ở ngắn hơn mức này thì KS đó không dùng được (chuyến sắp bay quá sát)
 const LIVE_GROUP = ['PENDING', 'OFFERED', 'CONFIRMED'];
@@ -21,9 +21,10 @@ const phoneOf = (p: DelayFlightPaxDoc) => p.contactPhone ?? p.phone ?? null;
 const emailOf = (p: DelayFlightPaxDoc) => p.contactEmail ?? p.email ?? null;
 const min = (m: number) => m * 60_000;
 
-export interface UnplacedItem { paxId: string; pnr: string; reason: string }
+export interface UnplacedItem { paxId: string; pnr: string; reason: UnplacedReason }
 export interface UpgradeReq { unitKey: string; roomTypeId: string }
 export interface UpgradeOption { roomTypeId: string; roomTypeName: string; deltaVnd: number }
+export interface RoomCountReq { pnr: string; qty: number }
 
 /**
  * Khóa ỔN ĐỊNH của một phòng giữa preview và place: id đơn vị của planRooms (u1, u2...) phụ thuộc thứ tự xếp và tồn phòng nên KHÔNG dùng;
@@ -84,6 +85,95 @@ async function candidateHotels(c: Ctx, excluded: string[] = []) {
 
 const toPlanPax = (p: DelayFlightPaxDoc): PlanPax => ({ id: p.id, pnr: p.pnr, age: p.age, category: p.category, isRepresentative: p.isRepresentative, specialNeeds: p.specialNeeds });
 
+function validateRoomCounts(pax: DelayFlightPaxDoc[], roomCounts: RoomCountReq[]) {
+  const selectedByPnr = new Map<string, DelayFlightPaxDoc[]>();
+  pax.forEach((p) => selectedByPnr.set(p.pnr, [...(selectedByPnr.get(p.pnr) ?? []), p]));
+  const seen = new Set<string>();
+  for (const r of roomCounts) {
+    if (seen.has(r.pnr)) throw new AppError(422, 'ROOM_COUNT_DUPLICATE', 'Một PNR chỉ được nhập số phòng một lần', { pnr: r.pnr });
+    seen.add(r.pnr);
+    const members = selectedByPnr.get(r.pnr);
+    if (!members) throw new AppError(422, 'ROOM_COUNT_PNR_UNKNOWN', 'PNR không thuộc hành khách đã chọn', { pnr: r.pnr });
+    const adults = members.filter((p) => p.category === 'ADULT').length;
+    if (r.qty > adults) throw new AppError(422, 'ROOM_COUNT_EXCEEDS_ADULTS', `PNR ${r.pnr} chỉ có ${adults} người lớn, không thể đặt ${r.qty} phòng`, { pnr: r.pnr, adults, qty: r.qty });
+  }
+}
+
+function fixedRoomPlan(pax: DelayFlightPaxDoc[], hotels: PlanHotel[], roomCounts: RoomCountReq[]): RoomPlan {
+  const units: OfferUnit[] = [];
+  const unplaced: Array<{ paxId: string; pnr: string; reason: UnplacedReason }> = [];
+  const avail = new Map<string, number>(
+    hotels.flatMap((h) => h.roomTypes.map((t) => [`${h.hotelId}|${t.roomTypeId}`, t.available] as const)),
+  );
+  const counts = new Map(roomCounts.map((r) => [r.pnr, r.qty]));
+  let unitNo = 0;
+  for (const pnr of [...new Set(pax.map((p) => p.pnr))]) {
+    const members = pax.filter((p) => p.pnr === pnr);
+    const adults = members.filter((p) => p.category === 'ADULT');
+    const deps = members.filter((p) => p.category !== 'ADULT');
+    const qty = counts.get(pnr) ?? Math.max(1, adults.length);
+    if (!adults.length || qty > adults.length) {
+      members.forEach((p) => unplaced.push({ paxId: p.id, pnr, reason: 'NO_ROOM' }));
+      continue;
+    }
+    let remaining = qty;
+    const perHotel: Array<{ hotel: PlanHotel; rooms: PlannedRoom[] }> = [];
+    const kidsCount = deps.filter((p) => p.category === 'CHILD').length;
+    const seatPerRoom = Math.max(1, Math.ceil(adults.length / qty), 1 + kidsCount);
+    for (const hotel of hotels) {
+      if (!remaining) break;
+      const roomTypes = [...hotel.roomTypes].filter((t) => t.capacity >= seatPerRoom).sort((a, b) => a.capacity - b.capacity || a.priceVnd - b.priceVnd);
+      let taken = 0;
+      const rooms: PlannedRoom[] = [];
+      for (const t of roomTypes) {
+        if (!remaining) break;
+        const key = `${hotel.hotelId}|${t.roomTypeId}`;
+        const left = avail.get(key) ?? 0;
+        const n = Math.min(remaining, Math.max(0, left));
+        if (!n) continue;
+        for (let i = 0; i < n; i++) rooms.push({ roomTypeId: t.roomTypeId, paxIds: [] });
+        avail.set(key, left - n);
+        remaining -= n;
+        taken += n;
+        if (taken >= qty) break;
+      }
+      if (rooms.length) perHotel.push({ hotel, rooms });
+    }
+    if (remaining) {
+      // Trả lại phòng đã giữ tạm trong lần này khi không đủ tồn.
+      for (const x of perHotel) {
+        const countsByType = new Map<string, number>();
+        x.rooms.forEach((r) => countsByType.set(r.roomTypeId, (countsByType.get(r.roomTypeId) ?? 0) + 1));
+        countsByType.forEach((n, roomTypeId) => {
+          const key = `${x.hotel.hotelId}|${roomTypeId}`;
+          avail.set(key, (avail.get(key) ?? 0) + n);
+        });
+      }
+      members.forEach((p) => unplaced.push({ paxId: p.id, pnr, reason: 'NO_ROOM' }));
+      continue;
+    }
+    const adultsCopy = [...adults];
+    const roomsFlat = perHotel.flatMap((x) => x.rooms);
+    roomsFlat.forEach((room, i) => {
+      if (adultsCopy[i]) room.paxIds.push(adultsCopy[i]!.id);
+    });
+    adultsCopy.slice(qty).forEach((p) => roomsFlat[roomsFlat.length - 1]!.paxIds.push(p.id));
+    if (deps.length) roomsFlat[0]!.paxIds.push(...deps.map((p) => p.id));
+    for (const x of perHotel) {
+      units.push({
+        id: `u${++unitNo}`,
+        pnr,
+        hotelId: x.hotel.hotelId,
+        rooms: x.rooms,
+        cluster: deps.length > 0,
+        adjacent: x.rooms.length >= 2,
+        connecting: false,
+      });
+    }
+  }
+  return { units, unplaced };
+}
+
 // Người đại diện của đơn vị đặt: đại diện PNR nếu có trong đơn vị, không thì người lớn đầu tiên; SĐT/email lấy dần từ người đó -> người khác trong đơn vị -> cả PNR -> SĐT liên hệ của đơn vị chi trả.
 function guestOf(c: Ctx, unitPax: DelayFlightPaxDoc[]) {
   const ordered = [...unitPax].sort((a, b) => Number(b.isRepresentative) - Number(a.isRepresentative) || Number(b.category === 'ADULT') - Number(a.category === 'ADULT') || a.seq - b.seq);
@@ -97,6 +187,19 @@ function guestOf(c: Ctx, unitPax: DelayFlightPaxDoc[]) {
 function requirePhones(c: Ctx) {
   const missing = [...new Set(c.pax.map((p) => p.pnr))].filter((pnr) => !guestOf(c, c.pax.filter((p) => p.pnr === pnr)).phone);
   if (missing.length) throw new AppError(422, 'PAX_PHONE_REQUIRED', 'Chưa có số điện thoại liên hệ cho nhóm khách. Cập nhật SĐT của người đại diện rồi đặt lại', { pnrs: missing });
+}
+
+function requirePassengerIdentity(c: Ctx) {
+  const missingGender = c.pax.filter((p) => !p.gender).map((p) => p.id);
+  const missingCitizenId = c.pax.filter((p) => p.age >= 18 && !p.citizenId).map((p) => p.id);
+  if (missingGender.length || missingCitizenId.length) {
+    throw new AppError(
+      422,
+      'PAX_IDENTITY_REQUIRED',
+      'Cần bổ sung giới tính và CCCD cho hành khách từ 18 tuổi trước khi đặt phòng',
+      { missingGender, missingCitizenId },
+    );
+  }
 }
 
 // ---------- nâng hạng ----------
@@ -155,10 +258,15 @@ async function validateUpgrades(c: Ctx, plan: { units: OfferUnit[] }, hotels: Pl
 }
 
 // ---------- preview ----------
-export async function previewBatch(p: { auth: AuthContext; flightId: string; passengerIds: string[] }) {
+export async function previewBatch(p: { auth: AuthContext; flightId: string; passengerIds: string[]; roomCounts?: RoomCountReq[] }) {
   const c = await loadCtx(p.auth, p.flightId, p.passengerIds);
+  requirePassengerIdentity(c);
+  if (p.roomCounts?.length) validateRoomCounts(c.pax, p.roomCounts);
+  if (p.roomCounts?.length) validateRoomCounts(c.pax, p.roomCounts);
   const { hotels, w, minutesByHotel } = await candidateHotels(c);
-  const plan = planRooms({ pax: c.pax.map(toPlanPax), hotels, policy: c.payer.sharedRoomPolicy });
+  const plan = p.roomCounts?.length
+    ? fixedRoomPlan(c.pax, hotels, p.roomCounts)
+    : planRooms({ pax: c.pax.map(toPlanPax), hotels, policy: c.payer.sharedRoomPolicy });
   const names = await nameMaps(plan.units.map((u) => u.hotelId), [...plan.units.flatMap((u) => u.rooms.map((r) => r.roomTypeId)), ...hotels.flatMap((h) => h.roomTypes.map((t) => t.roomTypeId))]);
   const planned = plannedCount(plan.units);
   const byId = new Map(c.pax.map((x) => [x.id, x]));
@@ -187,18 +295,21 @@ async function nameMaps(hotelIds: string[], typeIds: string[]) {
 }
 
 // ---------- đặt ----------
-export async function placeBatch(p: { auth: AuthContext; flightId: string; passengerIds: string[]; idempotencyKey: string; pickupPoint?: string; upgrades?: UpgradeReq[] }) {
+export async function placeBatch(p: { auth: AuthContext; flightId: string; passengerIds: string[]; idempotencyKey: string; pickupPoint?: string; upgrades?: UpgradeReq[]; roomCounts?: RoomCountReq[] }) {
   const { payerId } = payerScope(p.auth);
   const existing = (await db.query<{ id: string }>('SELECT id FROM delay_batches WHERE payer_id = $1 AND idempotency_key = $2', [payerId, p.idempotencyKey])).rows[0];
   if (existing) return getBatch(p.auth, existing.id);
 
   const c = await loadCtx(p.auth, p.flightId, p.passengerIds);
+  requirePassengerIdentity(c);
   requirePhones(c);
   const points = pickupPointsOf(c.flight.origin);
   if (p.pickupPoint !== undefined && !points.includes(p.pickupPoint)) throw new AppError(422, 'PICKUP_POINT_INVALID', 'Điểm đón không thuộc danh sách của sân bay', { airport: c.flight.origin, allowed: points });
   const pickupPoint = p.pickupPoint ?? points[0]!;
   const first = await candidateHotels(c);
-  const plan = planRooms({ pax: c.pax.map(toPlanPax), hotels: first.hotels, policy: c.payer.sharedRoomPolicy });
+  const plan = p.roomCounts?.length
+    ? fixedRoomPlan(c.pax, first.hotels, p.roomCounts)
+    : planRooms({ pax: c.pax.map(toPlanPax), hotels: first.hotels, policy: c.payer.sharedRoomPolicy });
   const upgrades = await validateUpgrades(c, plan, first.hotels, first.w, first.minutesByHotel, p.upgrades ?? []); // trước khi tạo lô: lỗi thì không để lại gì
 
   // Giao dịch 1: khóa theo chuyến, kiểm lại "mỗi khách một đơn hiệu lực", tạo lô + nhóm theo PNR, gán group_id (chiếm chỗ khách).
@@ -243,7 +354,7 @@ export async function placeBatch(p: { auth: AuthContext; flightId: string; passe
     const { unit, excluded, ups } = queue.shift()!;
     const ids = unit.rooms.flatMap((r) => r.paxIds);
     const members = ids.map((id) => paxById.get(id)!);
-    const fail = (reason: string) => members.forEach((m) => unplaced.push({ paxId: m.id, pnr: m.pnr, reason }));
+    const fail = (reason: UnplacedReason) => members.forEach((m) => unplaced.push({ paxId: m.id, pnr: m.pnr, reason }));
     try {
       await bookUnit(p.auth, c, batchId, groupByPnr.get(unit.pnr)!, unit, members, ups);
       ids.forEach((id) => placedPax.add(id));
@@ -348,19 +459,41 @@ export async function getBatch(auth: AuthContext, batchId: string) {
 }
 
 // ---------- sửa liên hệ hành khách ----------
-export const paxContactBody = z.object({ email: z.string().trim().toLowerCase().email('Email không hợp lệ').max(200).optional(), phone: lookupBody.shape.phone.optional() }).strict().refine((b) => b.email !== undefined || b.phone !== undefined, { message: 'Cần email hoặc phone' });
+export const paxContactBody = z.object({
+  email: z.string().trim().toLowerCase().email('Email không hợp lệ').max(200).optional(),
+  phone: lookupBody.shape.phone.optional(),
+  gender: z.enum(['MALE', 'FEMALE']).optional(),
+  citizenId: z.string().trim().regex(/^\d{12}$/, 'CCCD phải gồm đúng 12 chữ số').optional(),
+}).strict().refine(
+  (b) => b.email !== undefined || b.phone !== undefined || b.gender !== undefined || b.citizenId !== undefined,
+  { message: 'Cần ít nhất một thông tin để cập nhật' },
+);
 
-/** Bản sửa nằm ở contact_email/contact_phone (áp dụng cho đơn); email/phone gốc của hãng giữ nguyên. */
-export async function updatePassengerContact(auth: AuthContext, paxId: string, raw: { email?: string; phone?: string }) {
+/** Email/SĐT sửa ở contact_*; giới tính và CCCD là thông tin định danh của hành khách. */
+export async function updatePassengerContact(auth: AuthContext, paxId: string, raw: { email?: string; phone?: string; gender?: 'MALE' | 'FEMALE'; citizenId?: string }) {
   const { payerId, stationId } = payerScope(auth);
   const body = paxContactBody.parse(raw);
   const pax = (await db.query<DelayFlightPaxDoc>('SELECT * FROM delay_flight_pax WHERE id = $1 AND payer_id = $2 AND ($3::uuid IS NULL OR station_id = $3)', [paxId, payerId, stationId])).rows[0];
   if (!pax) throw new AppError(404, 'PASSENGER_NOT_FOUND', 'Không tìm thấy hành khách');
-  const before = { email: emailOf(pax), phone: phoneOf(pax) };
-  const after = { email: body.email ?? before.email, phone: body.phone ?? before.phone };
+  const before = { email: emailOf(pax), phone: phoneOf(pax), gender: pax.gender ?? null, citizenIdPresent: !!pax.citizenId };
+  const after = {
+    email: body.email ?? emailOf(pax),
+    phone: body.phone ?? phoneOf(pax),
+    gender: body.gender ?? pax.gender ?? null,
+    citizenId: body.citizenId ?? pax.citizenId ?? null,
+  };
   await withTransaction(async (tx) => {
-    await tx.query('UPDATE delay_flight_pax SET contact_email = COALESCE($2, contact_email), contact_phone = COALESCE($3, contact_phone), updated_at = now() WHERE id = $1', [paxId, body.email ?? null, body.phone ?? null]);
-    await writeAudit({ actor: actorOf(auth), action: 'DELAY.PAX_CONTACT_UPDATE', entity: { type: 'delay_flight_pax', id: paxId }, before, after }, tx);
+    await tx.query(
+      'UPDATE delay_flight_pax SET contact_email = COALESCE($2, contact_email), contact_phone = COALESCE($3, contact_phone), gender = COALESCE($4, gender), citizen_id = COALESCE($5, citizen_id), updated_at = now() WHERE id = $1',
+      [paxId, body.email ?? null, body.phone ?? null, body.gender ?? null, body.citizenId ?? null],
+    );
+    await writeAudit({
+      actor: actorOf(auth),
+      action: 'DELAY.PAX_CONTACT_UPDATE',
+      entity: { type: 'delay_flight_pax', id: paxId },
+      before,
+      after: { email: after.email, phone: after.phone, gender: after.gender, citizenIdPresent: !!after.citizenId },
+    }, tx);
   });
-  return { id: paxId, email: after.email, phone: after.phone };
+  return { id: paxId, email: after.email, phone: after.phone, gender: after.gender, citizenId: after.citizenId };
 }

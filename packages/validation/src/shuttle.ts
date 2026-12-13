@@ -9,7 +9,15 @@ export const shuttleQuoteBody = lookupBody.extend({
   passengers: z.number().int().min(1).max(30).optional(), // số khách đi xe; bỏ trống = `guests` của đơn, không được vượt `guests`
 });
 export type ShuttleQuoteBody = z.infer<typeof shuttleQuoteBody>;
-export const createShuttleBody = shuttleQuoteBody.extend({ location: z.string().trim().max(200).optional(), note: z.string().trim().max(300).optional() });
+export const createShuttleBody = shuttleQuoteBody.extend({
+  location: z.string().trim().max(200).optional(),
+  pickupLat: z.number().min(-90).max(90).optional(),
+  pickupLng: z.number().min(-180).max(180).optional(),
+  note: z.string().trim().max(300).optional(),
+}).refine((b) => (b.pickupLat === undefined) === (b.pickupLng === undefined), {
+  message: 'Cần cả kinh độ và vĩ độ',
+  path: ['pickupLat'],
+});
 export type CreateShuttleBody = z.infer<typeof createShuttleBody>;
 export const shuttleCancelBody = lookupBody;
 
@@ -28,7 +36,12 @@ export const callNowBody = lookupBody.extend({
   airport: z.string().regex(/^[A-Za-z]{3}$/, 'Mã sân bay gồm 3 chữ cái').transform((s) => s.toUpperCase()).optional(),
   passengers: z.number().int().min(1).max(30).optional(), // bỏ trống = `guests` của đơn
   location: z.string().trim().max(200).optional(),
+  pickupLat: z.number().min(-90).max(90).optional(),
+  pickupLng: z.number().min(-180).max(180).optional(),
   note: z.string().trim().max(300).optional(),
+}).refine((b) => (b.pickupLat === undefined) === (b.pickupLng === undefined), {
+  message: 'Cần cả kinh độ và vĩ độ',
+  path: ['pickupLat'],
 });
 export type CallNowBody = z.infer<typeof callNowBody>;
 

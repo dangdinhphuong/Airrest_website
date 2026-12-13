@@ -50,7 +50,7 @@
       "value": ""
     },
     {
-      "key": "vnpOrderId",
+      "key": "sepayOrderId",
       "value": ""
     },
     {
@@ -1121,50 +1121,6 @@
           }
         },
         {
-          "name": "B1'. Đề xuất ví VNPay",
-          "request": {
-            "method": "PUT",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/admin/hotels/{{newHotelId}}/payout-account",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "v1",
-                "admin",
-                "hotels",
-                "{{newHotelId}}",
-                "payout-account"
-              ]
-            },
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"type\": \"VNPAY\",\n  \"accountNo\": \"0912345678\",\n  \"accountName\": \"CHU KS\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          }
-        },
-        {
           "name": "Danh sách đang chờ duyệt",
           "request": {
             "method": "GET",
@@ -1511,10 +1467,10 @@
       ]
     },
     {
-      "name": "6. Thanh toán VNPay (mock/live)",
+      "name": "6. Thanh toán SePay (mock/live)",
       "item": [
         {
-          "name": "Đặt phòng trả VNPay (khách)",
+          "name": "Đặt phòng trả SePay (khách)",
           "request": {
             "method": "POST",
             "header": [
@@ -1539,7 +1495,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"hotelId\": \"{{hotelId}}\",\n  \"roomTypeId\": \"{{roomTypeId}}\",\n  \"from\": \"2026-12-01T14:00:00.000Z\",\n  \"to\": \"2026-12-02T12:00:00.000Z\",\n  \"paymentMethod\": \"VNPAY\",\n  \"guest\": {\n    \"fullName\": \"Khách VNPay\",\n    \"phone\": \"0912345678\"\n  }\n}"
+              "raw": "{\n  \"hotelId\": \"{{hotelId}}\",\n  \"roomTypeId\": \"{{roomTypeId}}\",\n  \"from\": \"2026-12-01T14:00:00.000Z\",\n  \"to\": \"2026-12-02T12:00:00.000Z\",\n  \"paymentMethod\": \"SEPAY\",\n  \"guest\": {\n    \"fullName\": \"Khách SePay\",\n    \"phone\": \"0912345678\"\n  }\n}"
             }
           },
           "event": [
@@ -1550,7 +1506,7 @@
                 "exec": [
                   "const j = pm.response.json();",
                   "pm.collectionVariables.set('bookingCode', j.booking.code);",
-                  "const u = (j.paymentLink||{}).payUrl||''; const m = u.match(/orderId=([^&]+)/); if (m) pm.collectionVariables.set('vnpOrderId', m[1]);"
+                  "const u = (j.paymentLink||{}).payUrl||''; const m = u.match(/orderId=([^&]+)/); if (m) pm.collectionVariables.set('sepayOrderId', m[1]);"
                 ]
               }
             }
@@ -1567,14 +1523,13 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/payments/vnpay/link",
+              "raw": "{{baseUrl}}/api/v1/payments/link",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "v1",
                 "payments",
-                "vnpay",
                 "link"
               ]
             },
@@ -1585,7 +1540,7 @@
           }
         },
         {
-          "name": "[mock] Giả lập VNPay báo thành công",
+          "name": "[mock] Giả lập SePay báo thành công",
           "request": {
             "method": "POST",
             "header": [
@@ -1595,25 +1550,25 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/payments/vnpay/dev-simulate",
+              "raw": "{{baseUrl}}/api/v1/payments/sepay/dev-simulate",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "v1",
                 "payments",
-                "vnpay",
+                "sepay",
                 "dev-simulate"
               ]
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"orderId\": \"{{vnpOrderId}}\"\n}"
+              "raw": "{\n  \"orderId\": \"{{sepayOrderId}}\"\n}"
             }
           }
         },
         {
-          "name": "[mock] Giả lập khách hủy ở VNPay (1006)",
+          "name": "[mock] Giả lập SePay báo thanh toán thất bại",
           "request": {
             "method": "POST",
             "header": [
@@ -1623,25 +1578,25 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/payments/vnpay/dev-simulate",
+              "raw": "{{baseUrl}}/api/v1/payments/sepay/dev-simulate",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "v1",
                 "payments",
-                "vnpay",
+                "sepay",
                 "dev-simulate"
               ]
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"orderId\": \"{{vnpOrderId}}\",\n  \"resultCode\": 1006\n}"
+              "raw": "{\n  \"orderId\": \"{{sepayOrderId}}\",\n  \"resultCode\": 1\n}"
             }
           }
         },
         {
-          "name": "Danh sách giao dịch VNPay",
+          "name": "Danh sách giao dịch SePay",
           "request": {
             "method": "GET",
             "header": [],

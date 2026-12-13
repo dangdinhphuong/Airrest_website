@@ -51,10 +51,10 @@ function AdjustForm({ title, entity, entityKey, options, onDone, call }) {
     <form className="card" onSubmit={submit} noValidate data-testid="adjust-form">
       <h3>{title}</h3>{node}{bad && <Notice tone="error">{bad}</Notice>}
       <div className="grid-2">
-        <Field id="adj-ent" label={entity}><Select id="adj-ent" value={f.id} onChange={(e) => setF({ ...f, id: e.target.value })}><option value="">— Chọn —</option>{options.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}</Select></Field>
-        <Field id="adj-period" label="Kỳ gốc (YYYY-MM)"><input id="adj-period" value={f.period} onChange={(e) => setF({ ...f, period: e.target.value })} maxLength={7} /></Field>
-        <Field id="adj-amount" label="Số tiền VND (âm = truy thu)"><input id="adj-amount" inputMode="numeric" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} /></Field>
-        <Field id="adj-memo" label="Ghi chú (3-300 ký tự)"><input id="adj-memo" value={f.memo} onChange={(e) => setF({ ...f, memo: e.target.value })} maxLength={300} /></Field>
+        <Field id="adj-ent" label={entity} required><Select id="adj-ent" value={f.id} onChange={(e) => setF({ ...f, id: e.target.value })}><option value="">— Chọn —</option>{options.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}</Select></Field>
+        <Field id="adj-period" label="Kỳ gốc (YYYY-MM)" required><input id="adj-period" value={f.period} onChange={(e) => setF({ ...f, period: e.target.value })} maxLength={7} /></Field>
+        <Field id="adj-amount" label="Số tiền VND (âm = truy thu)" required><input id="adj-amount" inputMode="numeric" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} /></Field>
+        <Field id="adj-memo" label="Ghi chú (3-300 ký tự)" required><input id="adj-memo" value={f.memo} onChange={(e) => setF({ ...f, memo: e.target.value })} maxLength={300} /></Field>
       </div>
       <button className="btn btn-primary" disabled={busy} data-testid="adjust-submit">Ghi điều chỉnh</button>
     </form>
@@ -167,7 +167,7 @@ function PaidAct({ onPaid }) {
       <button type="button" className="btn btn-sm" onClick={() => setOpen(true)} data-testid="payout-paid">Ghi nhận đã trả</button>
       <Modal open={open} onClose={close} title="Ghi nhận đã trả" size="sm"
         footer={<><button type="button" className="btn btn-sm" onClick={close}>Huỷ</button><button type="button" className="btn btn-sm btn-primary" onClick={go} data-testid="payout-paid-confirm">Xác nhận đã trả</button></>}>
-        <Field id="payout-ref" label="Mã tham chiếu chuyển khoản" error={bad}>
+        <Field id="payout-ref" label="Mã tham chiếu chuyển khoản" error={bad} required>
           <input id="payout-ref" aria-label="Mã tham chiếu chuyển khoản" placeholder="Mã tham chiếu CK" value={ref} onChange={(e) => { setRef(e.target.value); setBad(''); }} data-testid="payout-paid-ref" data-autofocus />
         </Field>
       </Modal>

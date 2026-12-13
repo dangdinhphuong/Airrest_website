@@ -32,9 +32,9 @@ function CreateForm({ onDone, onClose }) {
     <form onSubmit={submit} data-testid="payer-create" noValidate>
       {node}{bad && <Notice tone="error">{bad}</Notice>}
       <div className="grid-2">
-        <Field id="pc-code" label="Mã (A-Z, 0-9, _ -)"><input id="pc-code" value={f.code} onChange={set('code')} maxLength={20} /></Field>
-        <Field id="pc-name" label="Tên đơn vị"><input id="pc-name" value={f.name} onChange={set('name')} maxLength={200} /></Field>
-        <Field id="pc-kind" label="Loại"><Select id="pc-kind" value={f.kind} onChange={set('kind')}>{Object.entries(PAYER_KIND).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</Select></Field>
+        <Field id="pc-code" label="Mã (A-Z, 0-9, _ -)" required><input id="pc-code" value={f.code} onChange={set('code')} maxLength={20} /></Field>
+        <Field id="pc-name" label="Tên đơn vị" required><input id="pc-name" value={f.name} onChange={set('name')} maxLength={200} /></Field>
+        <Field id="pc-kind" label="Loại" required><Select id="pc-kind" value={f.kind} onChange={set('kind')}>{Object.entries(PAYER_KIND).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</Select></Field>
         <Field id="pc-policy" label="Chính sách phòng"><Select id="pc-policy" value={f.sharedRoomPolicy} onChange={set('sharedRoomPolicy')}>{Object.entries(POLICY).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</Select></Field>
         <Field id="pc-cn" label="Người liên hệ (tùy chọn)"><input id="pc-cn" value={f.contactName} onChange={set('contactName')} maxLength={100} /></Field>
         <Field id="pc-ph" label="Điện thoại (tùy chọn)"><input id="pc-ph" value={f.phone} onChange={set('phone')} /></Field>
@@ -65,8 +65,8 @@ function Stations({ id, manage }) {
         ['', (s) => manage && <Act label={s.active ? 'Tắt' : 'Bật'} confirm={s.active ? 'Tắt trạm này?' : 'Bật lại trạm này?'} onDo={() => toggle(s)} testid="station-toggle" />]])} />)}</LoadView>
       {manage && (
         <form className="inline-form" onSubmit={add} data-testid="station-add">
-          <AirportSelect id="st-ap" value={f.airportIata} onChange={(e) => setF({ ...f, airportIata: e.target.value })} airports={airports.items} allowEmpty aria-label="Sân bay" />
-          <input aria-label="Tên trạm" placeholder="Tên trạm" required minLength={2} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
+          <Field id="st-ap" label="Sân bay" required><AirportSelect id="st-ap" value={f.airportIata} onChange={(e) => setF({ ...f, airportIata: e.target.value })} airports={airports.items} allowEmpty aria-label="Sân bay" /></Field>
+          <Field id="st-name" label="Tên trạm"><input id="st-name" aria-label="Tên trạm" placeholder="Tên trạm" required minLength={2} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
           <button className="btn btn-sm btn-primary" disabled={busy || !f.airportIata}>Thêm trạm</button>
         </form>
       )}
@@ -96,9 +96,9 @@ function Staff({ id, manage }) {
         ['', (s) => manage && <Act label={s.status === 'ACTIVE' ? 'Khóa' : 'Mở khóa'} danger={s.status === 'ACTIVE'} onDo={() => lock(s)} testid="staff-toggle" />]])} />)}</LoadView>
       {manage && (
         <form className="inline-form" onSubmit={add} noValidate data-testid="staff-add">
-          <input aria-label="Email nhân viên" placeholder="Email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />
-          <input aria-label="Họ tên nhân viên" placeholder="Họ tên" value={f.fullName} onChange={(e) => setF({ ...f, fullName: e.target.value })} />
-          <input aria-label="Mật khẩu nhân viên" placeholder="Mật khẩu (12+ ký tự)" autoComplete="off" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} />
+          <Field id="staff-email" label="Email nhân viên" required><input id="staff-email" aria-label="Email nhân viên" placeholder="Email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></Field>
+          <Field id="staff-name" label="Họ tên nhân viên" required><input id="staff-name" aria-label="Họ tên nhân viên" placeholder="Họ tên" value={f.fullName} onChange={(e) => setF({ ...f, fullName: e.target.value })} /></Field>
+          <Field id="staff-password" label="Mật khẩu nhân viên" required><input id="staff-password" aria-label="Mật khẩu nhân viên" placeholder="Mật khẩu (12+ ký tự)" autoComplete="off" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} /></Field>
           <Select aria-label="Trạm của nhân viên" value={f.stationId} onChange={(e) => setF({ ...f, stationId: e.target.value })}><option value="">Không gán trạm</option>{(stations.data?.items || []).map((s) => <option key={s.id} value={s.id}>{s.airportIata} – {s.name}</option>)}</Select>
           <button className="btn btn-sm btn-primary" disabled={busy}>Tạo nhân viên</button>
         </form>

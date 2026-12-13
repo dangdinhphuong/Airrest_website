@@ -38,8 +38,8 @@ payerRouter.post('/ingest/flights', payerKey, ingestLimit, ingestIdem, async (re
   res.json(await ingestFlight({ payerId: k.payerId, actor: { type: 'PAYER', id: k.payerId }, source: 'API', apiKeyId: k.keyId }, req.body));
 });
 
-payerRouter.post('/simulate-delay', authenticate, requirePermission(PERM.PAYER_DELAY_MANAGE), validate({ body: z.object({ delayUntil: z.string().datetime({ offset: true }) }).strict() }), idempotent('payer-simulate'), async (req, res) => {
-  res.status(201).json(await simulateDelayFlight(A(req), req.valid.body as { delayUntil: string }));
+payerRouter.post('/simulate-delay', authenticate, requirePermission(PERM.PAYER_DELAY_MANAGE), validate({ body: z.object({}).strict() }), idempotent('payer-simulate'), async (req, res) => {
+  res.status(201).json(await simulateDelayFlight(A(req)));
 });
 
 const listQuery = z.object({ limit: z.coerce.number().int().min(1).max(100).default(20), cursor: z.coerce.number().int().min(0).optional() });
@@ -51,14 +51,19 @@ payerRouter.get('/flights/:id/passengers', authenticate, requirePermission(PERM.
 });
 
 // Đặt phòng nghỉ cho khách delay (lô). Mọi truy vấn khóa theo payer của tài khoản; dữ liệu của đơn vị khác -> 404.
-const batchBody = z.object({ passengerIds: z.array(z.string().uuid()).min(1).max(300), pickupPoint: z.string().trim().min(1).max(200).optional() }).strict();
+const batchBody = z.object({
+  passengerIds: z.array(z.string().uuid()).min(1).max(300),
+  pickupPoint: z.string().trim().min(1).max(200).optional(),
+  roomCounts: z.array(z.object({ pnr: z.string().trim().min(1).max(20), qty: z.number().int().min(1).max(100) }).strict()).max(300).optional(),
+}).strict();
 // Nâng hạng chỉ ở bước đặt: unitKey = khóa phòng do preview trả (rooms[].unitKey), roomTypeId = hạng cao hơn lấy từ rooms[].upgradeOptions.
 const placeBody = batchBody.extend({ upgrades: z.array(z.object({ unitKey: z.string().min(1).max(4000), roomTypeId: z.string().uuid() }).strict()).max(300).optional() }).strict();
 payerRouter.post('/flights/:id/batches/preview', authenticate, requirePermission(PERM.PAYER_DELAY_MANAGE), validate({ params: idParams, body: batchBody }), async (req, res) => {
-  res.json(await previewBatch({ auth: A(req), flightId: (req.valid.params as { id: string }).id, passengerIds: (req.valid.body as { passengerIds: string[] }).passengerIds }));
+  const body = req.valid.body as { passengerIds: string[]; roomCounts?: Array<{ pnr: string; qty: number }> };
+  res.json(await previewBatch({ auth: A(req), flightId: (req.valid.params as { id: string }).id, passengerIds: body.passengerIds, roomCounts: body.roomCounts }));
 });
 payerRouter.post('/flights/:id/batches', authenticate, requirePermission(PERM.PAYER_DELAY_MANAGE), validate({ params: idParams, body: placeBody }), idempotent('payer-batch'), async (req, res) => {
-  res.status(201).json(await placeBatch({ auth: A(req), flightId: (req.valid.params as { id: string }).id, ...(req.valid.body as { passengerIds: string[]; pickupPoint?: string; upgrades?: UpgradeReq[] }), idempotencyKey: req.header('Idempotency-Key')! }));
+  res.status(201).json(await placeBatch({ auth: A(req), flightId: (req.valid.params as { id: string }).id, ...(req.valid.body as { passengerIds: string[]; pickupPoint?: string; upgrades?: UpgradeReq[]; roomCounts?: Array<{ pnr: string; qty: number }> }), idempotencyKey: req.header('Idempotency-Key')! }));
 });
 payerRouter.get('/pickup-points', authenticate, requirePermission(PERM.PAYER_DELAY_READ), validate({ query: z.object({ airport: z.string().trim().length(3).transform((v) => v.toUpperCase()) }) }), async (req, res) => {
   const airport = (req.valid.query as { airport: string }).airport;
@@ -69,7 +74,7 @@ payerRouter.get('/batches/:id', authenticate, requirePermission(PERM.PAYER_DELAY
   res.json(await getBatch(A(req), (req.valid.params as { id: string }).id));
 });
 payerRouter.patch('/passengers/:id', authenticate, requirePermission(PERM.PAYER_DELAY_MANAGE), validate({ params: idParams, body: paxContactBody }), async (req, res) => {
-  res.json(await updatePassengerContact(A(req), (req.valid.params as { id: string }).id, req.valid.body as { email?: string; phone?: string }));
+  res.json(await updatePassengerContact(A(req), (req.valid.params as { id: string }).id, req.valid.body as { email?: string; phone?: string; gender?: 'MALE' | 'FEMALE'; citizenId?: string }));
 });
 // Gửi lại email xác nhận phòng cho khách (sau khi sửa email). Chỉ khi phòng đã CONFIRMED; tối đa 3 lần/giờ/khách.
 payerRouter.post('/passengers/:id/resend-email', authenticate, requirePermission(PERM.PAYER_DELAY_MANAGE), validate({ params: idParams }), idempotent('payer-resend-email'), async (req, res) => {

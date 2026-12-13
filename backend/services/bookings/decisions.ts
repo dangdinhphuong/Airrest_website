@@ -10,7 +10,7 @@ import { publishBookingStatus } from '../shuttle/events';
 import { hotelScope } from '../scope';
 import { cancelShuttlesForBooking } from '../shuttle/cascade';
 import { legRefundedVnd } from '../shuttle/billing';
-import { dispatchDueForBooking } from '../shuttle/dispatch';
+import { dispatchForBookingMilestone } from '../shuttle/dispatch';
 import { suggestAlternatives } from './alternatives';
 
 const SYSTEM: Actor = { type: 'SYSTEM' };
@@ -29,7 +29,7 @@ const upsertDecision = (tx: Db, bookingId: string, decision: BookingDecisionDoc[
  * due_at = 'infinity' để reconcilePayments (chỉ lấy lệnh đến hạn) không tự xử lý; luồng thanh toán bật lại sẽ kích hoạt bằng cách đặt due_at.
  */
 export async function createDecisionRefund(tx: Db, b: BookingDoc, reasonCode: RefundDoc['reasonCode'], now: Date, requestId?: string): Promise<string | null> {
-  if (b.payment.status !== 'PAID' || b.payment.paidVnd <= 0) return null;
+  if (b.payment.method !== 'SEPAY' || b.payment.status !== 'PAID' || b.payment.paidVnd <= 0) return null;
   const pay = (await tx.query<{ id: string; method: string }>("SELECT id, method FROM payments WHERE booking_id = $1 AND status = 'SUCCEEDED' ORDER BY paid_at LIMIT 1", [b.id])).rows[0];
   if (!pay) return null;
   const amount = b.payment.paidVnd - (await legRefundedVnd(tx, b.id)); // trừ phần các chiều xe đã hoàn riêng trước đó (không hoàn hai lần)
@@ -157,7 +157,8 @@ async function decide(auth: AuthContext, bookingId: string, mode: 'CONFIRM' | 'R
       await upsertDecision(tx, bookingId, 'REJECTED', actor, reason, alternatives);
       await cancelShuttlesForBooking(tx, bookingId, actor, 'Đơn bị khách sạn từ chối', requestId);
       await writeAudit({ actor, action: 'BOOKING.REJECT', entity: { type: 'booking', id: bookingId }, hotelId: cur.hotelId, bookingId, before: { status: 'PENDING' }, after: { status: 'REJECTED' }, reasonCode: 'HOTEL_REJECTED', reasonNote: reason, requestId }, tx);
-      await createDecisionRefund(tx, cur, 'HOTEL_REJECTED', now, requestId);
+      const refundId = await createDecisionRefund(tx, cur, 'HOTEL_REJECTED', now, requestId);
+      if (refundId) await tx.query("UPDATE bookings SET payment_status = 'PENDING_REFUND', updated_at = $2 WHERE id = $1", [bookingId, now]);
     }
     publishBookingStatus(next, to);
     return { kind: 'done', booking: next, alternatives };
@@ -167,9 +168,65 @@ async function decide(auth: AuthContext, bookingId: string, mode: 'CONFIRM' | 'R
     throw new AppError(409, 'BOOKING_EXPIRED', 'Đơn đã hết hạn chờ xác nhận');
   }
   emit({ code: out.booking.code, status: out.booking.status, hotelId: out.booking.hotelId, updatedAt: out.booking.updatedAt });
-  if (mode === 'CONFIRM') await dispatchDueForBooking(bookingId); // điều xe cho yêu cầu đã tới hạn (không ném lỗi, không làm hỏng xác nhận)
+  if (mode === 'CONFIRM') await dispatchForBookingMilestone(bookingId, 'TO_HOTEL');
   return out;
 }
 
 export const confirmBooking = (auth: AuthContext, bookingId: string, requestId?: string) => decide(auth, bookingId, 'CONFIRM', undefined, requestId).then((r) => r.booking);
 export const rejectBooking = (auth: AuthContext, bookingId: string, input: { reason: string }, requestId?: string) => decide(auth, bookingId, 'REJECT', input.reason, requestId);
+
+export async function cancelBookingByHotel(auth: AuthContext, bookingId: string, reason: string, requestId?: string): Promise<BookingDoc> {
+  const scope = hotelScope(auth);
+  const actor = actorOf(auth);
+  const now = new Date();
+  const out = await withTransaction(async (tx) => {
+    const row = (
+      await tx.query(
+        'SELECT * FROM bookings WHERE id = $1 AND ($2::uuid IS NULL OR hotel_id = $2) FOR UPDATE',
+        [bookingId, scope.hotelId ?? null],
+      )
+    ).rows[0];
+    if (!row) throw new AppError(404, 'BOOKING_NOT_FOUND', 'Không tìm thấy đơn');
+    const cur = bookingFromRow(row);
+    if (!['PENDING_PAYMENT', 'PENDING', 'CONFIRMED', 'CHECKED_IN'].includes(cur.status)) {
+      throw new AppError(409, 'INVALID_STATE', 'Đơn hiện không thể hủy');
+    }
+    const history = [{ from: cur.status, to: 'CANCELLED', at: now, by: actor, reasonCode: 'HOTEL_CANCELLED', reasonNote: reason }];
+    const cancelled = bookingFromRow(
+      (
+        await tx.query(
+          `UPDATE bookings SET status = 'CANCELLED', expires_at = NULL, updated_at = $2,
+             status_history = status_history || $3::jsonb, v = v + 1
+           WHERE id = $1 AND status = $4 RETURNING *`,
+          [bookingId, now, json(history), cur.status],
+        )
+      ).rows[0]!,
+    );
+    await tx.query(
+      "UPDATE room_reservations SET state = 'RELEASED', updated_at = $2 WHERE booking_id = $1 AND state IN ('HOLD','CONFIRMED','CHECKED_IN')",
+      [bookingId, now],
+    );
+    await cancelShuttlesForBooking(tx, bookingId, actor, reason, requestId);
+    await writeAudit({
+      actor,
+      action: 'BOOKING.CANCEL',
+      entity: { type: 'booking', id: bookingId },
+      hotelId: cur.hotelId,
+      bookingId,
+      before: { status: cur.status },
+      after: { status: 'CANCELLED' },
+      reasonCode: 'HOTEL_CANCELLED',
+      reasonNote: reason,
+      requestId,
+    }, tx);
+    const refundId = await createDecisionRefund(tx, cur, 'CANCEL_APPROVED', now, requestId);
+    if (refundId) {
+      await tx.query("UPDATE bookings SET payment_status = 'PENDING_REFUND', updated_at = $2 WHERE id = $1", [bookingId, now]);
+      cancelled.payment.status = 'PENDING_REFUND';
+    }
+    publishBookingStatus(cancelled, 'CANCELLED');
+    return { cancelled, refundId };
+  });
+  emit({ code: out.cancelled.code, status: 'CANCELLED', hotelId: out.cancelled.hotelId, updatedAt: out.cancelled.updatedAt });
+  return out.cancelled;
+}

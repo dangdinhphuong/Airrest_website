@@ -26,12 +26,12 @@ const say = (mem, text) => bookFlow(text, norm(text), {}, mem);
 const AT_HOTEL = [{ id: 'AT_HOTEL', label: 'Thanh toán tại khách sạn' }];
 const BOTH = [...AT_HOTEL, { id: 'SEPAY', label: 'SePay', mode: 'live' }];
 const ordered = (extra = {}) => ({ code: 'AR-7K3M9P2Q', status: 'PENDING', payment: { method: 'AT_HOTEL' }, pricing: { totalVnd: 740000 }, ...extra });
-// Đi tới bước xác nhận: tên, SĐT, bỏ qua email (và chọn thanh toán nếu có nhiều cổng).
+// Đi tới bước xác nhận: tên, SĐT, email bắt buộc (và chọn thanh toán nếu có nhiều cổng).
 async function toConfirm(mem, ctx = {}, pay) {
   await beginBook(mem, ctx, hotel);
   await say(mem, 'Nguyễn Văn An');
   await say(mem, '0912 345 678');
-  const r = await say(mem, 'Bỏ qua');
+  const r = await say(mem, 'guest@example.com');
   return pay ? say(mem, pay) : r;
 }
 
@@ -42,12 +42,12 @@ beforeEach(() => {
 });
 
 describe('thu thông tin và tóm tắt', () => {
-  it('hỏi tên → SĐT → email (tùy chọn) rồi tóm tắt kèm tổng tiền do backend tính; CHƯA tạo đơn', async () => {
+  it('hỏi tên → SĐT → email bắt buộc rồi tóm tắt kèm tổng tiền do backend tính; CHƯA tạo đơn', async () => {
     const mem = mk();
     expect((await beginBook(mem, {}, hotel)).text).toMatch(/họ và tên/);
     expect((await say(mem, 'Nguyễn Văn An')).text).toMatch(/điện thoại/);
-    expect((await say(mem, '0912 345 678')).text).toMatch(/email/);
-    const r = await say(mem, 'Bỏ qua');
+    expect((await say(mem, '0912 345 678')).text).toMatch(/[Ee]mail/);
+    const r = await say(mem, 'guest@example.com');
     expect(r.text).toMatch(/Kênh Xanh Inn/);
     expect(r.text).toMatch(/Standard × 1/);
     expect(r.text).toMatch(/20\/11\/2026/);
@@ -74,7 +74,7 @@ describe('thu thông tin và tóm tắt', () => {
     const mem = mk();
     const r = await beginBook(mem, { user: { fullName: 'Trần Thị B', phone: '0987654321' } }, hotel);
     expect(r.slot).toBe('email');
-    expect((await say(mem, 'Bỏ qua')).text).toMatch(/Trần Thị B, SĐT 0987654321/);
+    expect((await say(mem, 'guest@example.com')).text).toMatch(/Trần Thị B, SĐT 0987654321/);
   });
   it('có nhiều cổng thanh toán thì hỏi hình thức; chọn online thì tóm tắt ghi rõ sẽ sang SePay', async () => {
     api.listPaymentMethods.mockResolvedValue(BOTH);
@@ -169,7 +169,7 @@ describe('xác nhận trước khi đặt', () => {
     const mem = mk();
     await toConfirm(mem);
     expect((await say(mem, 'Sửa thông tin')).slot).toBe('name');
-    await say(mem, 'Lê Văn C'); await say(mem, '0911111111'); await say(mem, 'Bỏ qua');
+    await say(mem, 'Lê Văn C'); await say(mem, '0911111111'); await say(mem, 'guest@example.com');
     const r = await say(mem, 'Dừng');
     expect(r.text).toMatch(/chưa tạo đơn nào/);
     expect(mem.flow).toBeNull();
@@ -264,7 +264,7 @@ describe('phòng theo giờ: số giờ, giờ vào (khung trống thật), tóm
   ] };
   const hmem = (o = {}) => ({ search: search({ flags: ['hourly'] }), found: [hh], ...o });
   const toStart = async (mem, ctx = {}) => { await beginBook(mem, ctx, hh); return say(mem, '2 giờ'); };
-  const toConfirmH = async (mem) => { await toStart(mem); await say(mem, '14:00'); await say(mem, 'Nguyễn Văn An'); await say(mem, '0912345678'); return say(mem, 'Bỏ qua'); };
+  const toConfirmH = async (mem) => { await toStart(mem); await say(mem, '14:00'); await say(mem, 'Nguyễn Văn An'); await say(mem, '0912345678'); return say(mem, 'guest@example.com'); };
   beforeEach(() => { api.getHourlySlots.mockResolvedValue(SLOTS); }); // không trả về mock: vitest coi giá trị trả về của beforeEach là hàm dọn dẹp và gọi nó sau test
 
   it('hỏi số giờ trước (nút kèm giá), chưa hỏi tên/SĐT', async () => {
@@ -360,7 +360,7 @@ describe('phòng theo giờ: số giờ, giờ vào (khung trống thật), tóm
     const mem = hmem();
     await toStart(mem);
     await say(mem, '23:00'); await say(mem, 'Nguyễn Văn An'); await say(mem, '0912345678');
-    const r = await say(mem, 'Bỏ qua');
+    const r = await say(mem, 'guest@example.com');
     expect(r.text).toMatch(/23:00 → 01:00 \(hôm sau\) \(2 giờ\)/);
   });
   it('chỉ có một lựa chọn số giờ (min = max): tự chọn, hỏi giờ vào luôn', async () => {
@@ -383,7 +383,7 @@ describe('phòng theo giờ: số giờ, giờ vào (khung trống thật), tóm
     const s = await say(mem, '2');
     expect(s.text).toMatch(/What time would you like to start on 20\/11\/2026\? Free from 08:00 to 15:00/);
     await say(mem, '14:00'); await say(mem, 'John Smith'); await say(mem, '0912345678');
-    const sum = await say(mem, 'skip');
+    const sum = await say(mem, 'john@example.com');
     expect(sum.text).toMatch(/• Time: 20\/11\/2026, 14:00 → 16:00 \(2 hour\(s\)\)/);
   });
 });

@@ -1,0 +1,3669 @@
+{
+  "status": "DEMO_ILLUSTRATIONS_ONLY",
+  "note": "Ảnh minh họa cho dữ liệu khách sạn giả lập. Không phải hình ảnh xác thực của các khách sạn nêu tên.",
+  "catalogSource": "backend/database/scripts/seedCatalog.ts",
+  "source": "Wikimedia Commons",
+  "generatedAt": "2026-12-12T07:14:00.838Z",
+  "hotels": [
+    {
+      "name": "Sao Mai",
+      "airport": "HAN",
+      "images": [
+        {
+          "file": "01-phong-ngu.jpg",
+          "category": "bedroom",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Basile Morin",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Canopy_bed_of_Amantaka_Suite_in_Amantaka_luxury_Resort_%26_Hotel_in_Luang_Prabang_Laos.jpg",
+          "originalFile": "File:Canopy bed of Amantaka Suite in Amantaka luxury Resort & Hotel in Luang Prabang Laos.jpg",
+          "bytes": 214990
+        },
+        {
+          "file": "02-sanh.jpg",
+          "category": "lobby",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Basile Morin",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Entrance_lobby_of_Amantaka_luxury_Resort_%26_Hotel_at_blue_hour_in_Luang_Prabang_Laos.jpg",
+          "originalFile": "File:Entrance lobby of Amantaka luxury Resort & Hotel at blue hour in Luang Prabang Laos.jpg",
+          "bytes": 212782
+        },
+        {
+          "file": "03-phong-tam.jpg",
+          "category": "bathroom",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Wolfmann",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Toilet,_shower,_etc._in_a_bathroom_in_small_hotel_in_Tysnes,_Hordaland,_Norway_2018-03-18_A._Also_wall_and_floor_tiles.jpg",
+          "originalFile": "File:Toilet, shower, etc. in a bathroom in small hotel in Tysnes, Hordaland, Norway 2018-03-18 A. Also wall and floor tiles.jpg",
+          "bytes": 339817
+        },
+        {
+          "file": "04-nha-hang.jpg",
+          "category": "dining",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Basile Morin",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Restaurant_table_at_Amantaka_luxury_Resort_%26_Hotel_in_Luang_Prabang_Laos.jpg",
+          "originalFile": "File:Restaurant table at Amantaka luxury Resort & Hotel in Luang Prabang Laos.jpg",
+          "bytes": 181790
+        },
+        {
+          "file": "05-ben-ngoai.jpg",
+          "category": "exterior",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Basile Morin",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Exterior_facade_of_Residence_Bassac_at_blue_hour,_town_of_Champasak,_Laos.jpg",
+          "originalFile": "File:Exterior facade of Residence Bassac at blue hour, town of Champasak, Laos.jpg",
+          "bytes": 337779
+        }
+      ]
+    },
+    {
+      "name": "Sao Mai cơ sở 2",
+      "airport": "HAN",
+      "images": [
+        {
+          "file": "01-phong-ngu.jpg",
+          "category": "bedroom",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Tess Mattew",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:2025.07.13_Interior_bedroom_Hotel_Hlybokae_02.jpg",
+          "originalFile": "File:2025.07.13 Interior bedroom Hotel Hlybokae 02.jpg",
+          "bytes": 426007
+        },
+        {
+          "file": "02-sanh.jpg",
+          "category": "lobby",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Basile Morin",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Lobby_hall_with_couches_and_chandelier_at_The_Fullerton_Bay_Hotel_Singapore.jpg",
+          "originalFile": "File:Lobby hall with couches and chandelier at The Fullerton Bay Hotel Singapore.jpg",
+          "bytes": 214494
+        },
+        {
+          "file": "03-phong-tam.jpg",
+          "category": "bathroom",
+          "license": "CC BY-SA 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+          "author": "Matt @ PEK from Taipei, Taiwan",
+          "credit": "St. Regis Singapore: Bathroom Shower",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:St._Regis_Singapore_Bathroom_Shower_(3504973886).jpg",
+          "originalFile": "File:St. Regis Singapore Bathroom Shower (3504973886).jpg",
+          "bytes": 457097
+        },
+        {
+          "file": "04-nha-hang.jpg",
+          "category": "dining",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "PPR 19",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:The_Peninsula_Paris%27_Chinese_restaurant_LiLi,_12_August_2014.jpg",
+          "originalFile": "File:The Peninsula Paris' Chinese restaurant LiLi, 12 August 2014.jpg",
+          "bytes": 342414
+        },
+        {
+          "file": "05-ben-ngoai.jpg",
+          "category": "exterior",
+          "license": "CC BY-SA 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+          "author": "Liam Smith Photography",
+          "credit": "The connaught hotel london exterior entrance",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:The_connaught_hotel_london_exterior_entrance.jpg",
+          "originalFile": "File:The connaught hotel london exterior entrance.jpg",
+          "bytes": 386826
+        }
+      ]
+    },
+    {
+      "name": "Sao Mai cơ sở 3",
+      "airport": "HAN",
+      "images": [
+        {
+          "file": "01-phong-ngu.jpg",
+          "category": "bedroom",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Tess Mattew",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:2025.07.13_Interior_bedroom_Hotel_Hlybokae_01.jpg",
+          "originalFile": "File:2025.07.13 Interior bedroom Hotel Hlybokae 01.jpg",
+          "bytes": 342072
+        },
+        {
+          "file": "02-sanh.jpg",
+          "category": "lobby",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Basile Morin",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Interior_of_the_lobby_coffee_and_drinks_at_The_Fullerton_Bay_Hotel_Singapore.jpg",
+          "originalFile": "File:Interior of the lobby coffee and drinks at The Fullerton Bay Hotel Singapore.jpg",
+          "bytes": 309556
+        },
+        {
+          "file": "03-phong-tam.jpg",
+          "category": "bathroom",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Herzi Pinki",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Hotel_shower,_Begliano.jpg",
+          "originalFile": "File:Hotel shower, Begliano.jpg",
+          "bytes": 341504
+        },
+        {
+          "file": "04-nha-hang.jpg",
+          "category": "dining",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Basile Morin",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:White_tablecloth_on_restaurant_table_at_Amantaka_luxury_Resort_%26_Hotel_in_Luang_Prabang_Laos.jpg",
+          "originalFile": "File:White tablecloth on restaurant table at Amantaka luxury Resort & Hotel in Luang Prabang Laos.jpg",
+          "bytes": 239511
+        },
+        {
+          "file": "05-ben-ngoai.jpg",
+          "category": "exterior",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "TazmilyKoala",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Plaza_Hotel_Exterior_June_2022.jpg",
+          "originalFile": "File:Plaza Hotel Exterior June 2022.jpg",
+          "bytes": 599327
+        }
+      ]
+    },
+    {
+      "name": "Ánh Dương",
+      "airport": "SGN",
+      "images": [
+        {
+          "file": "01-phong-ngu.jpg",
+          "category": "bedroom",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Julius Barclay",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:A_bedroom_of_the_Grand_Hotel_Campo_dei_Fiori.jpg",
+          "originalFile": "File:A bedroom of the Grand Hotel Campo dei Fiori.jpg",
+          "bytes": 355372
+        },
+        {
+          "file": "02-sanh.jpg",
+          "category": "lobby",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Basile Morin",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Reception_lounge_at_Amantaka_luxury_Resort_%26_Hotel_at_blue_hour_in_Luang_Prabang_Laos.jpg",
+          "originalFile": "File:Reception lounge at Amantaka luxury Resort & Hotel at blue hour in Luang Prabang Laos.jpg",
+          "bytes": 210806
+        },
+        {
+          "file": "03-phong-tam.jpg",
+          "category": "bathroom",
+          "license": "CC BY-SA 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+          "author": "Richard, enjoy my life!",
+          "credit": "Flickr : 正常大小的衛浴室",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Minimal_Toilet_Shower_Bath_module_in_the_Japanese_hotel_room.jpg",
+          "originalFile": "File:Minimal Toilet Shower Bath module in the Japanese hotel room.jpg",
+          "bytes": 324983
+        },
+        {
+          "file": "04-nha-hang.jpg",
+          "category": "dining",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Basile Morin",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Row_of_round_tables_and_doors_in_restaurant_of_Amantaka_luxury_Resort_%26_Hotel_in_Luang_Prabang_Laos.jpg",
+          "originalFile": "File:Row of round tables and doors in restaurant of Amantaka luxury Resort & Hotel in Luang Prabang Laos.jpg",
+          "bytes": 278944
+        },
+        {
+          "file": "05-ben-ngoai.jpg",
+          "category": "exterior",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Acroterion",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Summit_Hotel_exterior_PA1.jpg",
+          "originalFile": "File:Summit Hotel exterior PA1.jpg",
+          "bytes": 229715
+        }
+      ]
+    },
+    {
+      "name": "Ánh Dương cơ sở 2",
+      "airport": "SGN",
+      "images": [
+        {
+          "file": "01-phong-ngu.jpg",
+          "category": "bedroom",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Tess Mattew",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:2025.01.02_Bialystok_Hotel_Branicki_Interior_of_Bedroom_05.jpg",
+          "originalFile": "File:2025.01.02 Bialystok Hotel Branicki Interior of Bedroom 05.jpg",
+          "bytes": 429603
+        },
+        {
+          "file": "02-sanh.jpg",
+          "category": "lobby",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Basile Morin",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Entrance_lobby_of_Amantaka_luxury_Resort_%26_Hotel_in_Luang_Prabang_Laos.jpg",
+          "originalFile": "File:Entrance lobby of Amantaka luxury Resort & Hotel in Luang Prabang Laos.jpg",
+          "bytes": 149766
+        },
+        {
+          "file": "03-phong-tam.jpg",
+          "category": "bathroom",
+          "license": "CC BY-SA 3.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+          "author": "Quant",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Hotel_Suite_-_Shower.JPG",
+          "originalFile": "File:Hotel Suite - Shower.JPG",
+          "bytes": 244640
+        },
+        {
+          "file": "04-nha-hang.jpg",
+          "category": "dining",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Kgbo",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:The_Boatshed_Restaurant_at_the_Regatta_Hotel,_Brisbane.jpg",
+          "originalFile": "File:The Boatshed Restaurant at the Regatta Hotel, Brisbane.jpg",
+          "bytes": 535735
+        },
+        {
+          "file": "05-ben-ngoai.jpg",
+          "category": "exterior",
+          "license": "CC BY-SA 3.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+          "author": "A.Savin",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Hotel_National_Moscow.jpg",
+          "originalFile": "File:Hotel National Moscow.jpg",
+          "bytes": 372875
+        }
+      ]
+    },
+    {
+      "name": "Ánh Dương cơ sở 3",
+      "airport": "SGN",
+      "images": [
+        {
+          "file": "01-phong-ngu.jpg",
+          "category": "bedroom",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Tess Mattew",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:2025.01.02_Bialystok_Hotel_Branicki_Interior_of_Bedroom_03.jpg",
+          "originalFile": "File:2025.01.02 Bialystok Hotel Branicki Interior of Bedroom 03.jpg",
+          "bytes": 575199
+        },
+        {
+          "file": "02-sanh.jpg",
+          "category": "lobby",
+          "license": "CC BY-SA 3.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+          "author": "Robertcruiming",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Grande_Hotel,_interior_of_original_lobby_on_the_ground_floor_of_block_A_March_2012.jpg",
+          "originalFile": "File:Grande Hotel, interior of original lobby on the ground floor of block A March 2012.jpg",
+          "bytes": 271856
+        },
+        {
+          "file": "03-phong-tam.jpg",
+          "category": "bathroom",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Wolfmann",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Bathroom_in_hotel_in_Bergen,_Norway._2016-03-16._Shower_cabinet._Also_wall_and_floor_tiles.jpg",
+          "originalFile": "File:Bathroom in hotel in Bergen, Norway. 2016-03-16. Shower cabinet. Also wall and floor tiles.jpg",
+          "bytes": 447897
+        },
+        {
+          "file": "04-nha-hang.jpg",
+          "category": "dining",
+          "license": "CC BY-SA 3.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+          "author": "Chansmingkwong",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:HK_Admiralty_Conrad_Hotel_restaurant_interior_Aug-2012.JPG",
+          "originalFile": "File:HK Admiralty Conrad Hotel restaurant interior Aug-2012.JPG",
+          "bytes": 364222
+        },
+        {
+          "file": "05-ben-ngoai.jpg",
+          "category": "exterior",
+          "license": "CC BY-SA 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+          "author": "Stephen Craven",
+          "credit": "Geograph Britain and Ireland",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:The_Lescar_Hotel,_Sheffield_-_exterior_-_geograph.org.uk_-_8102324.jpg",
+          "originalFile": "File:The Lescar Hotel, Sheffield - exterior - geograph.org.uk - 8102324.jpg",
+          "bytes": 393324
+        }
+      ]
+    },
+    {
+      "name": "Thiên Long",
+      "airport": "DAD",
+      "images": [
+        {
+          "file": "01-phong-ngu.jpg",
+          "category": "bedroom",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Tess Mattew",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:2025.01.02_Bialystok_Hotel_Branicki_Interior_of_Bedroom_01.jpg",
+          "originalFile": "File:2025.01.02 Bialystok Hotel Branicki Interior of Bedroom 01.jpg",
+          "bytes": 749556
+        },
+        {
+          "file": "02-sanh.jpg",
+          "category": "lobby",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Basile Morin",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Lobby_hall_with_couches_at_The_Fullerton_Bay_Hotel_Singapore.jpg",
+          "originalFile": "File:Lobby hall with couches at The Fullerton Bay Hotel Singapore.jpg",
+          "bytes": 242235
+        },
+        {
+          "file": "03-phong-tam.jpg",
+          "category": "bathroom",
+          "license": "CC BY-SA 3.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+          "author": "User:Vmenkov",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Jianshui_-_hotel_bathroom_-_P1370510.JPG",
+          "originalFile": "File:Jianshui - hotel bathroom - P1370510.JPG",
+          "bytes": 275283
+        },
+        {
+          "file": "04-nha-hang.jpg",
+          "category": "dining",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Basile Morin",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Inside_of_The_Greenhouse_Restaurant_with_vertical_symmetry_impression_at_the_hotel_The_Ritz-Carlton_Millenia_Singapore.jpg",
+          "originalFile": "File:Inside of The Greenhouse Restaurant with vertical symmetry impression at the hotel The Ritz-Carlton Millenia Singapore.jpg",
+          "bytes": 517890
+        },
+        {
+          "file": "05-ben-ngoai.jpg",
+          "category": "exterior",
+          "license": "CC BY-SA 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+          "author": "Stephen Craven",
+          "credit": "Geograph Britain and Ireland",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:The_Bath_Hotel,_Sheffield,_exterior_-_geograph.org.uk_-_7657995.jpg",
+          "originalFile": "File:The Bath Hotel, Sheffield, exterior - geograph.org.uk - 7657995.jpg",
+          "bytes": 190866
+        }
+      ]
+    },
+    {
+      "name": "Thiên Long cơ sở 2",
+      "airport": "DAD",
+      "images": [
+        {
+          "file": "01-phong-ngu.jpg",
+          "category": "bedroom",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Tess Mattew",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:2025.01.02_Bialystok_Hotel_Branicki_Interior_of_Bedroom_04.jpg",
+          "originalFile": "File:2025.01.02 Bialystok Hotel Branicki Interior of Bedroom 04.jpg",
+          "bytes": 640578
+        },
+        {
+          "file": "02-sanh.jpg",
+          "category": "lobby",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Basile Morin",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Lobby_of_the_hotel_Crowne_Plaza_Vientiane.jpg",
+          "originalFile": "File:Lobby of the hotel Crowne Plaza Vientiane.jpg",
+          "bytes": 233697
+        },
+        {
+          "file": "03-phong-tam.jpg",
+          "category": "bathroom",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Wolfmann",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Bathroom_in_hotel_in_Bergen,_Norway._2016-03-16._Hand_wash_basin_sink,_mirror,_toilet,_shower_cabinet,_etc._Also_wall_and_floor_tiles.jpg",
+          "originalFile": "File:Bathroom in hotel in Bergen, Norway. 2016-03-16. Hand wash basin sink, mirror, toilet, shower cabinet, etc. Also wall and floor tiles.jpg",
+          "bytes": 255838
+        },
+        {
+          "file": "04-nha-hang.jpg",
+          "category": "dining",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Hotel Interlaken",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Hotel_Interlaken_Interior_Restaurant.jpg",
+          "originalFile": "File:Hotel Interlaken Interior Restaurant.jpg",
+          "bytes": 304416
+        },
+        {
+          "file": "05-ben-ngoai.jpg",
+          "category": "exterior",
+          "license": "CC BY-SA 3.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+          "author": "MrPanyGoff",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Ambasador_Hotel,_Ni%C5%A1,_Serbia.jpg",
+          "originalFile": "File:Ambasador Hotel, Niš, Serbia.jpg",
+          "bytes": 618641
+        }
+      ]
+    },
+    {
+      "name": "Thiên Long cơ sở 3",
+      "airport": "DAD",
+      "images": [
+        {
+          "file": "01-phong-ngu.jpg",
+          "category": "bedroom",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Tess Mattew",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:2025.01.02_Bialystok_Hotel_Branicki_Interior_of_Bedroom_02.jpg",
+          "originalFile": "File:2025.01.02 Bialystok Hotel Branicki Interior of Bedroom 02.jpg",
+          "bytes": 663345
+        },
+        {
+          "file": "02-sanh.jpg",
+          "category": "lobby",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Ɱ",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Hotel_Ulysses_lobby_01.jpg",
+          "originalFile": "File:Hotel Ulysses lobby 01.jpg",
+          "bytes": 550710
+        },
+        {
+          "file": "03-phong-tam.jpg",
+          "category": "bathroom",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Wolfmann",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Bathroom_in_hotel_in_Bergen,_Norway._2016-03-16._hand_wash_basin_sink,_mirror,_toilet,_shower_cabinet,_etc_(low_view)._Also_wall_and_floor_tiles.jpg",
+          "originalFile": "File:Bathroom in hotel in Bergen, Norway. 2016-03-16. hand wash basin sink, mirror, toilet, shower cabinet, etc (low view). Also wall and floor tiles.jpg",
+          "bytes": 257810
+        },
+        {
+          "file": "04-nha-hang.jpg",
+          "category": "dining",
+          "license": "CC BY-SA 3.0",
+          "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+          "author": "Ignis",
+          "credit": "taken by Ignis",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Restaurant_in_The_Mus%C3%A9e_d%27Orsay.jpg",
+          "originalFile": "File:Restaurant in The Musée d'Orsay.jpg",
+          "bytes": 436330
+        },
+        {
+          "file": "05-ben-ngoai.jpg",
+          "category": "exterior",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "BrokenSegue",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Nobu_Hotel_Exterior_in_Palo_Alto.jpg",
+          "originalFile": "File:Nobu Hotel Exterior in Palo Alto.jpg",
+          "bytes": 1161403
+        }
+      ]
+    },
+    {
+      "name": "Hải Âu",
+      "airport": "CXR",
+      "images": [
+        {
+          "file": "01-phong-ngu.jpg",
+          "category": "bedroom",
+          "license": "CC BY 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+          "author": "jjmusgrove",
+          "credit": "https://www.flickr.com/photos/jjmusgrove/46503433042/",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Antigua_Guatemala_-_Fine_Hotel_Bedroom.jpg",
+          "originalFile": "File:Antigua Guatemala - Fine Hotel Bedroom.jpg",
+          "bytes": 151895
+        },
+        {
+          "file": "02-sanh.jpg",
+          "category": "lobby",
+          "license": "CC BY 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+          "author": "Chainwit.",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Montien_Hotel,_Si_Lom,_Bangkok_(2022)_-_lobby_interior.jpg",
+          "originalFile": "File:Montien Hotel, Si Lom, Bangkok (2022) - lobby interior.jpg",
+          "bytes": 267496
+        },
+        {
+          "file": "03-phong-tam.jpg",
+          "category": "bathroom",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Htm",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Hotel_Pohjanhovi_Standard_Twin_bathroom_a.jpg",
+          "originalFile": "File:Hotel Pohjanhovi Standard Twin bathroom a.jpg",
+          "bytes": 271464
+        },
+        {
+          "file": "04-nha-hang.jpg",
+          "category": "dining",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Aleksandrs Čaičics",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Bashkirov_Hotel_Troitsk_interiors_(restaurant).jpg",
+          "originalFile": "File:Bashkirov Hotel Troitsk interiors (restaurant).jpg",
+          "bytes": 633567
+        },
+        {
+          "file": "05-ben-ngoai.jpg",
+          "category": "exterior",
+          "license": "CC BY 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+          "author": "Chicago Architecture Today",
+          "credit": "Wrigley Building - Exterior 11",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Wrigley_Building_-_Exterior_11_(7541290328).jpg",
+          "originalFile": "File:Wrigley Building - Exterior 11 (7541290328).jpg",
+          "bytes": 499521
+        }
+      ]
+    },
+    {
+      "name": "Hải Âu cơ sở 2",
+      "airport": "CXR",
+      "images": [
+        {
+          "file": "01-phong-ngu.jpg",
+          "category": "bedroom",
+          "license": "Public domain",
+          "licenseUrl": "",
+          "author": "Harris & Ewing, photographer",
+          "credit": "Library of Congress Catalog: https://lccn.loc.gov/2016861831 Image download: https://cdn.loc.gov/service/pnp/hec/20700/20784v.jpg Original url: https://www.loc.gov/pictures/item/2016861831/",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:MAYFLOWER_HOTEL._BEDROOM_LCCN2016861831.jpg",
+          "originalFile": "File:MAYFLOWER HOTEL. BEDROOM LCCN2016861831.jpg",
+          "bytes": 242933
+        },
+        {
+          "file": "02-sanh.jpg",
+          "category": "lobby",
+          "license": "CC BY-SA 3.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+          "author": "Joe Mabel",
+          "credit": "Photo by Joe Mabel",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Seattle_-_Publix_Hotel_lobby_interior_01.jpg",
+          "originalFile": "File:Seattle - Publix Hotel lobby interior 01.jpg",
+          "bytes": 192442
+        },
+        {
+          "file": "03-phong-tam.jpg",
+          "category": "bathroom",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Another Believer",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Bathroom_in_the_Shinjuku_Granbell_Hotel_in_Tokyo,_2019_-_001.jpg",
+          "originalFile": "File:Bathroom in the Shinjuku Granbell Hotel in Tokyo, 2019 - 001.jpg",
+          "bytes": 271715
+        },
+        {
+          "file": "04-nha-hang.jpg",
+          "category": "dining",
+          "license": "CC BY-SA 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+          "author": "Anthony O'Neil",
+          "credit": "Geograph Britain and Ireland",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Montagu_restaurant_at_the_Churchill_Hotel_-_geograph.org.uk_-_3764144.jpg",
+          "originalFile": "File:Montagu restaurant at the Churchill Hotel - geograph.org.uk - 3764144.jpg",
+          "bytes": 347652
+        },
+        {
+          "file": "05-ben-ngoai.jpg",
+          "category": "exterior",
+          "license": "CC BY 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+          "author": "Chicago Architecture Today",
+          "credit": "Wrigley Building - Exterior 4",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Wrigley_Building_-_Exterior_4_(7541326402).jpg",
+          "originalFile": "File:Wrigley Building - Exterior 4 (7541326402).jpg",
+          "bytes": 555864
+        }
+      ]
+    },
+    {
+      "name": "Hải Âu cơ sở 3",
+      "airport": "CXR",
+      "images": [
+        {
+          "file": "01-phong-ngu.jpg",
+          "category": "bedroom",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Tess Mattew",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:2022.06.26_Interior_of_Hotel_in_Brasla%C5%AD_Zaezdny_Dvor_Bedroom_Gagarina_Street_7_Viciebsk_Region_Belarus.jpg",
+          "originalFile": "File:2022.06.26 Interior of Hotel in Braslaŭ Zaezdny Dvor Bedroom Gagarina Street 7 Viciebsk Region Belarus.jpg",
+          "bytes": 471131
+        },
+        {
+          "file": "02-sanh.jpg",
+          "category": "lobby",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Ktown123",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Nashville_Union_Station_lobby_2016.jpg",
+          "originalFile": "File:Nashville Union Station lobby 2016.jpg",
+          "bytes": 466370
+        },
+        {
+          "file": "03-phong-tam.jpg",
+          "category": "bathroom",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "APK",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Kimpton_Hotel_Monaco_Baltimore_shower_and_spa_tub.jpg",
+          "originalFile": "File:Kimpton Hotel Monaco Baltimore shower and spa tub.jpg",
+          "bytes": 462317
+        },
+        {
+          "file": "04-nha-hang.jpg",
+          "category": "dining",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Dev Jadiya",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Lemon_tree_premier_hotel_Restaurant,_bhubaneswar,_odisha,_India.jpg",
+          "originalFile": "File:Lemon tree premier hotel Restaurant, bhubaneswar, odisha, India.jpg",
+          "bytes": 579814
+        },
+        {
+          "file": "05-ben-ngoai.jpg",
+          "category": "exterior",
+          "license": "CC BY 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+          "author": "Chicago Architecture Today",
+          "credit": "Wrigley Building - Exterior 10",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Wrigley_Building_-_Exterior_10_(7541295578).jpg",
+          "originalFile": "File:Wrigley Building - Exterior 10 (7541295578).jpg",
+          "bytes": 626695
+        }
+      ]
+    },
+    {
+      "name": "Phượng Hoàng",
+      "airport": "PQC",
+      "images": [
+        {
+          "file": "01-phong-ngu.jpg",
+          "category": "bedroom",
+          "license": "CC BY 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+          "author": "Schezar",
+          "credit": "https://www.flickr.com/photos/rym/13512462553/",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Hotel_bedroom_Guoman_Tower_Hotel_2014-03-05.jpg",
+          "originalFile": "File:Hotel bedroom Guoman Tower Hotel 2014-03-05.jpg",
+          "bytes": 385912
+        },
+        {
+          "file": "02-sanh.jpg",
+          "category": "lobby",
+          "license": "CC BY 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+          "author": "slgckgc",
+          "credit": "https://www.flickr.com/photos/slgc/51969148521/",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Lobby_of_the_Roosevelt_Hotel,_New_Orleans_2022.jpg",
+          "originalFile": "File:Lobby of the Roosevelt Hotel, New Orleans 2022.jpg",
+          "bytes": 258298
+        },
+        {
+          "file": "03-phong-tam.jpg",
+          "category": "bathroom",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Htm",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Hotel_Radisson_Blu_Oulu_Standard_twin_bathroom_b.jpg",
+          "originalFile": "File:Hotel Radisson Blu Oulu Standard twin bathroom b.jpg",
+          "bytes": 178455
+        },
+        {
+          "file": "04-nha-hang.jpg",
+          "category": "dining",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Orderinchaos",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Kalamunda_Hotel_restaurant_interior_2.jpg",
+          "originalFile": "File:Kalamunda Hotel restaurant interior 2.jpg",
+          "bytes": 360431
+        },
+        {
+          "file": "05-ben-ngoai.jpg",
+          "category": "exterior",
+          "license": "CC BY-SA 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+          "author": "artistmac",
+          "credit": "https://www.flickr.com/photos/26329029@N06/26908841630/",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Exterior_of_the_Birch_Bayh_Federal_Building_%26_U.S._Courthouse_-_May_2016_-_Artistmac.jpg",
+          "originalFile": "File:Exterior of the Birch Bayh Federal Building & U.S. Courthouse - May 2016 - Artistmac.jpg",
+          "bytes": 178836
+        }
+      ]
+    },
+    {
+      "name": "Phượng Hoàng cơ sở 2",
+      "airport": "PQC",
+      "images": [
+        {
+          "file": "01-phong-ngu.jpg",
+          "category": "bedroom",
+          "license": "CC BY 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+          "author": "John Mason from Edinburgh, UK",
+          "credit": "Bedroom, Bowery Hotel New York",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Bedroom,_Bowery_Hotel_New_York_(15642356845).jpg",
+          "originalFile": "File:Bedroom, Bowery Hotel New York (15642356845).jpg",
+          "bytes": 259395
+        },
+        {
+          "file": "02-sanh.jpg",
+          "category": "lobby",
+          "license": "CC BY 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+          "author": "Infrogmation of New Orleans",
+          "credit": "https://www.flickr.com/photos/infrogmation/50092845307/",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Roosevelt_Hotel_New_Orleans_1_July_2009_Lobby_-_02.jpg",
+          "originalFile": "File:Roosevelt Hotel New Orleans 1 July 2009 Lobby - 02.jpg",
+          "bytes": 310246
+        },
+        {
+          "file": "03-phong-tam.jpg",
+          "category": "bathroom",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "PattayaPatrol",
+          "credit": "Flickr",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:DZ6_0462_A_clean_marble-tiled_hotel_bathroom_with_a_granite_sink_countertop_large_mirror_and_a_shower_tucked_behind_a_curved_curtain_rod.jpg",
+          "originalFile": "File:DZ6 0462 A clean marble-tiled hotel bathroom with a granite sink countertop large mirror and a shower tucked behind a curved curtain rod.jpg",
+          "bytes": 269394
+        },
+        {
+          "file": "04-nha-hang.jpg",
+          "category": "dining",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Orderinchaos",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Kalamunda_Hotel_restaurant_interior_1.jpg",
+          "originalFile": "File:Kalamunda Hotel restaurant interior 1.jpg",
+          "bytes": 371527
+        },
+        {
+          "file": "05-ben-ngoai.jpg",
+          "category": "exterior",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Steffen Mokosch",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Cala_Millor_Park_Hotel_exterior_night_Dec_2025.jpg",
+          "originalFile": "File:Cala Millor Park Hotel exterior night Dec 2025.jpg",
+          "bytes": 297520
+        }
+      ]
+    },
+    {
+      "name": "Phượng Hoàng cơ sở 3",
+      "airport": "PQC",
+      "images": [
+        {
+          "file": "01-phong-ngu.jpg",
+          "category": "bedroom",
+          "license": "CC BY-SA 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+          "author": "Kenming Wang",
+          "credit": "https://www.flickr.com/photos/kenming_wang/25934263554/",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Forte_Hotel_Changhua_bedroom_on_13_April_2016.jpg",
+          "originalFile": "File:Forte Hotel Changhua bedroom on 13 April 2016.jpg",
+          "bytes": 198831
+        },
+        {
+          "file": "02-sanh.jpg",
+          "category": "lobby",
+          "license": "CC BY 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+          "author": "Infrogmation of New Orleans",
+          "credit": "https://www.flickr.com/photos/infrogmation/50092031028/",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Roosevelt_Hotel_New_Orleans_1_July_2009_Lobby_-_03.jpg",
+          "originalFile": "File:Roosevelt Hotel New Orleans 1 July 2009 Lobby - 03.jpg",
+          "bytes": 293927
+        },
+        {
+          "file": "03-phong-tam.jpg",
+          "category": "bathroom",
+          "license": "CC BY-SA 3.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+          "author": "Woodarelaisku",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:SK_Korea_%E6%9C%80%E4%BD%B3%E8%A5%BF%E6%96%B9_%E9%A6%96%E7%88%BE%E8%8A%B1%E5%9C%92%E9%85%92%E5%BA%97_Best_Western_Premier_Seoul_Garden_Hotel_bathroom_tube_La_Source_Crabtree_%26_Evelyn_n_Shower_Cap_free_boxes_July-2013_cotton_buds_Comb.JPG",
+          "originalFile": "File:SK Korea 最佳西方 首爾花園酒店 Best Western Premier Seoul Garden Hotel bathroom tube La Source Crabtree & Evelyn n Shower Cap free boxes July-2013 cotton buds Comb.JPG",
+          "bytes": 515859
+        },
+        {
+          "file": "04-nha-hang.jpg",
+          "category": "dining",
+          "license": "Public domain",
+          "licenseUrl": "",
+          "author": "Unknown author Unknown author",
+          "credit": "Storia del Grand Hotel Campo dei Fiori",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Restaurant_of_the_Grand_Hotel_Campo_dei_Fiori_in_1917.jpg",
+          "originalFile": "File:Restaurant of the Grand Hotel Campo dei Fiori in 1917.jpg",
+          "bytes": 492690
+        },
+        {
+          "file": "05-ben-ngoai.jpg",
+          "category": "exterior",
+          "license": "CC BY 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+          "author": "Chicago Architecture Today",
+          "credit": "Wrigley Building - Exterior 1",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Wrigley_Building_-_Exterior_1_(7541342780).jpg",
+          "originalFile": "File:Wrigley Building - Exterior 1 (7541342780).jpg",
+          "bytes": 559555
+        }
+      ]
+    },
+    {
+      "name": "Sao Biển",
+      "airport": "HPH",
+      "images": [
+        {
+          "file": "01-phong-ngu.jpg",
+          "category": "bedroom",
+          "license": "CC BY 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+          "author": "Shixart1985",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Modern_bedroom_design_in_a_stylish_hotel_room_featuring_geometric_patterns_and_soft_linens.jpg",
+          "originalFile": "File:Modern bedroom design in a stylish hotel room featuring geometric patterns and soft linens.jpg",
+          "bytes": 185021
+        },
+        {
+          "file": "02-sanh.jpg",
+          "category": "lobby",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Gaehjgdhb",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:MC_%E6%BE%B3%E9%96%80%E9%87%91%E6%B2%99_Sands_Macao_hotel_lobby_interior_%E9%85%92%E5%BA%97%E5%A4%A7%E5%A0%82_Nov_2016_Lnv_02.jpg",
+          "originalFile": "File:MC 澳門金沙 Sands Macao hotel lobby interior 酒店大堂 Nov 2016 Lnv 02.jpg",
+          "bytes": 340974
+        },
+        {
+          "file": "03-phong-tam.jpg",
+          "category": "bathroom",
+          "license": "CC BY-SA 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+          "author": "TravelingOtter from Houston, Texas, USA",
+          "credit": "Executive Suite Bathroom - Four Points Lévis",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Executive_Suite_Bathroom_-_Four_Points_L%C3%A9vis_(3242124247).jpg",
+          "originalFile": "File:Executive Suite Bathroom - Four Points Lévis (3242124247).jpg",
+          "bytes": 382534
+        },
+        {
+          "file": "04-nha-hang.jpg",
+          "category": "dining",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Yiephonglwism",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:SZ_%E6%B7%B1%E5%9C%B3%E9%A6%99%E6%A0%BC%E9%87%8C%E6%8B%89%E5%A4%A7%E9%85%92%E5%BA%97_Shangri-La_Hotel_Shenzhen_interior_void_courtyard_restaurant_Lobby_Lounge_restaurant_April_2016_stairs.JPG",
+          "originalFile": "File:SZ 深圳香格里拉大酒店 Shangri-La Hotel Shenzhen interior void courtyard restaurant Lobby Lounge restaurant April 2016 stairs.JPG",
+          "bytes": 315048
+        },
+        {
+          "file": "05-ben-ngoai.jpg",
+          "category": "exterior",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Pjotr Mahhonin",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:New_Building_of_Mitsis_Grand_Hotel_Beach_Hotel_Odos_Georgiou_Griva_Rhodes_5_August_2025.jpg",
+          "originalFile": "File:New Building of Mitsis Grand Hotel Beach Hotel Odos Georgiou Griva Rhodes 5 August 2025.jpg",
+          "bytes": 376941
+        }
+      ]
+    },
+    {
+      "name": "Sao Biển cơ sở 2",
+      "airport": "HPH",
+      "images": [
+        {
+          "file": "01-phong-ngu.jpg",
+          "category": "bedroom",
+          "license": "Public domain",
+          "licenseUrl": "",
+          "author": "George Boldt",
+          "credit": "The Waldorf-Astoria, New York",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Greek_bedroom_Waldorf.jpg",
+          "originalFile": "File:Greek bedroom Waldorf.jpg",
+          "bytes": 247477
+        },
+        {
+          "file": "02-sanh.jpg",
+          "category": "lobby",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Gaehjgdhb",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:MC_%E6%BE%B3%E9%96%80%E9%87%91%E6%B2%99_Sands_Macao_hotel_lobby_interior_%E9%85%92%E5%BA%97%E5%A4%A7%E5%A0%82_Nov_2016_Lnv_03.jpg",
+          "originalFile": "File:MC 澳門金沙 Sands Macao hotel lobby interior 酒店大堂 Nov 2016 Lnv 03.jpg",
+          "bytes": 289684
+        },
+        {
+          "file": "03-phong-tam.jpg",
+          "category": "bathroom",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Basile Morin",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Bathroom_of_Khan_Pool_Suite_in_Amantaka_luxury_Resort_%26_Hotel_in_Luang_Prabang_Laos.jpg",
+          "originalFile": "File:Bathroom of Khan Pool Suite in Amantaka luxury Resort & Hotel in Luang Prabang Laos.jpg",
+          "bytes": 182913
+        },
+        {
+          "file": "04-nha-hang.jpg",
+          "category": "dining",
+          "license": "Public domain",
+          "licenseUrl": "",
+          "author": "Unknown photographer",
+          "credit": "https://www.delcampe.net/nl/verzamelingen/postkaarten/nederland/maastricht/ak-maastricht-hotel-restaurant-du-casque-vrijthof-621387445.html",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Maastricht,_Hotel_Du_Casque,_restaurant_(1).jpg",
+          "originalFile": "File:Maastricht, Hotel Du Casque, restaurant (1).jpg",
+          "bytes": 221113
+        },
+        {
+          "file": "05-ben-ngoai.jpg",
+          "category": "exterior",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Anonymous",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Jerma_Hotel_exterior_graffiti_in_2026_(wolf).jpg",
+          "originalFile": "File:Jerma Hotel exterior graffiti in 2026 (wolf).jpg",
+          "bytes": 246401
+        }
+      ]
+    },
+    {
+      "name": "Sao Biển cơ sở 3",
+      "airport": "HPH",
+      "images": [
+        {
+          "file": "01-phong-ngu.jpg",
+          "category": "bedroom",
+          "license": "Public domain",
+          "licenseUrl": "",
+          "author": "George Boldt",
+          "credit": "The Waldorf-Astoria, New York",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Pompeiian_bedroom_Waldorf.jpg",
+          "originalFile": "File:Pompeiian bedroom Waldorf.jpg",
+          "bytes": 295404
+        },
+        {
+          "file": "02-sanh.jpg",
+          "category": "lobby",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Swiscrevolve",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:GD_%E5%BB%A3%E6%9D%B1_%E8%82%87%E6%85%B6_Zhaoqing_Pearl_Hotel_Starlake_interior_lift_lobby_July_2012.JPG",
+          "originalFile": "File:GD 廣東 肇慶 Zhaoqing Pearl Hotel Starlake interior lift lobby July 2012.JPG",
+          "bytes": 285450
+        },
+        {
+          "file": "03-phong-tam.jpg",
+          "category": "bathroom",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Tess Mattew",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:2025.01.02_Bialystok_Hotel_Branicki_Interior_of_Bathroom_02.jpg",
+          "originalFile": "File:2025.01.02 Bialystok Hotel Branicki Interior of Bathroom 02.jpg",
+          "bytes": 390973
+        },
+        {
+          "file": "04-nha-hang.jpg",
+          "category": "dining",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Yiephonglwism",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:SZ_%E6%B7%B1%E5%9C%B3%E9%A6%99%E6%A0%BC%E9%87%8C%E6%8B%89%E5%A4%A7%E9%85%92%E5%BA%97_Shangri-La_Hotel_Shenzhen_interior_void_courtyard_restaurant_Lobby_Lounge_restaurant_n_ceiling_April_2016.JPG",
+          "originalFile": "File:SZ 深圳香格里拉大酒店 Shangri-La Hotel Shenzhen interior void courtyard restaurant Lobby Lounge restaurant n ceiling April 2016.JPG",
+          "bytes": 440182
+        },
+        {
+          "file": "05-ben-ngoai.jpg",
+          "category": "exterior",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Jim Evans",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Texas_State_Hotel_--_Houston,_Texas.jpg",
+          "originalFile": "File:Texas State Hotel -- Houston, Texas.jpg",
+          "bytes": 720540
+        }
+      ]
+    },
+    {
+      "name": "Ngọc Trai",
+      "airport": "VII",
+      "images": [
+        {
+          "file": "01-phong-ngu.jpg",
+          "category": "bedroom",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Mastcraft",
+          "credit": "Self-photographed",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Washington_Mayfair_Hotel,_Bedroom.jpg",
+          "originalFile": "File:Washington Mayfair Hotel, Bedroom.jpg",
+          "bytes": 277702
+        },
+        {
+          "file": "02-sanh.jpg",
+          "category": "lobby",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Swiscrevolve",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:GD_%E5%BB%A3%E6%9D%B1_%E8%82%87%E6%85%B6_Zhaoqing_Pearl_Hotel_Starlake_interior_corridor_lobby_July_2012.JPG",
+          "originalFile": "File:GD 廣東 肇慶 Zhaoqing Pearl Hotel Starlake interior corridor lobby July 2012.JPG",
+          "bytes": 237359
+        },
+        {
+          "file": "03-phong-tam.jpg",
+          "category": "bathroom",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Tess Mattew",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:2025.01.02_Bialystok_Hotel_Branicki_Interior_of_Bathroom_01.jpg",
+          "originalFile": "File:2025.01.02 Bialystok Hotel Branicki Interior of Bathroom 01.jpg",
+          "bytes": 462027
+        },
+        {
+          "file": "04-nha-hang.jpg",
+          "category": "dining",
+          "license": "CC BY-SA 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+          "author": "Adam Jones from Kelowna, BC, Canada",
+          "credit": "Interior of Restaurant at Hotel Colonial de Puebla - Centro Historico - Puebla - Mexico",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Interior_of_Restaurant_at_Hotel_Colonial_de_Puebla_-_Centro_Historico_-_Puebla_-_Mexico_(15352083380).jpg",
+          "originalFile": "File:Interior of Restaurant at Hotel Colonial de Puebla - Centro Historico - Puebla - Mexico (15352083380).jpg",
+          "bytes": 491189
+        },
+        {
+          "file": "05-ben-ngoai.jpg",
+          "category": "exterior",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Anonymous Unknown author",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Jerma_Hotel_exterior_graffiti_in_2026_(six_seven).jpg",
+          "originalFile": "File:Jerma Hotel exterior graffiti in 2026 (six seven).jpg",
+          "bytes": 399546
+        }
+      ]
+    },
+    {
+      "name": "Ngọc Trai cơ sở 2",
+      "airport": "VII",
+      "images": [
+        {
+          "file": "01-phong-ngu.jpg",
+          "category": "bedroom",
+          "license": "CC BY-SA 3.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+          "author": "JIP",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Hotel_room_interior_at_hotel_Radisson_Blu_Oulu.jpg",
+          "originalFile": "File:Hotel room interior at hotel Radisson Blu Oulu.jpg",
+          "bytes": 231924
+        },
+        {
+          "file": "02-sanh.jpg",
+          "category": "lobby",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "BriefEdits",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:The_Citizen_Hotel,_interior,_lobby,_Sacramento_(May_2025).jpg",
+          "originalFile": "File:The Citizen Hotel, interior, lobby, Sacramento (May 2025).jpg",
+          "bytes": 646307
+        },
+        {
+          "file": "03-phong-tam.jpg",
+          "category": "bathroom",
+          "license": "CC BY-SA 3.0",
+          "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+          "author": "User:Vmenkov",
+          "credit": "Self-photographed",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Futu-Changsheng-Hotel-bathroom-0051.jpg",
+          "originalFile": "File:Futu-Changsheng-Hotel-bathroom-0051.jpg",
+          "bytes": 227406
+        },
+        {
+          "file": "04-nha-hang.jpg",
+          "category": "dining",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "JIP",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Restaurant_at_Wilderness_Hotel_Inari.jpg",
+          "originalFile": "File:Restaurant at Wilderness Hotel Inari.jpg",
+          "bytes": 255340
+        },
+        {
+          "file": "05-ben-ngoai.jpg",
+          "category": "exterior",
+          "license": "CC BY-SA 3.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+          "author": "Sunil060902",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:St_Pancras_International_station_and_St_Pancras_Hotel_exterior_2012_06.JPG",
+          "originalFile": "File:St Pancras International station and St Pancras Hotel exterior 2012 06.JPG",
+          "bytes": 424096
+        }
+      ]
+    },
+    {
+      "name": "Ngọc Trai cơ sở 3",
+      "airport": "VII",
+      "images": [
+        {
+          "file": "01-phong-ngu.jpg",
+          "category": "bedroom",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Nick-D",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Interior_of_a_room_at_City_Lodge_OR_Tambo_Airport_hotel_February_2025.jpg",
+          "originalFile": "File:Interior of a room at City Lodge OR Tambo Airport hotel February 2025.jpg",
+          "bytes": 169759
+        },
+        {
+          "file": "02-sanh.jpg",
+          "category": "lobby",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Gaehjgdhb",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:MC_%E6%BE%B3%E9%96%80%E9%87%91%E6%B2%99_Sands_Macao_hotel_lobby_interior_%E9%85%92%E5%BA%97%E5%A4%A7%E5%A0%82_Nov_2016_Lnv_01.jpg",
+          "originalFile": "File:MC 澳門金沙 Sands Macao hotel lobby interior 酒店大堂 Nov 2016 Lnv 01.jpg",
+          "bytes": 312920
+        },
+        {
+          "file": "03-phong-tam.jpg",
+          "category": "bathroom",
+          "license": "CC BY-SA 3.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+          "author": "Patrick Pelletier",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Hotel_Barcelona_Catedral_Bathroom_2010.JPG",
+          "originalFile": "File:Hotel Barcelona Catedral Bathroom 2010.JPG",
+          "bytes": 349463
+        },
+        {
+          "file": "04-nha-hang.jpg",
+          "category": "dining",
+          "license": "CC BY-SA 3.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+          "author": "Hoispenard",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:HK_TST_Peninsula_Hotel_Hong_Kong_lobby_hall_restaurant_interior_Oct-2012.JPG",
+          "originalFile": "File:HK TST Peninsula Hotel Hong Kong lobby hall restaurant interior Oct-2012.JPG",
+          "bytes": 699688
+        },
+        {
+          "file": "05-ben-ngoai.jpg",
+          "category": "exterior",
+          "license": "CC BY-SA 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+          "author": "Ruth Sharville",
+          "credit": "Geograph Britain and Ireland",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:The_Midland_Hotel,_Morecambe_-_exterior_view_from_the_promenade_-_geograph.org.uk_-_6646553.jpg",
+          "originalFile": "File:The Midland Hotel, Morecambe - exterior view from the promenade - geograph.org.uk - 6646553.jpg",
+          "bytes": 257375
+        }
+      ]
+    },
+    {
+      "name": "Cánh Buồm",
+      "airport": "HUI",
+      "images": [
+        {
+          "file": "01-phong-ngu.jpg",
+          "category": "bedroom",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "TaurusEmerald",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:The_William_Vale_Hotel_Bedroom_Brooklyn,_NYC.jpg",
+          "originalFile": "File:The William Vale Hotel Bedroom Brooklyn, NYC.jpg",
+          "bytes": 243812
+        },
+        {
+          "file": "02-sanh.jpg",
+          "category": "lobby",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Pi3.124",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Fairmont_The_Norfolk_Hotel_lobby.jpg",
+          "originalFile": "File:Fairmont The Norfolk Hotel lobby.jpg",
+          "bytes": 240465
+        },
+        {
+          "file": "03-phong-tam.jpg",
+          "category": "bathroom",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Another Believer",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Bathroom_interior_in_the_Park_Hotel_Tokyo_in_Tokyo,_2019_-_332.jpg",
+          "originalFile": "File:Bathroom interior in the Park Hotel Tokyo in Tokyo, 2019 - 332.jpg",
+          "bytes": 269493
+        },
+        {
+          "file": "04-nha-hang.jpg",
+          "category": "dining",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Maceadkootaimoow",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:HK_%E9%8A%85%E9%91%BC%E7%81%A3_Causeway_Bay_%E5%AF%8C%E8%B1%AA%E9%A6%99%E6%B8%AF%E9%85%92%E5%BA%97_Regal_Hong_Kong_Hotel_restaurant_interior_August_2018_SSG_n_visitors.jpg",
+          "originalFile": "File:HK 銅鑼灣 Causeway Bay 富豪香港酒店 Regal Hong Kong Hotel restaurant interior August 2018 SSG n visitors.jpg",
+          "bytes": 711626
+        },
+        {
+          "file": "05-ben-ngoai.jpg",
+          "category": "exterior",
+          "license": "CC BY 3.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+          "author": "Michel Hasson",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Paris_Napoleon_Hotel_Outside_building.jpg",
+          "originalFile": "File:Paris Napoleon Hotel Outside building.jpg",
+          "bytes": 574943
+        }
+      ]
+    },
+    {
+      "name": "Cánh Buồm cơ sở 2",
+      "airport": "HUI",
+      "images": [
+        {
+          "file": "01-phong-ngu.jpg",
+          "category": "bedroom",
+          "license": "CC BY-SA 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+          "author": "William J Sisti from Morristown, NJ, USA",
+          "credit": "Bedroom - Hotel Pulitzer",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Bedroom_-_Hotel_Pulitzer_(8698641138).jpg",
+          "originalFile": "File:Bedroom - Hotel Pulitzer (8698641138).jpg",
+          "bytes": 286462
+        },
+        {
+          "file": "02-sanh.jpg",
+          "category": "lobby",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Swiscrevolve",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:GD_%E5%BB%A3%E6%9D%B1_%E8%82%87%E6%85%B6_Zhaoqing_Pearl_Hotel_Starlake_interior_lift_lobby_signs_July_2012.JPG",
+          "originalFile": "File:GD 廣東 肇慶 Zhaoqing Pearl Hotel Starlake interior lift lobby signs July 2012.JPG",
+          "bytes": 318061
+        },
+        {
+          "file": "03-phong-tam.jpg",
+          "category": "bathroom",
+          "license": "CC BY 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+          "author": "Ken Srail from North Olmsted, OH",
+          "credit": "2017-04-27-Cedar-Point-Express-Media-016",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Cedar_Point%27s_Express_Hotel_bathroom_(34173339541).jpg",
+          "originalFile": "File:Cedar Point's Express Hotel bathroom (34173339541).jpg",
+          "bytes": 123077
+        },
+        {
+          "file": "04-nha-hang.jpg",
+          "category": "dining",
+          "license": "Public domain",
+          "licenseUrl": "",
+          "author": "Tangopaso",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Restaurant_interior_Licq-Atherey.jpg",
+          "originalFile": "File:Restaurant interior Licq-Atherey.jpg",
+          "bytes": 315762
+        },
+        {
+          "file": "05-ben-ngoai.jpg",
+          "category": "exterior",
+          "license": "CC BY 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+          "author": "Nan Palmero from San Antonio, TX, USA",
+          "credit": "NYLO Hotel Plano Exterior",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:NYLO_Hotel_Plano_Exterior_(14187846090).jpg",
+          "originalFile": "File:NYLO Hotel Plano Exterior (14187846090).jpg",
+          "bytes": 291454
+        }
+      ]
+    },
+    {
+      "name": "Cánh Buồm cơ sở 3",
+      "airport": "HUI",
+      "images": [
+        {
+          "file": "01-phong-ngu.jpg",
+          "category": "bedroom",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Jonathan Schilling",
+          "credit": "Self-photographed",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:University_Arms_Hotel_-_room_interior_1999.jpg",
+          "originalFile": "File:University Arms Hotel - room interior 1999.jpg",
+          "bytes": 326293
+        },
+        {
+          "file": "02-sanh.jpg",
+          "category": "lobby",
+          "license": "CC BY-SA 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+          "author": "Clay Gilliland",
+          "credit": "Lobby of the Ynaggakdo Hotel Pyongyang, DPRK",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Lobby_of_the_Yanggakdo_International_Hotel_Pyongyang,_DPRK.jpg",
+          "originalFile": "File:Lobby of the Yanggakdo International Hotel Pyongyang, DPRK.jpg",
+          "bytes": 272698
+        },
+        {
+          "file": "03-phong-tam.jpg",
+          "category": "bathroom",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Ɱ",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Hotel_Ulysses_bathroom.jpg",
+          "originalFile": "File:Hotel Ulysses bathroom.jpg",
+          "bytes": 617364
+        },
+        {
+          "file": "04-nha-hang.jpg",
+          "category": "dining",
+          "license": "CC BY-SA 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+          "author": "clembore",
+          "credit": "https://www.flickr.com/photos/92787319@N00/28658389592/",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:St_Augustine_Florida_restaurant_interior_2016.jpg",
+          "originalFile": "File:St Augustine Florida restaurant interior 2016.jpg",
+          "bytes": 496082
+        },
+        {
+          "file": "05-ben-ngoai.jpg",
+          "category": "exterior",
+          "license": "CC BY 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+          "author": "Phillip Pessar",
+          "credit": "https://www.flickr.com/photos/southbeachcars/51713680823/",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Colonnade_Hotel_Coral_Gables_-_General_exterior_view_2021.jpg",
+          "originalFile": "File:Colonnade Hotel Coral Gables - General exterior view 2021.jpg",
+          "bytes": 340908
+        }
+      ]
+    },
+    {
+      "name": "An Khang",
+      "airport": "VCA",
+      "images": [
+        {
+          "file": "01-phong-ngu.jpg",
+          "category": "bedroom",
+          "license": "CC BY-SA 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+          "author": "TravelingOtter",
+          "credit": "https://www.flickr.com/photos/travelingotter/2627144988/",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Bedroom,_Westin_Canal_Place_-_New_Orleans.jpg",
+          "originalFile": "File:Bedroom, Westin Canal Place - New Orleans.jpg",
+          "bytes": 153538
+        },
+        {
+          "file": "02-sanh.jpg",
+          "category": "lobby",
+          "license": "CC BY 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+          "author": "Infrogmation of New Orleans",
+          "credit": "https://www.flickr.com/photos/infrogmation/50092024803/",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Roosevelt_Hotel_New_Orleans_1_July_2009_Lobby_-_01.jpg",
+          "originalFile": "File:Roosevelt Hotel New Orleans 1 July 2009 Lobby - 01.jpg",
+          "bytes": 364502
+        },
+        {
+          "file": "03-phong-tam.jpg",
+          "category": "bathroom",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Another Believer",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Bathroom_interior_in_the_Park_Hotel_Tokyo_in_Tokyo,_2019_-_333.jpg",
+          "originalFile": "File:Bathroom interior in the Park Hotel Tokyo in Tokyo, 2019 - 333.jpg",
+          "bytes": 249924
+        },
+        {
+          "file": "04-nha-hang.jpg",
+          "category": "dining",
+          "license": "CC BY 3.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+          "author": "Wing1990hk",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Hotel_Okura_MacauTerrace_Restaurant_2011.jpg",
+          "originalFile": "File:Hotel Okura MacauTerrace Restaurant 2011.jpg",
+          "bytes": 354922
+        },
+        {
+          "file": "05-ben-ngoai.jpg",
+          "category": "exterior",
+          "license": "CC BY 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+          "author": "(vincent desjardins) from Paris, France",
+          "credit": "Chicago (ILL) E. Wacker Dr. : \" Trump Int. Hotel and Tower \" 2009 & \" Wrigley Building \" 1921-24",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Chicago_(ILL)_E._Wacker_Dr._-_%22_Trump_Int._Hotel_and_Tower_%22_2009_%26_%22_Wrigley_Building_%22_1921-24_(4824444841).jpg",
+          "originalFile": "File:Chicago (ILL) E. Wacker Dr. - \" Trump Int. Hotel and Tower \" 2009 & \" Wrigley Building \" 1921-24 (4824444841).jpg",
+          "bytes": 758386
+        }
+      ]
+    },
+    {
+      "name": "An Khang cơ sở 2",
+      "airport": "VCA",
+      "images": [
+        {
+          "file": "01-phong-ngu.jpg",
+          "category": "bedroom",
+          "license": "CC BY-SA 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+          "author": "William J Sisti from Morristown, NJ, USA",
+          "credit": "Bedroom Suite - Hotel Pulitzer",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Bedroom_Suite_-_Hotel_Pulitzer_(8697518713).jpg",
+          "originalFile": "File:Bedroom Suite - Hotel Pulitzer (8697518713).jpg",
+          "bytes": 276199
+        },
+        {
+          "file": "02-sanh.jpg",
+          "category": "lobby",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Swiscrevolve",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:GD_%E5%BB%A3%E6%9D%B1_%E8%82%87%E6%85%B6_Zhaoqing_Pearl_Hotel_Starlake_interior_lobby_ceiling_lamp_July_2012.JPG",
+          "originalFile": "File:GD 廣東 肇慶 Zhaoqing Pearl Hotel Starlake interior lobby ceiling lamp July 2012.JPG",
+          "bytes": 288124
+        },
+        {
+          "file": "03-phong-tam.jpg",
+          "category": "bathroom",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Another Believer",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Bathroom_interior_in_the_Park_Hotel_Tokyo_in_Tokyo,_2019_-_334.jpg",
+          "originalFile": "File:Bathroom interior in the Park Hotel Tokyo in Tokyo, 2019 - 334.jpg",
+          "bytes": 281480
+        },
+        {
+          "file": "04-nha-hang.jpg",
+          "category": "dining",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "PANG PEN G",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:HK_%E9%8A%85%E9%91%BC%E7%81%A3_Causeway_Bay_%E5%AF%8C%E8%B1%AA%E9%A6%99%E6%B8%AF%E9%85%92%E5%BA%97_Regal_Hong_Kong_Hotel_restaurant_interior_colorful_glass_ceiling_August_2018_SSG_01.jpg",
+          "originalFile": "File:HK 銅鑼灣 Causeway Bay 富豪香港酒店 Regal Hong Kong Hotel restaurant interior colorful glass ceiling August 2018 SSG 01.jpg",
+          "bytes": 773050
+        },
+        {
+          "file": "05-ben-ngoai.jpg",
+          "category": "exterior",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Steve Morgan",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Former_Seward_Hotel,_Portland_-_exterior_detail_(2016).jpg",
+          "originalFile": "File:Former Seward Hotel, Portland - exterior detail (2016).jpg",
+          "bytes": 368361
+        }
+      ]
+    },
+    {
+      "name": "An Khang cơ sở 3",
+      "airport": "VCA",
+      "images": [
+        {
+          "file": "01-phong-ngu.jpg",
+          "category": "bedroom",
+          "license": "CC BY-SA 3.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+          "author": "JIP",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Hotel_room_interior_at_apartment_hotel_Ona_Cala_P%C3%AD_Club,_Mallorca,_Spain.jpg",
+          "originalFile": "File:Hotel room interior at apartment hotel Ona Cala Pí Club, Mallorca, Spain.jpg",
+          "bytes": 119393
+        },
+        {
+          "file": "02-sanh.jpg",
+          "category": "lobby",
+          "license": "CC BY 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+          "author": "Images Alight",
+          "credit": "https://www.flickr.com/photos/alan-light/24614143635/",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Kahala_Hotel_%26_Resort_lobby.jpg",
+          "originalFile": "File:Kahala Hotel & Resort lobby.jpg",
+          "bytes": 309135
+        },
+        {
+          "file": "03-phong-tam.jpg",
+          "category": "bathroom",
+          "license": "CC BY-SA 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+          "author": "McLevn",
+          "credit": "Bathroom at La Fonda Hotel",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Bathroom_at_La_Fonda_Hotel_(14909619835).jpg",
+          "originalFile": "File:Bathroom at La Fonda Hotel (14909619835).jpg",
+          "bytes": 494485
+        },
+        {
+          "file": "04-nha-hang.jpg",
+          "category": "dining",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Basile Morin",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:The_Clifford_Pier_restaurant_at_The_Fullerton_Bay_Hotel_Singapore.jpg",
+          "originalFile": "File:The Clifford Pier restaurant at The Fullerton Bay Hotel Singapore.jpg",
+          "bytes": 221808
+        },
+        {
+          "file": "05-ben-ngoai.jpg",
+          "category": "exterior",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Dietmar Rabich",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Nottuln,_Hotel_Steverburg_--_2016_--_1486.jpg",
+          "originalFile": "File:Nottuln, Hotel Steverburg -- 2016 -- 1486.jpg",
+          "bytes": 463120
+        }
+      ]
+    },
+    {
+      "name": "Thịnh Vượng",
+      "airport": "DLI",
+      "images": [
+        {
+          "file": "01-phong-ngu.jpg",
+          "category": "bedroom",
+          "license": "CC BY 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+          "author": "Bex Walton",
+          "credit": "https://www.flickr.com/photos/bexwalton/55320011964/",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Bedroom_at_Town_Hall_Hotel,_London_2026-06-06.jpg",
+          "originalFile": "File:Bedroom at Town Hall Hotel, London 2026-06-06.jpg",
+          "bytes": 251010
+        },
+        {
+          "file": "02-sanh.jpg",
+          "category": "lobby",
+          "license": "CC BY 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+          "author": "Kenneth C. Zirkel",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Hotel_Andaluz_Lobby.jpg",
+          "originalFile": "File:Hotel Andaluz Lobby.jpg",
+          "bytes": 314700
+        },
+        {
+          "file": "03-phong-tam.jpg",
+          "category": "bathroom",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Okurclouk Hopwen",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Macau_%E6%BE%B3%E9%96%80JW%E8%90%AC%E8%B1%AA%E9%85%92%E5%BA%97_JW_Marriott_Hotel_room_interior_bathroom_Oct_2015_DSC.JPG",
+          "originalFile": "File:Macau 澳門JW萬豪酒店 JW Marriott Hotel room interior bathroom Oct 2015 DSC.JPG",
+          "bytes": 392071
+        },
+        {
+          "file": "04-nha-hang.jpg",
+          "category": "dining",
+          "license": "CC BY-SA 3.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+          "author": "Globetrotter19",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Entrance_to_the_restaurant._Magyar_Kir%C3%A1ly_Hotel_interior._Listed_ID_3831_Zichy_house,_former_Venice_hotel._-_10,_F%C5%91_St.,_M%C3%A1ty%C3%A1s_kir%C3%A1ly_Blvd.,_Downtown,_Sz%C3%A9kesfeh%C3%A9rv%C3%A1r,_Fej%C3%A9r_county,_Hungary.JPG",
+          "originalFile": "File:Entrance to the restaurant. Magyar Király Hotel interior. Listed ID 3831 Zichy house, former Venice hotel. - 10, Fő St., Mátyás király Blvd., Downtown, Székesfehérvár, Fejér county, Hungary.JPG",
+          "bytes": 297360
+        },
+        {
+          "file": "05-ben-ngoai.jpg",
+          "category": "exterior",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Afifa Afrin",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:South_facade_of_the_H%C3%B4tel_du_Petit-Sully,_September_2021_06.jpg",
+          "originalFile": "File:South facade of the Hôtel du Petit-Sully, September 2021 06.jpg",
+          "bytes": 532811
+        }
+      ]
+    },
+    {
+      "name": "Thịnh Vượng cơ sở 2",
+      "airport": "DLI",
+      "images": [
+        {
+          "file": "01-phong-ngu.jpg",
+          "category": "bedroom",
+          "license": "CC BY 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+          "author": "Prayitno / Thank you for (12 millions +) view",
+          "credit": "https://www.flickr.com/photos/prayitnophotography/7047153565/",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:JW_Marriott_Hotel_New_Orleans_March_2012_Bedroom.jpg",
+          "originalFile": "File:JW Marriott Hotel New Orleans March 2012 Bedroom.jpg",
+          "bytes": 213384
+        },
+        {
+          "file": "02-sanh.jpg",
+          "category": "lobby",
+          "license": "CC BY 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+          "author": "Infrogmation of New Orleans",
+          "credit": "https://www.flickr.com/photos/infrogmation/50092615281/",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Roosevelt_Hotel_New_Orleans_1_July_2009_-_Lobby_Ramp.jpg",
+          "originalFile": "File:Roosevelt Hotel New Orleans 1 July 2009 - Lobby Ramp.jpg",
+          "bytes": 330292
+        },
+        {
+          "file": "03-phong-tam.jpg",
+          "category": "bathroom",
+          "license": "CC BY 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+          "author": "John Haxby",
+          "credit": "https://www.flickr.com/photos/jchification/17732899242",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Bathroom_in_Burgh_Island_Hotel-17732899242.jpg",
+          "originalFile": "File:Bathroom in Burgh Island Hotel-17732899242.jpg",
+          "bytes": 175076
+        },
+        {
+          "file": "04-nha-hang.jpg",
+          "category": "dining",
+          "license": "CC BY-SA 3.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+          "author": "WiNG",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:W_Hotel_Hong_Kong_Fire_Restaurant_Interior.jpg",
+          "originalFile": "File:W Hotel Hong Kong Fire Restaurant Interior.jpg",
+          "bytes": 336823
+        },
+        {
+          "file": "05-ben-ngoai.jpg",
+          "category": "exterior",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Afifa Afrin",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:South_facade_of_the_H%C3%B4tel_du_Petit-Sully,_September_2021_04.jpg",
+          "originalFile": "File:South facade of the Hôtel du Petit-Sully, September 2021 04.jpg",
+          "bytes": 841757
+        }
+      ]
+    },
+    {
+      "name": "Thịnh Vượng cơ sở 3",
+      "airport": "DLI",
+      "images": [
+        {
+          "file": "01-phong-ngu.jpg",
+          "category": "bedroom",
+          "license": "CC BY 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+          "author": "Prayitno from Los Angeles, USA",
+          "credit": "Hyatt Fisherman's Wharf",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Hyatt_Fisherman%27s_Bedroom_1.jpg",
+          "originalFile": "File:Hyatt Fisherman's Bedroom 1.jpg",
+          "bytes": 176412
+        },
+        {
+          "file": "02-sanh.jpg",
+          "category": "lobby",
+          "license": "CC BY-SA 3.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+          "author": "WiNG",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Renaissance_Hotel_Lobby_2010.jpg",
+          "originalFile": "File:Renaissance Hotel Lobby 2010.jpg",
+          "bytes": 276097
+        },
+        {
+          "file": "03-phong-tam.jpg",
+          "category": "bathroom",
+          "license": "CC BY 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+          "author": "Kanesue",
+          "credit": "https://www.flickr.com/photos/kanesue/36648654923/",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Bathroom_@_Shangri-La_Hotel,_Taipei_2017.jpg",
+          "originalFile": "File:Bathroom @ Shangri-La Hotel, Taipei 2017.jpg",
+          "bytes": 408946
+        },
+        {
+          "file": "04-nha-hang.jpg",
+          "category": "dining",
+          "license": "CC BY-SA 3.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+          "author": "Oxantmato",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:HK_TST_%E6%9C%97%E5%BB%B7%E9%85%92%E5%BA%97_Langham_Hotel_restaurant_passageway.JPG",
+          "originalFile": "File:HK TST 朗廷酒店 Langham Hotel restaurant passageway.JPG",
+          "bytes": 307188
+        },
+        {
+          "file": "05-ben-ngoai.jpg",
+          "category": "exterior",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Afifa Afrin",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:South_facade_of_the_H%C3%B4tel_du_Petit-Sully,_September_2021_05.jpg",
+          "originalFile": "File:South facade of the Hôtel du Petit-Sully, September 2021 05.jpg",
+          "bytes": 530422
+        }
+      ]
+    },
+    {
+      "name": "Đại Dương",
+      "airport": "VDO",
+      "images": [
+        {
+          "file": "01-phong-ngu.jpg",
+          "category": "bedroom",
+          "license": "CC BY 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+          "author": "Nenad Stojkovic",
+          "credit": "Bedroom hotel interior with open door window.",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Bedroom_hotel_interior_with_open_door_window._(51536308276).jpg",
+          "originalFile": "File:Bedroom hotel interior with open door window. (51536308276).jpg",
+          "bytes": 219493
+        },
+        {
+          "file": "02-sanh.jpg",
+          "category": "lobby",
+          "license": "CC BY 3.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+          "author": "WiNG",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:MGM_Grand_Macau_Hotel_Lobby_Interior.jpg",
+          "originalFile": "File:MGM Grand Macau Hotel Lobby Interior.jpg",
+          "bytes": 321679
+        },
+        {
+          "file": "03-phong-tam.jpg",
+          "category": "bathroom",
+          "license": "CC BY-SA 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+          "author": "Uri Tours",
+          "credit": "Koryo Hotel - Bathroom",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Koryo_Hotel_-_Bathroom_(11416724643).jpg",
+          "originalFile": "File:Koryo Hotel - Bathroom (11416724643).jpg",
+          "bytes": 445266
+        },
+        {
+          "file": "04-nha-hang.jpg",
+          "category": "dining",
+          "license": "CC BY 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+          "author": "bizmac",
+          "credit": "https://www.flickr.com/photos/bizmac/2323996660/",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:2008-03-08_restaurant_in_Grand_Hotel_Taipei.jpg",
+          "originalFile": "File:2008-03-08 restaurant in Grand Hotel Taipei.jpg",
+          "bytes": 250824
+        },
+        {
+          "file": "05-ben-ngoai.jpg",
+          "category": "exterior",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Afifa Afrin",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:South_facade_of_the_H%C3%B4tel_du_Petit-Sully,_September_2021_08.jpg",
+          "originalFile": "File:South facade of the Hôtel du Petit-Sully, September 2021 08.jpg",
+          "bytes": 1125677
+        }
+      ]
+    },
+    {
+      "name": "Đại Dương cơ sở 2",
+      "airport": "VDO",
+      "images": [
+        {
+          "file": "01-phong-ngu.jpg",
+          "category": "bedroom",
+          "license": "CC BY 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+          "author": "Prayitno from Los Angeles, USA",
+          "credit": "Hyatt Fisherman's Wharf",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Hyatt_Fisherman%27s_Bedroom_2.jpg",
+          "originalFile": "File:Hyatt Fisherman's Bedroom 2.jpg",
+          "bytes": 151033
+        },
+        {
+          "file": "02-sanh.jpg",
+          "category": "lobby",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Ɱ",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Hotel_Ulysses_lobby.jpg",
+          "originalFile": "File:Hotel Ulysses lobby.jpg",
+          "bytes": 449489
+        },
+        {
+          "file": "03-phong-tam.jpg",
+          "category": "bathroom",
+          "license": "CC BY-SA 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+          "author": "Kenming Wang",
+          "credit": "https://www.flickr.com/photos/kenming_wang/25934263774/",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Forte_Hotel_Changhua_bathroom_on_13_April_2016.jpg",
+          "originalFile": "File:Forte Hotel Changhua bathroom on 13 April 2016.jpg",
+          "bytes": 612942
+        },
+        {
+          "file": "04-nha-hang.jpg",
+          "category": "dining",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Kgbo",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Restaurant,_Hotel_Stary,_Krak%C3%B3w,_Poland,_01.jpg",
+          "originalFile": "File:Restaurant, Hotel Stary, Kraków, Poland, 01.jpg",
+          "bytes": 389572
+        },
+        {
+          "file": "05-ben-ngoai.jpg",
+          "category": "exterior",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Afifa Afrin",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:South_facade_of_the_H%C3%B4tel_du_Petit-Sully,_September_2021_01.jpg",
+          "originalFile": "File:South facade of the Hôtel du Petit-Sully, September 2021 01.jpg",
+          "bytes": 482861
+        }
+      ]
+    },
+    {
+      "name": "Đại Dương cơ sở 3",
+      "airport": "VDO",
+      "images": [
+        {
+          "file": "01-phong-ngu.jpg",
+          "category": "bedroom",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Fred Cherrygarden",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Hotel_Central_-_Room.jpg",
+          "originalFile": "File:Hotel Central - Room.jpg",
+          "bytes": 153010
+        },
+        {
+          "file": "02-sanh.jpg",
+          "category": "lobby",
+          "license": "CC BY-SA 3.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+          "author": "Foru17ggcho",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:HK_North_Point_%E5%8C%97%E8%A7%92_%E5%9F%8E%E5%B8%82%E8%8A%B1%E5%9C%92_City_Garden_Hotel_lobby_interior_Mar-2013.JPG",
+          "originalFile": "File:HK North Point 北角 城市花園 City Garden Hotel lobby interior Mar-2013.JPG",
+          "bytes": 318085
+        },
+        {
+          "file": "03-phong-tam.jpg",
+          "category": "bathroom",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Htm",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Hotel_Radisson_Blu_Oulu_Standard_twin_bathroom_a.jpg",
+          "originalFile": "File:Hotel Radisson Blu Oulu Standard twin bathroom a.jpg",
+          "bytes": 225210
+        },
+        {
+          "file": "04-nha-hang.jpg",
+          "category": "dining",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Kgbo",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Restaurant,_Hotel_Stary,_Krak%C3%B3w,_Poland,_02.jpg",
+          "originalFile": "File:Restaurant, Hotel Stary, Kraków, Poland, 02.jpg",
+          "bytes": 190512
+        },
+        {
+          "file": "05-ben-ngoai.jpg",
+          "category": "exterior",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Afifa Afrin",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:South_facade_of_the_H%C3%B4tel_du_Petit-Sully,_September_2021_07.jpg",
+          "originalFile": "File:South facade of the Hôtel du Petit-Sully, September 2021 07.jpg",
+          "bytes": 596823
+        }
+      ]
+    },
+    {
+      "name": "Ánh Trăng",
+      "airport": "THD",
+      "images": [
+        {
+          "file": "01-phong-ngu.jpg",
+          "category": "bedroom",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Tangerineduel",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Grand_Island_Hotel_bedroom_2006.JPG",
+          "originalFile": "File:Grand Island Hotel bedroom 2006.JPG",
+          "bytes": 217878
+        },
+        {
+          "file": "02-sanh.jpg",
+          "category": "lobby",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "CHOWskacyw",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:HK_CWB_%E9%8A%85%E9%91%BC%E7%81%A3_Causeway_Bay_%E9%A6%99%E6%B8%AF%E7%8F%80%E9%BA%97%E9%85%92%E5%BA%97_Rosedale_on_the_Park_Hotel_lobby_interior_Sept_2017_IX1_06.jpg",
+          "originalFile": "File:HK CWB 銅鑼灣 Causeway Bay 香港珀麗酒店 Rosedale on the Park Hotel lobby interior Sept 2017 IX1 06.jpg",
+          "bytes": 425368
+        },
+        {
+          "file": "03-phong-tam.jpg",
+          "category": "bathroom",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Gerard van de Bruinhorst",
+          "credit": "Collectie Rwanda 2021. Gerard van de Bruinhorst, Afrika-Studiecentrum Leiden.",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:ASC_Leiden_-_Rwanda_2021_-_007_-_A_bathroom_and_a_wash_basin_-_H%C3%B4tel_des_Mille_Collines,_Kigali.jpg",
+          "originalFile": "File:ASC Leiden - Rwanda 2021 - 007 - A bathroom and a wash basin - Hôtel des Mille Collines, Kigali.jpg",
+          "bytes": 260351
+        },
+        {
+          "file": "04-nha-hang.jpg",
+          "category": "dining",
+          "license": "CC BY-SA 3.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+          "author": "Hoispenard",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:HK_TST_Peninsula_Hotel_Hong_Kong_interior_lobby_hall_06_restaurant_ceiling_30-Oct-2012.JPG",
+          "originalFile": "File:HK TST Peninsula Hotel Hong Kong interior lobby hall 06 restaurant ceiling 30-Oct-2012.JPG",
+          "bytes": 445717
+        },
+        {
+          "file": "05-ben-ngoai.jpg",
+          "category": "exterior",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Afifa Afrin",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:South_facade_of_the_H%C3%B4tel_du_Petit-Sully,_September_2021_03.jpg",
+          "originalFile": "File:South facade of the Hôtel du Petit-Sully, September 2021 03.jpg",
+          "bytes": 399716
+        }
+      ]
+    },
+    {
+      "name": "Ánh Trăng cơ sở 2",
+      "airport": "THD",
+      "images": [
+        {
+          "file": "01-phong-ngu.jpg",
+          "category": "bedroom",
+          "license": "CC BY 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+          "author": "Shixart1985",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Cozy_modern_bedroom_with_plush_pillows_and_elegant_drapes_in_bright_daylight.jpg",
+          "originalFile": "File:Cozy modern bedroom with plush pillows and elegant drapes in bright daylight.jpg",
+          "bytes": 295137
+        },
+        {
+          "file": "02-sanh.jpg",
+          "category": "lobby",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "CHOWskacyw",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:HK_CWB_%E9%8A%85%E9%91%BC%E7%81%A3_Causeway_Bay_%E9%A6%99%E6%B8%AF%E7%8F%80%E9%BA%97%E9%85%92%E5%BA%97_Rosedale_on_the_Park_Hotel_lobby_interior_Sept_2017_IX1_03.jpg",
+          "originalFile": "File:HK CWB 銅鑼灣 Causeway Bay 香港珀麗酒店 Rosedale on the Park Hotel lobby interior Sept 2017 IX1 03.jpg",
+          "bytes": 263242
+        },
+        {
+          "file": "03-phong-tam.jpg",
+          "category": "bathroom",
+          "license": "CC BY-SA 3.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+          "author": "Nicor",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Yanggakdo_International_Hotel_bathroom.JPG",
+          "originalFile": "File:Yanggakdo International Hotel bathroom.JPG",
+          "bytes": 215027
+        },
+        {
+          "file": "04-nha-hang.jpg",
+          "category": "dining",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Kgbo",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Restaurant,_Hotel_Stary,_Krak%C3%B3w,_Poland,_03.jpg",
+          "originalFile": "File:Restaurant, Hotel Stary, Kraków, Poland, 03.jpg",
+          "bytes": 262651
+        },
+        {
+          "file": "05-ben-ngoai.jpg",
+          "category": "exterior",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Afifa Afrin",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:South_facade_of_the_H%C3%B4tel_du_Petit-Sully,_September_2021_09.jpg",
+          "originalFile": "File:South facade of the Hôtel du Petit-Sully, September 2021 09.jpg",
+          "bytes": 775818
+        }
+      ]
+    },
+    {
+      "name": "Ánh Trăng cơ sở 3",
+      "airport": "THD",
+      "images": [
+        {
+          "file": "01-phong-ngu.jpg",
+          "category": "bedroom",
+          "license": "CC BY 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+          "author": "Shixart1985",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Modern_bedroom_design_featuring_colorful_headboard_and_plush_pillows_in_a_contemporary_setting.jpg",
+          "originalFile": "File:Modern bedroom design featuring colorful headboard and plush pillows in a contemporary setting.jpg",
+          "bytes": 428001
+        },
+        {
+          "file": "02-sanh.jpg",
+          "category": "lobby",
+          "license": "Public domain",
+          "licenseUrl": "",
+          "author": "Callelinea",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Hotel_Plaza_lobby_in_Havana.JPG",
+          "originalFile": "File:Hotel Plaza lobby in Havana.JPG",
+          "bytes": 358259
+        },
+        {
+          "file": "03-phong-tam.jpg",
+          "category": "bathroom",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Wolfmann",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Hotel_bathroom_with_toilet_in_hotel_in_Os,_Hordaland,_Norway_2018-03-19_B._Also_wall_and_floor_tiles.jpg",
+          "originalFile": "File:Hotel bathroom with toilet in hotel in Os, Hordaland, Norway 2018-03-19 B. Also wall and floor tiles.jpg",
+          "bytes": 447061
+        },
+        {
+          "file": "04-nha-hang.jpg",
+          "category": "dining",
+          "license": "CC BY 3.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+          "author": "Biswarup Ganguly",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Restaurant_Interior_Of_The_Indismart_Hotel_-_Salt_Lake_City_-_Kolkata_2023-08-13_3321.jpg",
+          "originalFile": "File:Restaurant Interior Of The Indismart Hotel - Salt Lake City - Kolkata 2023-08-13 3321.jpg",
+          "bytes": 280234
+        },
+        {
+          "file": "05-ben-ngoai.jpg",
+          "category": "exterior",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Afifa Afrin",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:South_facade_of_the_H%C3%B4tel_du_Petit-Sully,_September_2021_02.jpg",
+          "originalFile": "File:South facade of the Hôtel du Petit-Sully, September 2021 02.jpg",
+          "bytes": 447647
+        }
+      ]
+    },
+    {
+      "name": "Gió Núi",
+      "airport": "UIH",
+      "images": [
+        {
+          "file": "01-phong-ngu.jpg",
+          "category": "bedroom",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Fred Cherrygarden",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Hotel_Central_-_Room_(II).jpg",
+          "originalFile": "File:Hotel Central - Room (II).jpg",
+          "bytes": 117151
+        },
+        {
+          "file": "02-sanh.jpg",
+          "category": "lobby",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "CHOWskacyw",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:HK_CWB_%E9%8A%85%E9%91%BC%E7%81%A3_Causeway_Bay_%E9%A6%99%E6%B8%AF%E7%8F%80%E9%BA%97%E9%85%92%E5%BA%97_Rosedale_on_the_Park_Hotel_lobby_interior_Sept_2017_IX1_04.jpg",
+          "originalFile": "File:HK CWB 銅鑼灣 Causeway Bay 香港珀麗酒店 Rosedale on the Park Hotel lobby interior Sept 2017 IX1 04.jpg",
+          "bytes": 272482
+        },
+        {
+          "file": "03-phong-tam.jpg",
+          "category": "bathroom",
+          "license": "CC BY 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+          "author": "Kanesue",
+          "credit": "https://www.flickr.com/photos/kanesue/37331092001/",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Shangri-La%27s_Far_Eastern_Plaza_Hotel_bathroom_and_Riko_Sakurauchi_20170504.jpg",
+          "originalFile": "File:Shangri-La's Far Eastern Plaza Hotel bathroom and Riko Sakurauchi 20170504.jpg",
+          "bytes": 294618
+        },
+        {
+          "file": "04-nha-hang.jpg",
+          "category": "dining",
+          "license": "CC BY 3.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+          "author": "Biswarup Ganguly",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Restaurant_Interior_Of_The_Indismart_Hotel_-_Salt_Lake_City_-_Kolkata_2023-08-13_3326.jpg",
+          "originalFile": "File:Restaurant Interior Of The Indismart Hotel - Salt Lake City - Kolkata 2023-08-13 3326.jpg",
+          "bytes": 228041
+        },
+        {
+          "file": "05-ben-ngoai.jpg",
+          "category": "exterior",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Friedrich Haag",
+          "credit": "Self-photographed",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Hotel_Motel_003_2023_03_10.jpg",
+          "originalFile": "File:Hotel Motel 003 2023 03 10.jpg",
+          "bytes": 217258
+        }
+      ]
+    },
+    {
+      "name": "Gió Núi cơ sở 2",
+      "airport": "UIH",
+      "images": [
+        {
+          "file": "01-phong-ngu.jpg",
+          "category": "bedroom",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Basile Morin",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Canopy_bed_of_Amantaka_Suite_in_Amantaka_luxury_Resort_%26_Hotel_in_Luang_Prabang_Laos_5x4.jpg",
+          "originalFile": "File:Canopy bed of Amantaka Suite in Amantaka luxury Resort & Hotel in Luang Prabang Laos 5x4.jpg",
+          "bytes": 196403
+        },
+        {
+          "file": "02-sanh.jpg",
+          "category": "lobby",
+          "license": "CC BY-SA 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+          "author": "Opera Cadet from PARIS, FRANCE",
+          "credit": "Lobby Seating Area (2)",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Lobby_Seating_Area_-_Paris_Opera_Cadet_Hotel.jpg",
+          "originalFile": "File:Lobby Seating Area - Paris Opera Cadet Hotel.jpg",
+          "bytes": 300385
+        },
+        {
+          "file": "03-phong-tam.jpg",
+          "category": "bathroom",
+          "license": "CC BY-SA 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+          "author": "TravelingOtter",
+          "credit": "https://www.flickr.com/photos/travelingotter/2627150884/",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Bathroom,_Westin_Canal_Place_-_New_Orleans.jpg",
+          "originalFile": "File:Bathroom, Westin Canal Place - New Orleans.jpg",
+          "bytes": 182961
+        },
+        {
+          "file": "04-nha-hang.jpg",
+          "category": "dining",
+          "license": "CC BY 3.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+          "author": "Biswarup Ganguly",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Restaurant_Interior_Of_The_Indismart_Hotel_-_Salt_Lake_City_-_Kolkata_2023-08-13_3337.jpg",
+          "originalFile": "File:Restaurant Interior Of The Indismart Hotel - Salt Lake City - Kolkata 2023-08-13 3337.jpg",
+          "bytes": 273331
+        },
+        {
+          "file": "05-ben-ngoai.jpg",
+          "category": "exterior",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Friedrich Haag",
+          "credit": "Self-photographed",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Hotel_Motel_004_2023_03_10.jpg",
+          "originalFile": "File:Hotel Motel 004 2023 03 10.jpg",
+          "bytes": 289130
+        }
+      ]
+    },
+    {
+      "name": "Gió Núi cơ sở 3",
+      "airport": "UIH",
+      "images": [
+        {
+          "file": "01-phong-ngu.jpg",
+          "category": "bedroom",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Basile Morin",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Canopy_bed_of_Khan_Pool_Suite_in_Amantaka_luxury_Resort_%26_Hotel_in_Luang_Prabang_Laos.jpg",
+          "originalFile": "File:Canopy bed of Khan Pool Suite in Amantaka luxury Resort & Hotel in Luang Prabang Laos.jpg",
+          "bytes": 227832
+        },
+        {
+          "file": "02-sanh.jpg",
+          "category": "lobby",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "RomanDeckert",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Khartoum-AcropoleHotel-Lobby_RomanDeckert03112016.jpg",
+          "originalFile": "File:Khartoum-AcropoleHotel-Lobby RomanDeckert03112016.jpg",
+          "bytes": 166818
+        },
+        {
+          "file": "03-phong-tam.jpg",
+          "category": "bathroom",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Wolfmann",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Toilet,_wall_and_floor_tiles_in_a_bathroom_in_a_hotel_in_Hordaland,_Norway_2018-03-20_A.jpg",
+          "originalFile": "File:Toilet, wall and floor tiles in a bathroom in a hotel in Hordaland, Norway 2018-03-20 A.jpg",
+          "bytes": 403027
+        },
+        {
+          "file": "04-nha-hang.jpg",
+          "category": "dining",
+          "license": "CC BY 3.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+          "author": "Biswarup Ganguly",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Restaurant_Interior_Of_The_Indismart_Hotel_-_Salt_Lake_City_-_Kolkata_2023-08-13_3333.jpg",
+          "originalFile": "File:Restaurant Interior Of The Indismart Hotel - Salt Lake City - Kolkata 2023-08-13 3333.jpg",
+          "bytes": 232402
+        },
+        {
+          "file": "05-ben-ngoai.jpg",
+          "category": "exterior",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Dietmar Rabich",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Melbourne_(AU),_Hotel_Windsor_--_2019_--_1578.jpg",
+          "originalFile": "File:Melbourne (AU), Hotel Windsor -- 2019 -- 1578.jpg",
+          "bytes": 678219
+        }
+      ]
+    },
+    {
+      "name": "Sương Sớm",
+      "airport": "TBB",
+      "images": [
+        {
+          "file": "01-phong-ngu.jpg",
+          "category": "bedroom",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "阿道",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Guest_Room_of_Mandarin_Oriental,_Taipei_01.jpg",
+          "originalFile": "File:Guest Room of Mandarin Oriental, Taipei 01.jpg",
+          "bytes": 196632
+        },
+        {
+          "file": "02-sanh.jpg",
+          "category": "lobby",
+          "license": "CC BY 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+          "author": "Eric Fischer",
+          "credit": "Hotel lobby",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Hotel_lobby_(30735156998).jpg",
+          "originalFile": "File:Hotel lobby (30735156998).jpg",
+          "bytes": 185464
+        },
+        {
+          "file": "03-phong-tam.jpg",
+          "category": "bathroom",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Htm",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Hotel_Pohjanhovi_Standard_Twin_bathroom_b.jpg",
+          "originalFile": "File:Hotel Pohjanhovi Standard Twin bathroom b.jpg",
+          "bytes": 255385
+        },
+        {
+          "file": "04-nha-hang.jpg",
+          "category": "dining",
+          "license": "CC BY 3.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+          "author": "Biswarup Ganguly",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Restaurant_Interior_Of_The_Indismart_Hotel_-_Salt_Lake_City_-_Kolkata_2023-08-13_3322.jpg",
+          "originalFile": "File:Restaurant Interior Of The Indismart Hotel - Salt Lake City - Kolkata 2023-08-13 3322.jpg",
+          "bytes": 227010
+        },
+        {
+          "file": "05-ben-ngoai.jpg",
+          "category": "exterior",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Dietmar Rabich",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Nottuln,_Hotel_Steverburg_--_2016_--_1485.jpg",
+          "originalFile": "File:Nottuln, Hotel Steverburg -- 2016 -- 1485.jpg",
+          "bytes": 413858
+        }
+      ]
+    },
+    {
+      "name": "Sương Sớm cơ sở 2",
+      "airport": "TBB",
+      "images": [
+        {
+          "file": "01-phong-ngu.jpg",
+          "category": "bedroom",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "阿道",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Guest_Room_of_Wyndham_Sun_Moon_Lake_01_20260209.jpg",
+          "originalFile": "File:Guest Room of Wyndham Sun Moon Lake 01 20260209.jpg",
+          "bytes": 246191
+        },
+        {
+          "file": "02-sanh.jpg",
+          "category": "lobby",
+          "license": "CC BY 3.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+          "author": "Wing1990hk",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Hotel_Okura_Macau_Lobby_2011.jpg",
+          "originalFile": "File:Hotel Okura Macau Lobby 2011.jpg",
+          "bytes": 296560
+        },
+        {
+          "file": "03-phong-tam.jpg",
+          "category": "bathroom",
+          "license": "CC BY 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+          "author": "Steve Jurvetson",
+          "credit": "Flickr",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Hotel_Ritz_Paris_bathroom.jpg",
+          "originalFile": "File:Hotel Ritz Paris bathroom.jpg",
+          "bytes": 354132
+        },
+        {
+          "file": "04-nha-hang.jpg",
+          "category": "dining",
+          "license": "CC BY 3.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+          "author": "Biswarup Ganguly",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Restaurant_Interior_Of_The_Indismart_Hotel_-_Salt_Lake_City_-_Kolkata_2023-08-13_3327.jpg",
+          "originalFile": "File:Restaurant Interior Of The Indismart Hotel - Salt Lake City - Kolkata 2023-08-13 3327.jpg",
+          "bytes": 259859
+        },
+        {
+          "file": "05-ben-ngoai.jpg",
+          "category": "exterior",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Dietmar Rabich",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Bremerhaven,_Atlantic_Hotel_Sail_City_--_2024_--_2165.jpg",
+          "originalFile": "File:Bremerhaven, Atlantic Hotel Sail City -- 2024 -- 2165.jpg",
+          "bytes": 274915
+        }
+      ]
+    },
+    {
+      "name": "Sương Sớm cơ sở 3",
+      "airport": "TBB",
+      "images": [
+        {
+          "file": "01-phong-ngu.jpg",
+          "category": "bedroom",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "阿道",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Guest_Room_of_Wyndham_Sun_Moon_Lake_02_20260209.jpg",
+          "originalFile": "File:Guest Room of Wyndham Sun Moon Lake 02 20260209.jpg",
+          "bytes": 172255
+        },
+        {
+          "file": "02-sanh.jpg",
+          "category": "lobby",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Numis Zuhair",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Reception_lobby_of_Hotel_Hindustan_International_Bhubaneswar.jpg",
+          "originalFile": "File:Reception lobby of Hotel Hindustan International Bhubaneswar.jpg",
+          "bytes": 522724
+        },
+        {
+          "file": "03-phong-tam.jpg",
+          "category": "bathroom",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Wolfmann",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Bathroom_in_hotel_in_Bergen,_Norway._2016-03-16._Toilet_brush_cleaning_toilet_bowl,etc._Also_wall_and_floor_tiles.jpg",
+          "originalFile": "File:Bathroom in hotel in Bergen, Norway. 2016-03-16. Toilet brush cleaning toilet bowl,etc. Also wall and floor tiles.jpg",
+          "bytes": 407542
+        },
+        {
+          "file": "04-nha-hang.jpg",
+          "category": "dining",
+          "license": "CC BY 3.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+          "author": "Biswarup Ganguly",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Restaurant_Interior_Of_The_Indismart_Hotel_-_Salt_Lake_City_-_Kolkata_2023-08-13_3328.jpg",
+          "originalFile": "File:Restaurant Interior Of The Indismart Hotel - Salt Lake City - Kolkata 2023-08-13 3328.jpg",
+          "bytes": 254353
+        },
+        {
+          "file": "05-ben-ngoai.jpg",
+          "category": "exterior",
+          "license": "CC BY 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+          "author": "Юрий Д.К.",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Moscow_-_8-2025_-_Four_Seasons_Hotel_and_the_RT_film_crew.jpg",
+          "originalFile": "File:Moscow - 8-2025 - Four Seasons Hotel and the RT film crew.jpg",
+          "bytes": 396491
+        }
+      ]
+    },
+    {
+      "name": "Hương Giang",
+      "airport": "VCL",
+      "images": [
+        {
+          "file": "01-phong-ngu.jpg",
+          "category": "bedroom",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "阿道",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Guest_Room_of_Wyndham_Sun_Moon_Lake_03_20260209.jpg",
+          "originalFile": "File:Guest Room of Wyndham Sun Moon Lake 03 20260209.jpg",
+          "bytes": 171417
+        },
+        {
+          "file": "02-sanh.jpg",
+          "category": "lobby",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Basile Morin",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Reception_desks_of_Amantaka_luxury_Resort_%26_Hotel_in_Luang_Prabang_Laos.jpg",
+          "originalFile": "File:Reception desks of Amantaka luxury Resort & Hotel in Luang Prabang Laos.jpg",
+          "bytes": 166527
+        },
+        {
+          "file": "03-phong-tam.jpg",
+          "category": "bathroom",
+          "license": "CC BY-SA 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+          "author": "William J Sisti from Morristown, NJ, USA",
+          "credit": "Bathroom - Hotel Pulitzer",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Bathroom_-_Hotel_Pulitzer_(8698640140).jpg",
+          "originalFile": "File:Bathroom - Hotel Pulitzer (8698640140).jpg",
+          "bytes": 222259
+        },
+        {
+          "file": "04-nha-hang.jpg",
+          "category": "dining",
+          "license": "CC BY 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+          "author": "Heidi Meudt",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Hotel_Nikko_breakfast_buffet_Kaohsiung_May_2026_3.jpg",
+          "originalFile": "File:Hotel Nikko breakfast buffet Kaohsiung May 2026 3.jpg",
+          "bytes": 762387
+        },
+        {
+          "file": "05-ben-ngoai.jpg",
+          "category": "exterior",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Dietmar Rabich",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Kopenhagen_(DK),_Copenhagen_Admiral_Hotel_--_2017_--_1712.jpg",
+          "originalFile": "File:Kopenhagen (DK), Copenhagen Admiral Hotel -- 2017 -- 1712.jpg",
+          "bytes": 320036
+        }
+      ]
+    },
+    {
+      "name": "Hương Giang cơ sở 2",
+      "airport": "VCL",
+      "images": [
+        {
+          "file": "01-phong-ngu.jpg",
+          "category": "bedroom",
+          "license": "CC BY 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+          "author": "Shixart1985",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Two_single_beds_in_a_room_with_a_window_and_simple_decor_ready_for_guests_at_a_hotel.jpg",
+          "originalFile": "File:Two single beds in a room with a window and simple decor ready for guests at a hotel.jpg",
+          "bytes": 106519
+        },
+        {
+          "file": "02-sanh.jpg",
+          "category": "lobby",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Basile Morin",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Reception_lounge_of_the_spa_at_Amantaka_luxury_Resort_%26_Hotel_in_Luang_Prabang_Laos.jpg",
+          "originalFile": "File:Reception lounge of the spa at Amantaka luxury Resort & Hotel in Luang Prabang Laos.jpg",
+          "bytes": 249225
+        },
+        {
+          "file": "03-phong-tam.jpg",
+          "category": "bathroom",
+          "license": "CC BY-SA 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+          "author": "Liz Lawley from Rochester, NY",
+          "credit": "Broadmoor Hotel Suite - Bathroom Angle 1 Uploaded by xnatedawgx",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Broadmoor_Hotel_suite_bathroom.jpg",
+          "originalFile": "File:Broadmoor Hotel suite bathroom.jpg",
+          "bytes": 188190
+        },
+        {
+          "file": "04-nha-hang.jpg",
+          "category": "dining",
+          "license": "CC BY 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+          "author": "Heidi Meudt",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Sushi_Hotel_Nikko_breakfast_buffet_Kaohsiung_May_2026.jpg",
+          "originalFile": "File:Sushi Hotel Nikko breakfast buffet Kaohsiung May 2026.jpg",
+          "bytes": 728466
+        },
+        {
+          "file": "05-ben-ngoai.jpg",
+          "category": "exterior",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Dietmar Rabich",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Bremerhaven,_Atlantic_Hotel_Sail_City_--_2024_--_2165_(bw).jpg",
+          "originalFile": "File:Bremerhaven, Atlantic Hotel Sail City -- 2024 -- 2165 (bw).jpg",
+          "bytes": 301230
+        }
+      ]
+    },
+    {
+      "name": "Hương Giang cơ sở 3",
+      "airport": "VCL",
+      "images": [
+        {
+          "file": "01-phong-ngu.jpg",
+          "category": "bedroom",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Rasse2",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Forest_Of_Hope_Guest_House.jpg",
+          "originalFile": "File:Forest Of Hope Guest House.jpg",
+          "bytes": 283151
+        },
+        {
+          "file": "02-sanh.jpg",
+          "category": "lobby",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Basile Morin",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Reception_lounge_of_the_spa_at_Amantaka_luxury_Resort_%26_Hotel_in_Luang_Prabang_Laos_side_view.jpg",
+          "originalFile": "File:Reception lounge of the spa at Amantaka luxury Resort & Hotel in Luang Prabang Laos side view.jpg",
+          "bytes": 219794
+        },
+        {
+          "file": "03-phong-tam.jpg",
+          "category": "bathroom",
+          "license": "CC BY 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+          "author": "TravelingOtter from Houston, Texas, USA",
+          "credit": "Junior Suite Bathroom - Westin Ottawa",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Junior_Suite_Bathroom_-_Westin_Ottawa_(27427611448).jpg",
+          "originalFile": "File:Junior Suite Bathroom - Westin Ottawa (27427611448).jpg",
+          "bytes": 351653
+        },
+        {
+          "file": "04-nha-hang.jpg",
+          "category": "dining",
+          "license": "CC BY-SA 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+          "author": "Kim",
+          "credit": "https://www.flickr.com/photos/thegirlsny/7810360790/",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Breakfast_buffet_Marriott_Hotel_Lima_01.jpg",
+          "originalFile": "File:Breakfast buffet Marriott Hotel Lima 01.jpg",
+          "bytes": 237340
+        },
+        {
+          "file": "05-ben-ngoai.jpg",
+          "category": "exterior",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Florstein ( Telegram: WikiPhoto.Space )",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Moskva_Hotel_in_MSK_(img1).jpg",
+          "originalFile": "File:Moskva Hotel in MSK (img1).jpg",
+          "bytes": 332916
+        }
+      ]
+    },
+    {
+      "name": "Lúa Chín",
+      "airport": "PXU",
+      "images": [
+        {
+          "file": "01-phong-ngu.jpg",
+          "category": "bedroom",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Stck w",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Interior_of_Rental_Room_24,_Ikebukuro,_Tokyo,_Japan.jpg",
+          "originalFile": "File:Interior of Rental Room 24, Ikebukuro, Tokyo, Japan.jpg",
+          "bytes": 201911
+        },
+        {
+          "file": "02-sanh.jpg",
+          "category": "lobby",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Nicholas Hartmann",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Douglas_Gadsden_Hotel_lobby_2.jpg",
+          "originalFile": "File:Douglas Gadsden Hotel lobby 2.jpg",
+          "bytes": 341631
+        },
+        {
+          "file": "03-phong-tam.jpg",
+          "category": "bathroom",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Wolfmann",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Hotel_bathroom_with_toilet,_toilet_brush,_and_toilet_paper_in_hotel_in_Os,_Hordaland,_Norway_2018-03-19_E._Also_wall_and_floor_tiles.jpg",
+          "originalFile": "File:Hotel bathroom with toilet, toilet brush, and toilet paper in hotel in Os, Hordaland, Norway 2018-03-19 E. Also wall and floor tiles.jpg",
+          "bytes": 458498
+        },
+        {
+          "file": "04-nha-hang.jpg",
+          "category": "dining",
+          "license": "CC BY 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+          "author": "Heidi Meudt",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Ratatouille_Hotel_Nikko_breakfast_buffet_Kaohsiung_May_2026.jpg",
+          "originalFile": "File:Ratatouille Hotel Nikko breakfast buffet Kaohsiung May 2026.jpg",
+          "bytes": 511238
+        },
+        {
+          "file": "05-ben-ngoai.jpg",
+          "category": "exterior",
+          "license": "CC BY 3.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+          "author": "Alexandre Bucquet",
+          "credit": "Imported from 500px ( archived version ) by the Archive Team . ( detail page )",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Fisheye_view_of_the_south_facade_of_the_H%C3%B4tel_de_Ville_de_Paris_from_across_the_Seine.jpg",
+          "originalFile": "File:Fisheye view of the south facade of the Hôtel de Ville de Paris from across the Seine.jpg",
+          "bytes": 422662
+        }
+      ]
+    },
+    {
+      "name": "Lúa Chín cơ sở 2",
+      "airport": "PXU",
+      "images": [
+        {
+          "file": "01-phong-ngu.jpg",
+          "category": "bedroom",
+          "license": "CC BY 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+          "author": "Shixart1985",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Elegant_hotel_room_with_dining_setup_and_cozy_ambiance_near_the_city_center_in_the_early_morning.jpg",
+          "originalFile": "File:Elegant hotel room with dining setup and cozy ambiance near the city center in the early morning.jpg",
+          "bytes": 168411
+        },
+        {
+          "file": "02-sanh.jpg",
+          "category": "lobby",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Numis Zuhair",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Reception_lobby_of_Hyatt_Hyderabad.jpg",
+          "originalFile": "File:Reception lobby of Hyatt Hyderabad.jpg",
+          "bytes": 426156
+        },
+        {
+          "file": "03-phong-tam.jpg",
+          "category": "bathroom",
+          "license": "CC BY-SA 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+          "author": "William J Sisti from Morristown, NJ, USA",
+          "credit": "Bathroom Hotel Pulitzer",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Bathroom_Hotel_Pulitzer_(8697518399).jpg",
+          "originalFile": "File:Bathroom Hotel Pulitzer (8697518399).jpg",
+          "bytes": 393739
+        },
+        {
+          "file": "04-nha-hang.jpg",
+          "category": "dining",
+          "license": "CC BY-SA 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+          "author": "Kim",
+          "credit": "https://www.flickr.com/photos/thegirlsny/7811310142/",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Breakfast_buffet_Marriott_Hotel_Lima_02.jpg",
+          "originalFile": "File:Breakfast buffet Marriott Hotel Lima 02.jpg",
+          "bytes": 298719
+        },
+        {
+          "file": "05-ben-ngoai.jpg",
+          "category": "exterior",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Friedrich Haag",
+          "credit": "Self-photographed",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Hotel_Motel_001_2005_08_30.jpg",
+          "originalFile": "File:Hotel Motel 001 2005 08 30.jpg",
+          "bytes": 263383
+        }
+      ]
+    },
+    {
+      "name": "Lúa Chín cơ sở 3",
+      "airport": "PXU",
+      "images": [
+        {
+          "file": "01-phong-ngu.jpg",
+          "category": "bedroom",
+          "license": "CC BY-SA 3.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+          "author": "Infrogmation of New Orleans",
+          "credit": "Photo by Infrogmation",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:PensacolaVictorianBnBBed.jpg",
+          "originalFile": "File:PensacolaVictorianBnBBed.jpg",
+          "bytes": 283130
+        },
+        {
+          "file": "02-sanh.jpg",
+          "category": "lobby",
+          "license": "CC BY-SA 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+          "author": "Joseph Mischyshyn",
+          "credit": "Geograph Britain and Ireland",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Ennis_-_Old_Ground_Hotel_-_Reception_Desk_in_Lobby_-_geograph.org.uk_-_3052824.jpg",
+          "originalFile": "File:Ennis - Old Ground Hotel - Reception Desk in Lobby - geograph.org.uk - 3052824.jpg",
+          "bytes": 195737
+        },
+        {
+          "file": "03-phong-tam.jpg",
+          "category": "bathroom",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Wolfmann",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Bathroom_in_hotel_in_Bergen,_Norway._2016-03-16._Toilet,_etc._._Also_wall_and_floor_tiles.jpg",
+          "originalFile": "File:Bathroom in hotel in Bergen, Norway. 2016-03-16. Toilet, etc. . Also wall and floor tiles.jpg",
+          "bytes": 413624
+        },
+        {
+          "file": "04-nha-hang.jpg",
+          "category": "dining",
+          "license": "CC BY 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+          "author": "Heidi Meudt",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Vegetables_at_Hotel_Nikko_breakfast_buffet_Kaohsiung_May_2026.jpg",
+          "originalFile": "File:Vegetables at Hotel Nikko breakfast buffet Kaohsiung May 2026.jpg",
+          "bytes": 475765
+        },
+        {
+          "file": "05-ben-ngoai.jpg",
+          "category": "exterior",
+          "license": "Public domain",
+          "licenseUrl": "",
+          "author": "Agence de presse Meurisse. Agence photographique (commanditaire)",
+          "credit": "Bibliothèque nationale de France",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Hotel_de_Madame_de_S%C3%A9vign%C3%A9_-_facade_(mus%C3%A9e_Carnavalet)_-_btv1b90250969.jpg",
+          "originalFile": "File:Hotel de Madame de Sévigné - facade (musée Carnavalet) - btv1b90250969.jpg",
+          "bytes": 282288
+        }
+      ]
+    },
+    {
+      "name": "Cà Phê",
+      "airport": "BMV",
+      "images": [
+        {
+          "file": "01-phong-ngu.jpg",
+          "category": "bedroom",
+          "license": "CC BY 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+          "author": "Nishimuraya Kinosaki Onsen",
+          "credit": "Japanese & Western-style Room",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Japanese_%26_Western-style_Room_(21720066938).jpg",
+          "originalFile": "File:Japanese & Western-style Room (21720066938).jpg",
+          "bytes": 202406
+        },
+        {
+          "file": "02-sanh.jpg",
+          "category": "lobby",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Daniel G. Rego",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:El_Rancho_Hotel_lobby_reception_and_Ortega%27s_Indian_Store_-_U.S._Route_66_-_Gallup,_NM,_New_Mexico,_USA_-_2026_-_Daniel_Guimaraes_Rego,_Dan_Rego,_Daniel_G._Rego,_Daniel_Rego,_Daniel_Guimar%C3%A3es_Rego_(1986)_10.jpg",
+          "originalFile": "File:El Rancho Hotel lobby reception and Ortega's Indian Store - U.S. Route 66 - Gallup, NM, New Mexico, USA - 2026 - Daniel Guimaraes Rego, Dan Rego, Daniel G. Rego, Daniel Rego, Daniel Guimarães Rego (1986) 10.jpg",
+          "bytes": 415168
+        },
+        {
+          "file": "03-phong-tam.jpg",
+          "category": "bathroom",
+          "license": "CC BY-SA 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+          "author": "William J Sisti from Morristown, NJ, USA",
+          "credit": "Bathroom",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Bathroom_(7248060790).jpg",
+          "originalFile": "File:Bathroom (7248060790).jpg",
+          "bytes": 165459
+        },
+        {
+          "file": "04-nha-hang.jpg",
+          "category": "dining",
+          "license": "CC BY 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+          "author": "Heidi Meudt",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Porridge_at_Hotel_Nikko_breakfast_buffet_Kaohsiung_May_2026.jpg",
+          "originalFile": "File:Porridge at Hotel Nikko breakfast buffet Kaohsiung May 2026.jpg",
+          "bytes": 621844
+        },
+        {
+          "file": "05-ben-ngoai.jpg",
+          "category": "exterior",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Steve Morgan",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Former_Multnomah_Hotel,_Portland_-_central_section_of_north_facade_(2019).jpg",
+          "originalFile": "File:Former Multnomah Hotel, Portland - central section of north facade (2019).jpg",
+          "bytes": 671937
+        }
+      ]
+    },
+    {
+      "name": "Cà Phê cơ sở 2",
+      "airport": "BMV",
+      "images": [
+        {
+          "file": "01-phong-ngu.jpg",
+          "category": "bedroom",
+          "license": "CC BY 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+          "author": "Nishimuraya Kinosaki Onsen",
+          "credit": "Japanese & Western-style Room",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Japanese_%26_Western-style_Room_(21917594071).jpg",
+          "originalFile": "File:Japanese & Western-style Room (21917594071).jpg",
+          "bytes": 235787
+        },
+        {
+          "file": "02-sanh.jpg",
+          "category": "lobby",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "JIP",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Reception_desk_at_Hotel_Esplanade_in_Stockholm.jpg",
+          "originalFile": "File:Reception desk at Hotel Esplanade in Stockholm.jpg",
+          "bytes": 141910
+        },
+        {
+          "file": "03-phong-tam.jpg",
+          "category": "bathroom",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Wolfmann",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Bathroom_in_hotel_in_Bergen,_Norway._2016-03-16._Hand_wash_basin_sink,_mirror,_toilet,_etc._Also_wall_and_floor_tiles.jpg",
+          "originalFile": "File:Bathroom in hotel in Bergen, Norway. 2016-03-16. Hand wash basin sink, mirror, toilet, etc. Also wall and floor tiles.jpg",
+          "bytes": 513733
+        },
+        {
+          "file": "04-nha-hang.jpg",
+          "category": "dining",
+          "license": "CC BY-SA 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+          "author": "Kim",
+          "credit": "https://www.flickr.com/photos/thegirlsny/7811297192/",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Breakfast_buffet_Marriott_Hotel_Lima_05.jpg",
+          "originalFile": "File:Breakfast buffet Marriott Hotel Lima 05.jpg",
+          "bytes": 316590
+        },
+        {
+          "file": "05-ben-ngoai.jpg",
+          "category": "exterior",
+          "license": "CC BY-SA 3.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+          "author": "Hoispenard",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:HK_TST_Peninsula_Hotel_Hong_Kong_outside_carpark_view_mess_floor_Oct-2012.JPG",
+          "originalFile": "File:HK TST Peninsula Hotel Hong Kong outside carpark view mess floor Oct-2012.JPG",
+          "bytes": 323664
+        }
+      ]
+    },
+    {
+      "name": "Cà Phê cơ sở 3",
+      "airport": "BMV",
+      "images": [
+        {
+          "file": "01-phong-ngu.jpg",
+          "category": "bedroom",
+          "license": "CC BY 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+          "author": "Nishimuraya Kinosaki Onsen",
+          "credit": "Comfort Twin Room in Triple Configuration",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Comfort_Twin_Room_in_Triple_Configuration_(21917602991).jpg",
+          "originalFile": "File:Comfort Twin Room in Triple Configuration (21917602991).jpg",
+          "bytes": 152658
+        },
+        {
+          "file": "02-sanh.jpg",
+          "category": "lobby",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Dorsett Wanchai Hotel Hong Kong",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Hotel_Lobby_Renovated_in_2016.jpg",
+          "originalFile": "File:Hotel Lobby Renovated in 2016.jpg",
+          "bytes": 416769
+        },
+        {
+          "file": "03-phong-tam.jpg",
+          "category": "bathroom",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Wolfmann",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Toilet,_wall_and_floor_tiles,_and_a_toilet_brush_in_a_bathroom_in_a_hotel_in_Hordaland,_Norway_2018-03-20_B.jpg",
+          "originalFile": "File:Toilet, wall and floor tiles, and a toilet brush in a bathroom in a hotel in Hordaland, Norway 2018-03-20 B.jpg",
+          "bytes": 430854
+        },
+        {
+          "file": "04-nha-hang.jpg",
+          "category": "dining",
+          "license": "CC BY 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+          "author": "Heidi Meudt",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Fish_at_Hotel_Nikko_breakfast_buffet_Kaohsiung_May_2026.jpg",
+          "originalFile": "File:Fish at Hotel Nikko breakfast buffet Kaohsiung May 2026.jpg",
+          "bytes": 664146
+        },
+        {
+          "file": "05-ben-ngoai.jpg",
+          "category": "exterior",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Friedrich Haag",
+          "credit": "Self-photographed",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Hotel_Motel_002_2017_11_12.jpg",
+          "originalFile": "File:Hotel Motel 002 2017 11 12.jpg",
+          "bytes": 277388
+        }
+      ]
+    },
+    {
+      "name": "Thông Xanh",
+      "airport": "VDH",
+      "images": [
+        {
+          "file": "01-phong-ngu.jpg",
+          "category": "bedroom",
+          "license": "CC BY 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+          "author": "shankar s. from Poona (pune), India, India",
+          "credit": "Tiny hotel rooms",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Tiny_hotel_rooms_(7937963592).jpg",
+          "originalFile": "File:Tiny hotel rooms (7937963592).jpg",
+          "bytes": 212790
+        },
+        {
+          "file": "02-sanh.jpg",
+          "category": "lobby",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Firzafp",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Beston_Hotel_Palembang_-_Lobby_(2).jpg",
+          "originalFile": "File:Beston Hotel Palembang - Lobby (2).jpg",
+          "bytes": 269945
+        },
+        {
+          "file": "03-phong-tam.jpg",
+          "category": "bathroom",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Wolfmann",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Toilet,_toilet_paper,_etc._in_a_bathroom_in_small_hotel_in_Tysnes,_Hordaland,_Norway_2018-03-18_D._Also_wall_and_floor_tiles.jpg",
+          "originalFile": "File:Toilet, toilet paper, etc. in a bathroom in small hotel in Tysnes, Hordaland, Norway 2018-03-18 D. Also wall and floor tiles.jpg",
+          "bytes": 369232
+        },
+        {
+          "file": "04-nha-hang.jpg",
+          "category": "dining",
+          "license": "CC BY 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+          "author": "Heidi Meudt",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Buns_at_Hotel_Nikko_breakfast_buffet_Kaohsiung_May_2026.jpg",
+          "originalFile": "File:Buns at Hotel Nikko breakfast buffet Kaohsiung May 2026.jpg",
+          "bytes": 678879
+        },
+        {
+          "file": "05-ben-ngoai.jpg",
+          "category": "exterior",
+          "license": "CC BY 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+          "author": "Юрий Д.К.",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Moscow_-_2025_-_Four_Seasons_Hotel_at_sunset2.jpg",
+          "originalFile": "File:Moscow - 2025 - Four Seasons Hotel at sunset2.jpg",
+          "bytes": 314244
+        }
+      ]
+    },
+    {
+      "name": "Thông Xanh cơ sở 2",
+      "airport": "VDH",
+      "images": [
+        {
+          "file": "01-phong-ngu.jpg",
+          "category": "bedroom",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Basile Morin",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Restaurant_room_of_Amantaka_luxury_Resort_%26_Hotel_in_Luang_Prabang_Laos.jpg",
+          "originalFile": "File:Restaurant room of Amantaka luxury Resort & Hotel in Luang Prabang Laos.jpg",
+          "bytes": 236018
+        },
+        {
+          "file": "02-sanh.jpg",
+          "category": "lobby",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "JIP",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Reception_desk_at_Hotel_Holiday_Inn_Helsinki_City_Centre.jpg",
+          "originalFile": "File:Reception desk at Hotel Holiday Inn Helsinki City Centre.jpg",
+          "bytes": 213885
+        },
+        {
+          "file": "03-phong-tam.jpg",
+          "category": "bathroom",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Wolfmann",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Toilet,_toilet_paper,_toilet_brush,_etc._in_a_bathroom_in_small_hotel_in_Tysnes,_Hordaland,_Norway_2018-03-18_B._Also_wall_and_floor_tiles.jpg",
+          "originalFile": "File:Toilet, toilet paper, toilet brush, etc. in a bathroom in small hotel in Tysnes, Hordaland, Norway 2018-03-18 B. Also wall and floor tiles.jpg",
+          "bytes": 447338
+        },
+        {
+          "file": "04-nha-hang.jpg",
+          "category": "dining",
+          "license": "CC BY 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+          "author": "Heidi Meudt",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Juices_at_Hotel_Nikko_breakfast_buffet_Kaohsiung_May_2026.jpg",
+          "originalFile": "File:Juices at Hotel Nikko breakfast buffet Kaohsiung May 2026.jpg",
+          "bytes": 633782
+        },
+        {
+          "file": "05-ben-ngoai.jpg",
+          "category": "exterior",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Diego Delso",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Hotel_Alfonso_XIII,_Sevilla,_Espa%C3%B1a,_2015-12-06,_DD_80.JPG",
+          "originalFile": "File:Hotel Alfonso XIII, Sevilla, España, 2015-12-06, DD 80.JPG",
+          "bytes": 436660
+        }
+      ]
+    },
+    {
+      "name": "Thông Xanh cơ sở 3",
+      "airport": "VDH",
+      "images": [
+        {
+          "file": "01-phong-ngu.jpg",
+          "category": "bedroom",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Basile Morin",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Lobby_lounge_of_Amantaka_Suite_Amantaka_luxury_Resort_%26_Hotel_Luang_Prabang_Laos.jpg",
+          "originalFile": "File:Lobby lounge of Amantaka Suite Amantaka luxury Resort & Hotel Luang Prabang Laos.jpg",
+          "bytes": 195234
+        },
+        {
+          "file": "02-sanh.jpg",
+          "category": "lobby",
+          "license": "CC BY 3.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+          "author": "Wing1990hk",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Galaxy_Macau_Hotel_Reception_2011.jpg",
+          "originalFile": "File:Galaxy Macau Hotel Reception 2011.jpg",
+          "bytes": 424646
+        },
+        {
+          "file": "03-phong-tam.jpg",
+          "category": "bathroom",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Wolfmann",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Hotel_room_toilet_(bathroom)_with_hand_wash_sink,_mirror,_waste_bin,_toilet,_etc.,_in_Bergen,_Norway_2018-03-16_C._Also_wall_and_floor_tiles.jpg",
+          "originalFile": "File:Hotel room toilet (bathroom) with hand wash sink, mirror, waste bin, toilet, etc., in Bergen, Norway 2018-03-16 C. Also wall and floor tiles.jpg",
+          "bytes": 456929
+        },
+        {
+          "file": "04-nha-hang.jpg",
+          "category": "dining",
+          "license": "CC BY-SA 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+          "author": "Kim",
+          "credit": "https://www.flickr.com/photos/thegirlsny/7811300814/",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Breakfast_buffet_Marriott_Hotel_Lima_03.jpg",
+          "originalFile": "File:Breakfast buffet Marriott Hotel Lima 03.jpg",
+          "bytes": 220872
+        },
+        {
+          "file": "05-ben-ngoai.jpg",
+          "category": "exterior",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Dietmar Rabich",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Los_Angeles_(California,_USA),_Westin_Bonaventure_Hotel_--_2012_--_5255.jpg",
+          "originalFile": "File:Los Angeles (California, USA), Westin Bonaventure Hotel -- 2012 -- 5255.jpg",
+          "bytes": 291172
+        }
+      ]
+    },
+    {
+      "name": "Mây Ngàn",
+      "airport": "VKG",
+      "images": [
+        {
+          "file": "01-phong-ngu.jpg",
+          "category": "bedroom",
+          "license": "CC BY-SA 3.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+          "author": "Ahbmamiat",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Banquet_Room_interior,_Brother_Hotel_20130212.jpg",
+          "originalFile": "File:Banquet Room interior, Brother Hotel 20130212.jpg",
+          "bytes": 241460
+        },
+        {
+          "file": "02-sanh.jpg",
+          "category": "lobby",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Dev Jadiya",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Reception_lobby_of_Trunk_and_Trolley_Hotel,_venue_for_OKI_Train_the_Trainer_2026,_Hyderabad.jpg",
+          "originalFile": "File:Reception lobby of Trunk and Trolley Hotel, venue for OKI Train the Trainer 2026, Hyderabad.jpg",
+          "bytes": 391384
+        },
+        {
+          "file": "03-phong-tam.jpg",
+          "category": "bathroom",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Nadiaweb83",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Suite_bathroom_Nadiya_hotel.jpg",
+          "originalFile": "File:Suite bathroom Nadiya hotel.jpg",
+          "bytes": 361282
+        },
+        {
+          "file": "04-nha-hang.jpg",
+          "category": "dining",
+          "license": "CC BY-SA 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+          "author": "Kim",
+          "credit": "https://www.flickr.com/photos/thegirlsny/7811302420/",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Breakfast_buffet_Marriott_Hotel_Lima_06.jpg",
+          "originalFile": "File:Breakfast buffet Marriott Hotel Lima 06.jpg",
+          "bytes": 288354
+        },
+        {
+          "file": "05-ben-ngoai.jpg",
+          "category": "exterior",
+          "license": "CC BY-SA 3.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+          "author": "Diego Delso",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Hotel_Dusit_Thani,_Bangkok,_Tailandia,_2013-08-22,_DD_01.jpg",
+          "originalFile": "File:Hotel Dusit Thani, Bangkok, Tailandia, 2013-08-22, DD 01.jpg",
+          "bytes": 474101
+        }
+      ]
+    },
+    {
+      "name": "Mây Ngàn cơ sở 2",
+      "airport": "VKG",
+      "images": [
+        {
+          "file": "01-phong-ngu.jpg",
+          "category": "bedroom",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Yelderberry ( talk )",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Hotel_Room_Interior_2026-10-13_1.jpeg",
+          "originalFile": "File:Hotel Room Interior 2026-10-13 1.jpeg",
+          "bytes": 302727
+        },
+        {
+          "file": "02-sanh.jpg",
+          "category": "lobby",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Hotelabhaypalace",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Hotel_Abhay_Palace_Lobby_Reception.jpg",
+          "originalFile": "File:Hotel Abhay Palace Lobby Reception.jpg",
+          "bytes": 125250
+        },
+        {
+          "file": "03-phong-tam.jpg",
+          "category": "bathroom",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Wolfmann",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Hotel_room_toilet_(bathroom)_with_hand_wash_sink,_mirror,_waste_bin,_toilet,_etc.,_in_Bergen,_Norway_2018-03-16_B.jpg",
+          "originalFile": "File:Hotel room toilet (bathroom) with hand wash sink, mirror, waste bin, toilet, etc., in Bergen, Norway 2018-03-16 B.jpg",
+          "bytes": 565335
+        },
+        {
+          "file": "04-nha-hang.jpg",
+          "category": "dining",
+          "license": "CC BY-SA 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+          "author": "Kim",
+          "credit": "https://www.flickr.com/photos/thegirlsny/7811308064/",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Breakfast_buffet_Marriott_Hotel_Lima_04.jpg",
+          "originalFile": "File:Breakfast buffet Marriott Hotel Lima 04.jpg",
+          "bytes": 300228
+        },
+        {
+          "file": "05-ben-ngoai.jpg",
+          "category": "exterior",
+          "license": "CC BY-SA 3.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+          "author": "Hoispenard",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:HK_TST_Peninsula_Hotel_Hong_Kong_outside_carpark_view_Prada_shop_windows_Oct-2012.JPG",
+          "originalFile": "File:HK TST Peninsula Hotel Hong Kong outside carpark view Prada shop windows Oct-2012.JPG",
+          "bytes": 272214
+        }
+      ]
+    },
+    {
+      "name": "Mây Ngàn cơ sở 3",
+      "airport": "VCS",
+      "images": [
+        {
+          "file": "01-phong-ngu.jpg",
+          "category": "bedroom",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Yelderberry ( talk )",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Hotel_Room_Interior_2026-10-13_3.jpg",
+          "originalFile": "File:Hotel Room Interior 2026-10-13 3.jpg",
+          "bytes": 205721
+        },
+        {
+          "file": "02-sanh.jpg",
+          "category": "lobby",
+          "license": "Public domain",
+          "licenseUrl": "",
+          "author": "Ammodramus",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Arrow_Hotel_interior_lobby_3.1.JPG",
+          "originalFile": "File:Arrow Hotel interior lobby 3.1.JPG",
+          "bytes": 411093
+        },
+        {
+          "file": "03-phong-tam.jpg",
+          "category": "bathroom",
+          "license": "CC BY 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+          "author": "Tony Webster from Minneapolis, Minnesota, United States",
+          "credit": "Hotel Room Toilet Paper Roll Fold",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Hotel_Room_Toilet_Paper_Roll_Folded_(42016671980).jpg",
+          "originalFile": "File:Hotel Room Toilet Paper Roll Folded (42016671980).jpg",
+          "bytes": 172256
+        },
+        {
+          "file": "04-nha-hang.jpg",
+          "category": "dining",
+          "license": "CC BY 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+          "author": "Heidi Meudt",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Watermelon_and_guava_Hotel_Nikko_breakfast_buffet_Kaohsiung_May_2026.jpg",
+          "originalFile": "File:Watermelon and guava Hotel Nikko breakfast buffet Kaohsiung May 2026.jpg",
+          "bytes": 321057
+        },
+        {
+          "file": "05-ben-ngoai.jpg",
+          "category": "exterior",
+          "license": "CC BY-SA 3.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+          "author": "Ad Meskens",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Breakwater_Hotel_Miami_2.jpg",
+          "originalFile": "File:Breakwater Hotel Miami 2.jpg",
+          "bytes": 484638
+        }
+      ]
+    },
+    {
+      "name": "Suối Mơ",
+      "airport": "CAH",
+      "images": [
+        {
+          "file": "01-phong-ngu.jpg",
+          "category": "bedroom",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Yelderberry ( talk )",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Hotel_Room_Interior_2026-10-13_2.jpg",
+          "originalFile": "File:Hotel Room Interior 2026-10-13 2.jpg",
+          "bytes": 291913
+        },
+        {
+          "file": "02-sanh.jpg",
+          "category": "lobby",
+          "license": "Public domain",
+          "licenseUrl": "",
+          "author": "Ammodramus",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Arrow_Hotel_interior_lobby_3.2.JPG",
+          "originalFile": "File:Arrow Hotel interior lobby 3.2.JPG",
+          "bytes": 379452
+        },
+        {
+          "file": "03-phong-tam.jpg",
+          "category": "bathroom",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Wolfmann",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Hotel_room_toilet_(bathroom)_with_hand_wash_sink,_mirror,_waste_bin,_toilet,_etc.,_in_Bergen,_Norway_2018-03-16_A._Also_wall_and_floor_tiles.jpg",
+          "originalFile": "File:Hotel room toilet (bathroom) with hand wash sink, mirror, waste bin, toilet, etc., in Bergen, Norway 2018-03-16 A. Also wall and floor tiles.jpg",
+          "bytes": 479655
+        },
+        {
+          "file": "04-nha-hang.jpg",
+          "category": "dining",
+          "license": "CC BY 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+          "author": "Heidi Meudt",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Ice_cream_at_Hotel_Nikko_breakfast_buffet_Kaohsiung_May_2026.jpg",
+          "originalFile": "File:Ice cream at Hotel Nikko breakfast buffet Kaohsiung May 2026.jpg",
+          "bytes": 318024
+        },
+        {
+          "file": "05-ben-ngoai.jpg",
+          "category": "exterior",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "© 1971markus",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Hotel_Kasererbr%C3%A4u,_Salzburg_(1).jpg",
+          "originalFile": "File:Hotel Kasererbräu, Salzburg (1).jpg",
+          "bytes": 286472
+        }
+      ]
+    },
+    {
+      "name": "Suối Mơ cơ sở 2",
+      "airport": "CAH",
+      "images": [
+        {
+          "file": "01-phong-ngu.jpg",
+          "category": "bedroom",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Yelderberry ( talk )",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Hotel_Room_Interior_2026-10-13_1.jpg",
+          "originalFile": "File:Hotel Room Interior 2026-10-13 1.jpg",
+          "bytes": 855859
+        },
+        {
+          "file": "02-sanh.jpg",
+          "category": "lobby",
+          "license": "CC BY-SA 3.0",
+          "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+          "author": "Hotel le Plaza",
+          "credit": "Hotel le Plaza",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Reception_lobby.jpg",
+          "originalFile": "File:Reception lobby.jpg",
+          "bytes": 380932
+        },
+        {
+          "file": "03-phong-tam.jpg",
+          "category": "bathroom",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Wolfmann",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Hotel_room_toilet_(bathroom)_with_hand_wash_sink,_mirror,_waste_bin,_toilet,_etc.,_in_Bergen,_Norway_2018-03-16_E._Also_wall_and_floor_tiles.jpg",
+          "originalFile": "File:Hotel room toilet (bathroom) with hand wash sink, mirror, waste bin, toilet, etc., in Bergen, Norway 2018-03-16 E. Also wall and floor tiles.jpg",
+          "bytes": 409177
+        },
+        {
+          "file": "04-nha-hang.jpg",
+          "category": "dining",
+          "license": "CC BY 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+          "author": "Heidi Meudt",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Cat_buns_Hotel_Nikko_breakfast_buffet_Kaohsiung_May_2026.jpg",
+          "originalFile": "File:Cat buns Hotel Nikko breakfast buffet Kaohsiung May 2026.jpg",
+          "bytes": 519084
+        },
+        {
+          "file": "05-ben-ngoai.jpg",
+          "category": "exterior",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Dietmar Rabich",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Los_Angeles_(California,_USA),_Westin_Bonaventure_Hotel_--_2012_--_5259.jpg",
+          "originalFile": "File:Los Angeles (California, USA), Westin Bonaventure Hotel -- 2012 -- 5259.jpg",
+          "bytes": 279191
+        }
+      ]
+    },
+    {
+      "name": "Suối Mơ cơ sở 3",
+      "airport": "DIN",
+      "images": [
+        {
+          "file": "01-phong-ngu.jpg",
+          "category": "bedroom",
+          "license": "CC BY 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+          "author": "Thomas Duesing",
+          "credit": "https://www.flickr.com/photos/tfduesing/8340961562/",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Siena_-_hotel_room_-_2012-5.jpg",
+          "originalFile": "File:Siena - hotel room - 2012-5.jpg",
+          "bytes": 366115
+        },
+        {
+          "file": "02-sanh.jpg",
+          "category": "lobby",
+          "license": "CC BY 3.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+          "author": "Ádám Fejes",
+          "credit": "https://web.archive.org/web/20161012083411/http://www.panoramio.com/photo/12423485",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Hotel_El_Mouradi_Skanes_Beach_Reception_-_panoramio.jpg",
+          "originalFile": "File:Hotel El Mouradi Skanes Beach Reception - panoramio.jpg",
+          "bytes": 909441
+        },
+        {
+          "file": "03-phong-tam.jpg",
+          "category": "bathroom",
+          "license": "CC BY-SA 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+          "author": "Cheng-en Cheng",
+          "credit": "https://www.flickr.com/photos/rail02000/14158961442/",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:2013-09-01_a_hotel_room_toilet_in_Hiroshima.jpg",
+          "originalFile": "File:2013-09-01 a hotel room toilet in Hiroshima.jpg",
+          "bytes": 313398
+        },
+        {
+          "file": "04-nha-hang.jpg",
+          "category": "dining",
+          "license": "CC BY 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+          "author": "Heidi Meudt",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Hotel_Nikko_breakfast_buffet_Kaohsiung_May_2026.jpg",
+          "originalFile": "File:Hotel Nikko breakfast buffet Kaohsiung May 2026.jpg",
+          "bytes": 741863
+        },
+        {
+          "file": "05-ben-ngoai.jpg",
+          "category": "exterior",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Sdkb",
+          "credit": "Own work",
+          "sourcePage": "https://commons.wikimedia.org/wiki/File:Trademark_Hotel_entrance_during_Wikimania_2025.jpg",
+          "originalFile": "File:Trademark Hotel entrance during Wikimania 2025.jpg",
+          "bytes": 480706
+        }
+      ]
+    }
+  ]
+}

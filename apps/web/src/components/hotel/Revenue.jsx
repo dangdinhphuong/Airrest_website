@@ -40,6 +40,7 @@ const isTotal = (r) => r.id === '__total';
 
 function HotelReport({ q, groupBy }) {
   const { state } = useApp();
+  const [showEmpty, setShowEmpty] = useState(false);
   const hotelId = state.session.hotelId;
   const r = useLoad(() => getHotelRevenue({ hotelId, ...q, groupBy }), [hotelId, q.from, q.to, groupBy]);
   const d = r.data;
@@ -47,11 +48,15 @@ function HotelReport({ q, groupBy }) {
   if (r.err) return <ErrorState onRetry={r.reload}>{describeError(r.err)}</ErrorState>;
   if (!d) return null;
   const t = d.totals;
+  const activeItems = d.items.filter((item) => [item.bookings, item.realizedVnd, item.expectedVnd, item.serviceFeeRealizedVnd, item.serviceFeeExpectedVnd].some((value) => Number(value) !== 0));
+  const tableItems = showEmpty ? d.items : activeItems;
   return (
     <>
       <Kpi items={[['Số đơn', t.bookings, 'rv-k-bk'], ['Đã thực hiện', money(t.realizedVnd), 'rv-k-real'], ['Dự kiến', money(t.expectedVnd), 'rv-k-exp'], ['Phí dịch vụ (đã thực hiện)', money(t.serviceFeeRealizedVnd), 'rv-k-fee'], ['Phí dịch vụ (dự kiến)', money(t.serviceFeeExpectedVnd)]]} />
       <Bars items={d.items} />
-      <DataTable testid="rv-table" rowTestid="rv-row" rows={withTotal(d.items, t, 'Tổng cộng')} rowKey={(x) => x.bucket} rowClass={(x) => (isTotal(x) ? 'row-total' : '')}
+      <label className="row-actions"><input type="checkbox" checked={showEmpty} onChange={(e) => setShowEmpty(e.target.checked)} /> Hiển thị cả kỳ không có phát sinh</label>
+      {!activeItems.length && <p className="muted">Không có đơn hoặc doanh thu phát sinh trong khoảng đã chọn.</p>}
+      <DataTable testid="rv-table" rowTestid="rv-row" rows={withTotal(tableItems, t, 'Tổng cộng')} rowKey={(x) => x.bucket} rowClass={(x) => (isTotal(x) ? 'row-total' : '')}
         columns={[{ key: 'b', header: groupBy === 'month' ? 'Tháng' : 'Ngày', render: (x) => (isTotal(x) ? <strong>{x.bucket}</strong> : x.bucket) }, ...moneyCols]} />
       <h2>Quyết toán</h2>
       <p className="muted">Các kỳ (tháng) Airrest đã chốt chi trả trùng khoảng ngày chọn; tính theo cả tháng của kỳ, không cắt theo ngày lẻ.</p>

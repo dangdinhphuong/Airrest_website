@@ -15,7 +15,7 @@ run('tích hợp: thanh toán SePay (mock) — link, trang checkout, IPN, idempo
   let n = 0;
   const day = 86400_000;
 
-  const book = (h = hotelId, r = roomTypeId) => {
+  const book = (h = hotelId, r = roomTypeId, email?: string) => {
     const off = 2 + n;
     return request(app)
       .post('/api/v1/bookings')
@@ -23,7 +23,7 @@ run('tích hợp: thanh toán SePay (mock) — link, trang checkout, IPN, idempo
       .send({
         hotelId: h, roomTypeId: r,
         from: new Date(Date.now() + off * day).toISOString(), to: new Date(Date.now() + (off + 1) * day).toISOString(),
-        guest: { fullName: 'Khách SePay', phone: '0912345678' },
+        guest: { fullName: 'Khách SePay', phone: '0912345678', ...(email && { email }) },
         paymentMethod: 'SEPAY',
       });
   };
@@ -82,7 +82,9 @@ run('tích hợp: thanh toán SePay (mock) — link, trang checkout, IPN, idempo
   });
 
   it('IPN ORDER_PAID: CONFIRMED, lưu mã giao dịch SePay; IPN lặp idempotent (1 payment SUCCEEDED, 3 dòng sổ cái)', async () => {
-    const { b, p } = await payOf((await book()).body.booking.code);
+    const { b, p } = await payOf((await book(hotelId, roomTypeId, 'passenger@example.com')).body.booking.code);
+    expect(b).not.toHaveProperty('accountId'); // Khách chưa đăng nhập có thể đăng ký sau, rồi nhận đơn bằng mã và SĐT.
+    expect(await count('accounts', 'lower(contact_email) = $1', ['passenger@example.com'])).toBe(0);
     const body = buildSepayIpn({ invoice: p.gateway.orderId, amount: p.amountVnd, success: true, transactionId: 'tx-123' });
     const r1 = await ipn(body);
     expect(r1.status).toBe(200);
@@ -92,13 +94,19 @@ run('tích hợp: thanh toán SePay (mock) — link, trang checkout, IPN, idempo
     expect(await count('ledger_entries', 'booking_id = $1', [b.id])).toBe(3);
     expect(await count('payments', "booking_id = $1 AND status = 'SUCCEEDED'", [b.id])).toBe(1);
     expect((await payOf(b.code)).p.gateway.sepayTransactionId).toBe('tx-123');
+    expect(await count('email_outbox', 'booking_id = $1 AND template = $2', [b.id, 'booking-paid'])).toBe(1);
+    const mail = await one('SELECT to_email, subject, body_text, status FROM email_outbox WHERE booking_id = $1 AND template = $2', [b.id, 'booking-paid']);
+    expect(mail).toMatchObject({ toEmail: 'passenger@example.com', status: 'PENDING' });
+    expect(mail.bodyText).toContain(b.code);
+    expect(mail.bodyText).toContain('/tai-khoan/don-dat-phong');
   });
 
   it('lệch tiền: không xác nhận, ghi anomaly AMOUNT_MISMATCH', async () => {
-    const { b, p } = await payOf((await book()).body.booking.code);
+    const { b, p } = await payOf((await book(hotelId, roomTypeId, 'passenger@example.com')).body.booking.code);
     expect((await ipn(buildSepayIpn({ invoice: p.gateway.orderId, amount: p.amountVnd - 1000, success: true, transactionId: 'tx-9' }))).status).toBe(200);
     expect(await status(b.id)).toBe('PENDING_PAYMENT');
     expect((await payOf(b.code)).p.anomaly?.kind).toBe('AMOUNT_MISMATCH');
+    expect(await count('email_outbox', 'booking_id = $1 AND template = $2', [b.id, 'booking-paid'])).toBe(0);
   });
 
   it('TRANSACTION_VOID, mã đơn lạ, thiếu số tiền: trả 200, không đổi trạng thái', async () => {

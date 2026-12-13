@@ -1,6 +1,7 @@
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../api/app';
+import { AIRPORTS } from '../data/airports';
 import { vnToday } from '../services/flights/flights.service';
 import { seedFlights } from '../services/flights/flightSeed';
 import { closeDb, db, freshDb } from './support/db';
@@ -38,6 +39,22 @@ run('tích hợp: bảng chuyến bay công khai GET /api/v1/flights', () => {
     const all = await get(`/api/v1/flights?date=${D}`);
     expect(all.body.airport).toBeNull();
     expect(all.body.items.some((f: any) => f.origin === 'HAN') && all.body.items.some((f: any) => f.origin === 'SGN')).toBe(true);
+  });
+
+  it('tạo dữ liệu demo công khai gồm cả đúng giờ và trễ từ 15 phút đến 48 giờ', async () => {
+    const first = await request(app)
+      .post(`/api/v1/flights/demo-data?airport=CXR&date=${D}&direction=departures`)
+      .set(guestIp(++ip + 25));
+    expect(first.status).toBe(201);
+    expect(first.body).toMatchObject({ airport: 'CXR', date: D, direction: 'departures', count: 10, ontime: 5, delayed: 5, skipped: 0 });
+    expect(first.body.items.filter((f: any) => f.status === 'ONTIME')).toHaveLength(5);
+    const delayed = first.body.items.filter((f: any) => f.status === 'DELAYED');
+    expect(delayed).toHaveLength(5);
+    expect(delayed.every((f: any) => f.delayMinutes >= 15 && f.delayMinutes <= 2880)).toBe(true);
+    expect(first.body.items.every((f: any) => f.origin === 'CXR')).toBe(true);
+    const vietnamIata = new Set(AIRPORTS.map((a) => a.iata));
+    expect(first.body.items.filter((f: any) => vietnamIata.has(f.dest))).toHaveLength(5);
+    expect(first.body.items.filter((f: any) => !vietnamIata.has(f.dest))).toHaveLength(5);
   });
 
   it('lọc trạng thái', async () => {

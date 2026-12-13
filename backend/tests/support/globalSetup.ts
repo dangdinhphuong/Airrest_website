@@ -13,7 +13,7 @@ export default async function setup() {
   }
   const dir = mkdtempSync(join(tmpdir(), 'airrest-pg-'));
   const port = 54000 + Math.floor(Math.random() * 1000);
-  const pg = new EmbeddedPostgres({ databaseDir: dir, user: 'postgres', password: 'postgres', port, persistent: false, onLog: () => undefined, onError: () => undefined });
+  const pg = new EmbeddedPostgres({ databaseDir: dir, user: 'postgres', password: 'postgres', port, persistent: false, initdbFlags: ['--encoding=UTF8', '--locale=C'], onLog: () => undefined, onError: () => undefined });
   await pg.initialise();
   await pg.start();
   await pg.createDatabase('airrest_test');

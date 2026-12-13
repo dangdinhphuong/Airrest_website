@@ -45,7 +45,13 @@ export default function TripMap({ route, position, pickupLabel = 'Điểm đón'
   useEffect(() => {
     const c = ctx.current;
     c.move = () => {
-      if (!c.ready || !position) return;
+      if (!c.ready) return;
+      if (!position) {
+        cancelAnimationFrame(c.raf);
+        c.car?.remove();
+        c.car = null;
+        return;
+      }
       const to = [position.lat, position.lng];
       if (!c.car) { c.car = c.L.marker(to, { icon: carIcon(c.L), zIndexOffset: 1000 }).addTo(c.map); return; }
       cancelAnimationFrame(c.raf);
