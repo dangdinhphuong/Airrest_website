@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { api, setAuthToken, setGuestToken } from '../lib/api';
 import { getSupabaseAuth, signOutGoogle } from '../lib/googleAuth';
 import { claimGuestBooking, readGuestBookingClaims, removeGuestBookingClaim } from '../data/user';
-import { takeBookingLogin, wantsBookingLogin } from '../data/user';
+import { afterLoginPath, takeBookingLogin, wantsBookingLogin } from '../data/user';
 import { RequiredMark } from '../components/ui';
 
 function callbackError(url) {
@@ -36,7 +36,7 @@ export default function GoogleCallback() {
       setPhase('claim-error');
       return;
     }
-    window.location.replace(takeBookingLogin() ? '/tai-khoan/don-dat-phong' : '/tai-khoan');
+    window.location.replace(afterLoginPath());
   };
 
   useEffect(() => {
@@ -97,7 +97,7 @@ export default function GoogleCallback() {
     }
     setBookings(failed);
     if (!failed.length) {
-      window.location.replace(takeBookingLogin() ? '/tai-khoan/don-dat-phong' : '/tai-khoan');
+      window.location.replace(afterLoginPath());
     } else {
       setMessage(`Còn ${failed.length} đơn chưa liên kết được. Bạn có thể vào Tài khoản và nhập lại mã đặt phòng cùng số điện thoại.`);
     }

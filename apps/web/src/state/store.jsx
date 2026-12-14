@@ -4,7 +4,6 @@ import { getGuestToken, hasStaffToken, setAuthToken, setGuestToken, setOnUnautho
 import { fetchMe } from '../data/user';
 import { restoreStaff } from '../data/auth';
 import { areasOf } from '../lib/access';
-import { setTrackPrefill } from '../screens/user/data';
 import { parsePath, pathOf } from '../lib/routes';
 
 // Trạng thái toàn ứng dụng trong bộ nhớ trang. Chỉ token KHÁCH được lưu sessionStorage (lib/api.js); phiên nhân sự không bao giờ ghi ra ngoài bộ nhớ. Dữ liệu nghiệp vụ lấy từ API ở data/*.
@@ -16,6 +15,8 @@ const initial = {
   loginAs: null,         // 'admin': màn đăng nhập mở sẵn tab Nhân sự (đi từ Cổng quản trị & đối tác)
   session: null,         // nhân sự: { id, name, type, permissions, hotelId, area }; token ở lib/api.js
   booting: hasStaffToken(), // đang khôi phục phiên nhân sự sau khi tải lại trang
+  trackCode: null,       // mã đơn đang xem ở /tra-cuu/<mã>
+  userBooting: !!getGuestToken(), // đang khôi phục phiên khách sau khi tải lại trang (chưa biết đã đăng nhập hay chưa)
   user: null,            // hành khách đăng nhập: { id, username, name }; token ở lib/api.js (sessionStorage)
 };
 
@@ -23,10 +24,11 @@ const keepAuth = (s) => ({ session: s.session, user: s.user });
 
 function reducer(s, a) {
   switch (a.type) {
-    case 'go': return { ...s, screen: a.screen, loginAs: a.loginAs ?? null }; // loginAs: 'admin' = mở sẵn tab Nhân sự ở màn đăng nhập
+    case 'go': return { ...s, screen: a.screen, loginAs: a.loginAs ?? null, trackCode: a.trackCode ?? null }; // loginAs: 'admin' = mở sẵn tab Nhân sự ở màn đăng nhập
     case 'goLookup': return { ...s, screen: 'home' };
     case 'setBrowseAirport': return { ...s, browseAirport: a.airport };
-    case 'route': return { ...s, screen: a.screen, propertyId: a.propertyId ?? s.propertyId, partnerTab: a.partnerTab !== undefined ? a.partnerTab : s.partnerTab };
+    case 'userBootDone': return s.userBooting ? { ...s, userBooting: false } : s;
+    case 'route': return { ...s, screen: a.screen, trackCode: a.trackCode ?? null, propertyId: a.propertyId ?? s.propertyId, partnerTab: a.partnerTab !== undefined ? a.partnerTab : s.partnerTab };
     case 'openProperty': return { ...s, propertyId: a.id, screen: 'detail' };
     case 'partnerTab': return { ...s, partnerTab: a.id };
     case 'login': return { ...s, partnerTab: null, session: a.session, user: null, screen: a.session.area };
@@ -52,12 +54,9 @@ const routeNow = () => parsePath(window.location.pathname, window.location.hash,
 
 export function AppProvider({ children }) {
   const [state, dispatch] = useReducer(reducer, initial, (init) => {
-    if (window.location.pathname.startsWith('/tra-cuu')) { // link trong email: /tra-cuu?code=AR-XXXXXXXX hoặc NH-XXXXXXXX
-      const code = new URLSearchParams(window.location.search).get('code');
-      if (code) setTrackPrefill(code.trim().slice(0, 40));
-    }
     const r = routeNow();
-    return r ? { ...init, ...r } : init;
+    const legacy = window.location.pathname === '/tra-cuu' ? new URLSearchParams(window.location.search).get('code')?.trim().toUpperCase() : null; // link email cũ /tra-cuu?code=AR-XXXXXXXX
+    return r ? { ...init, ...r, ...(/^AR-[0-9A-Z]{8}$/.test(legacy ?? '') && { trackCode: legacy }) } : init;
   });
 
   // Đồng bộ màn hình với đường dẫn (mỗi màn một link) để nút Quay lại và tải lại trang hoạt động.
@@ -70,7 +69,7 @@ export function AppProvider({ children }) {
       window.history[synced.current ? 'pushState' : 'replaceState'](null, '', want);
     }
     synced.current = true;
-  }, [state.screen, state.propertyId, state.partnerTab, state.screen === 'stays' && state.browseAirport]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [state.screen, state.propertyId, state.trackCode, state.partnerTab, state.screen === 'stays' && state.browseAirport]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const onPop = () => dispatch({ type: 'route', ...(routeNow() ?? { screen: 'home' }) });
     window.addEventListener('popstate', onPop);
@@ -100,7 +99,7 @@ export function AppProvider({ children }) {
   const restored = useRef(false);
   useEffect(() => {
     let alive = true;
-    if (!getGuestToken()) { restored.current = true; return undefined; }
+    if (!getGuestToken()) { restored.current = true; dispatch({ type: 'userBootDone' }); return undefined; }
     fetchMe().then((u) => { if (alive) dispatch({ type: 'restoreUser', user: u }); })
       .catch((e) => {
         if (e?.status === 401 || e?.status === 403 || e?.name !== 'ApiError') {
@@ -108,7 +107,7 @@ export function AppProvider({ children }) {
           if (e?.status !== 401) void signOutGoogle().catch(() => undefined);
         }
       })
-      .finally(() => { restored.current = true; });
+      .finally(() => { restored.current = true; dispatch({ type: 'userBootDone' }); });
     return () => { alive = false; };
   }, []);
   // Hết phiên khách (đăng xuất, 401, đăng nhập nhân sự) thì xóa token khách.

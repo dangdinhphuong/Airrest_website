@@ -84,6 +84,19 @@ const finalize = <T extends { rooms?: Array<Omit<LineOut, 'qty'> & { qty?: numbe
   return { ...rest, rooms: lines, from: from as Date, to: to as Date };
 };
 
+// Quyền lợi sân bay (subsidy): hành khách khai để đối chiếu dữ liệu sân bay. Người lớn: họ tên, CCCD, mã chuyến, tuổi, giới tính. Trẻ em: họ tên, tuổi, giới tính.
+export const benefitPassengerSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('ADULT'), fullName: z.string().trim().min(2).max(100), citizenId: z.string().trim().regex(/^\d{12}$/, 'CCCD phải gồm đúng 12 chữ số'), flightCode: z.string().trim().toUpperCase().min(3).max(8), age: z.number().int().min(0).max(120), gender: z.enum(['MALE', 'FEMALE']) }).strict(),
+  z.object({ type: z.literal('CHILD'), fullName: z.string().trim().min(2).max(100), age: z.number().int().min(0).max(17), gender: z.enum(['MALE', 'FEMALE']) }).strict(),
+]);
+export type BenefitPassenger = z.infer<typeof benefitPassengerSchema>;
+export const benefitRequestSchema = z.object({
+  flightCode: z.string().trim().toUpperCase().regex(/^[A-Z]{2}[0-9]{1,4}$/),
+  flightDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  passengers: z.array(benefitPassengerSchema).min(1).max(30),
+}).strict();
+export type BenefitRequest = z.infer<typeof benefitRequestSchema>;
+
 export const createBookingBody = z
   .object({
     hotelId: uuid,
@@ -92,6 +105,7 @@ export const createBookingBody = z
     children: z.number().int().min(0).max(30).default(0), // trẻ em nằm TRONG `guests` (guests = người lớn + trẻ em); không dùng riêng cho sức chứa/xe
     shuttle: bookingShuttleBody.optional(),
     paymentMethod: z.enum(['AT_HOTEL', 'SEPAY']).default('AT_HOTEL'),
+    benefit: benefitRequestSchema.optional(), // đăng ký ưu đãi sân bay; server xác minh lại, không tin số tiền client
     from: z.coerce.date().optional(),
     to: z.coerce.date().optional(),
     guest: z.object({
@@ -115,6 +129,7 @@ export const bookingQuoteBody = z
     hotelId: uuid,
     ...roomsFields,
     shuttle: bookingShuttleBody.optional(),
+    benefit: benefitRequestSchema.optional(),
     from: z.coerce.date().optional(),
     to: z.coerce.date().optional(),
   })

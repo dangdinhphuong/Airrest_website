@@ -318,6 +318,8 @@ export async function placeBatch(p: { auth: AuthContext; flightId: string; passe
   try {
     batchId = await withTransaction(async (tx) => {
       await tx.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`delay-flight:${p.flightId}`]);
+      await tx.query('SELECT id FROM delay_flight_pax WHERE id = ANY($1::uuid[]) ORDER BY id FOR UPDATE', [c.pax.map((x) => x.id)]); // cùng khóa với đặt phòng có subsidy: hai nguồn tài trợ không thể cùng chiếm một hành khách
+      if ((await tx.query('SELECT 1 FROM booking_subsidy_passengers WHERE active AND pax_id = ANY($1::uuid[]) LIMIT 1', [c.pax.map((x) => x.id)])).rows.length) throw new AppError(409, 'PAX_ALREADY_SUBSIDIZED', 'Có hành khách đang hưởng ưu đãi subsidy ở một đơn đặt phòng khác, không đặt thêm bằng nguồn đơn vị chi trả');
       const taken = (await tx.query('SELECT 1 FROM delay_flight_pax p JOIN delay_groups g ON g.id = p.group_id JOIN delay_batches b ON b.id = g.batch_id WHERE p.id = ANY($1::uuid[]) AND g.status = ANY($2) AND b.status <> $3 LIMIT 1', [c.pax.map((x) => x.id), LIVE_GROUP, 'CANCELLED'])).rows.length;
       if (taken) throw new AppError(409, 'PAX_ALREADY_PLACED', 'Có hành khách đã có đơn phòng hiệu lực cho chuyến này');
       const id = (await tx.query<{ id: string }>(

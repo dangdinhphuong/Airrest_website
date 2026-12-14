@@ -3,14 +3,14 @@ import {
   ArrowLeft, CalendarDays, Car, Check, CheckCircle2, Clock3, Headphones, Hotel, LogOut, MapPin, RefreshCw, Search, Send, ShieldCheck, Star, UserRound,
 } from 'lucide-react';
 import { useApp } from '../../state/store';
-import { readGuestBookingClaims, setBookingLogin } from '../../data/user';
+import { getMyBooking, readGuestBookingClaims, setBookingLogin, setLoginReturn } from '../../data/user';
 import { ATTACH, airportName, attachFile, claimGuestBooking, createTicket, describeApiError, getHotel, getPaymentLink, listAirports, lookupBooking, lookupBookingFull, lookupGroup, lookupTicket, replyTicket, simulateSepayPayment, readLastBooking, clearLastBooking, removeGuestBookingClaim, saveLastBooking, PAY_LABEL, changePassword, describeAuthError, listMyBookings, PASSWORD_MIN, PASSWORD_MAX } from '../../data/user';
 import { money } from '../../lib/time';
 import BookingActions from './BookingActions';
 import ShuttleTracker from './ShuttleTracker';
 import { endLabel, hhmm } from './HourlyPicker';
 import { normalizeGroup, parseGroupQuery } from './groupLookup';
-import { parseTrack, scrollToId, setTrackPrefill, takeSupportPrefill, takeTicketPrefill, takeTrackPrefill, statusCopy, statusTone } from './data';
+import { parseTrack, scrollToId, takeSupportPrefill, takeTicketPrefill, statusCopy, statusTone } from './data';
 import { EditProfile, MyTickets } from './AccountSections';
 import { ACCOUNT_TABS, DEFAULT_TAB, tabLabel } from './accountTabs';
 import { FavoritesPanel, NotificationsPanel, VouchersPanel } from './AccountExtras';
@@ -65,7 +65,7 @@ function PhoneGate({ onUnlock }) {
   );
 }
 
-function BookingDetail({ b, phone, track, onPay, payError, onRelookup, onUnlock }) {
+function BookingDetail({ b, phone, track, onPay, payError, onRelookup, onUnlock, fromOrders = false }) {
   const go = useGo();
   const lines = b.lines?.length ? b.lines : [{ roomTypeName: b.roomTypeName, qty: b.qty ?? 1 }]; // đơn nhiều loại phòng: một dòng mỗi loại
   const rooms = lines.reduce((n, l) => n + (l.qty ?? 1), 0);
@@ -85,7 +85,6 @@ function BookingDetail({ b, phone, track, onPay, payError, onRelookup, onUnlock 
         <div className="tw:flex tw:gap-3 tw:rounded-xl tw:bg-slate-50 tw:p-4"><Hotel className="tw:shrink-0 tw:text-blue-600" /><div><small className="tw:text-slate-500">Nơi nghỉ</small><p className="tw:mt-1 tw:text-sm tw:font-bold">{b.hotel?.name}</p><ul data-testid="detail-lines" className="tw:text-xs tw:text-slate-500">{lines.map((l, i) => <li key={`${l.roomTypeId ?? i}-${l.kind ?? 'NIGHT'}`}>{lineText(l)}</li>)}</ul><p data-testid="detail-guests" className="tw:mt-1 tw:text-xs tw:text-slate-600">{b.guests ?? 1} người{b.children > 0 ? ` (trong đó ${b.children} trẻ em)` : ''} · {rooms} phòng</p></div></div>
         <div className="tw:flex tw:gap-3 tw:rounded-xl tw:bg-slate-50 tw:p-4"><CalendarDays className="tw:shrink-0 tw:text-blue-600" /><div><small className="tw:text-slate-500">{b.stay.type === 'HOURLY' ? 'Thời gian ở (theo giờ)' : 'Thời gian lưu trú'}</small><p data-testid="detail-stay" className="tw:mt-1 tw:text-xs tw:font-bold">{stayText(b)}</p></div></div>
       </div>
-      <div className="tw:mt-5 tw:divide-y tw:divide-slate-100 tw:rounded-xl tw:border tw:border-slate-200 tw:px-4 tw:text-xs"><div className="tw:flex tw:justify-between tw:py-3"><span className="tw:text-slate-500">Tiền phòng</span><span>{money(b.pricing.roomVnd)}</span></div>{(b.pricing.shuttleVnd > 0 || b.shuttle?.legCount > 0) && <div className="tw:flex tw:justify-between tw:py-3"><span className="tw:text-slate-500">Xe đưa đón{b.shuttle?.legCount ? ` (${b.shuttle.legCount} chiều)` : ''}</span><span>{b.pricing.shuttleVnd > 0 ? money(b.pricing.shuttleVnd) : 'Miễn phí'}</span></div>}<div className="tw:flex tw:justify-between tw:py-3"><span className="tw:text-slate-500">Phí dịch vụ</span><span>{money(b.pricing.serviceFeeVnd)}</span></div>{b.pricing.discountVnd > 0 && <div className="tw:flex tw:justify-between tw:py-3"><span className="tw:text-slate-500">Giảm giá</span><span>-{money(b.pricing.discountVnd)}</span></div>}<div className="tw:flex tw:justify-between tw:py-3"><span className="tw:text-slate-500">Tổng tiền</span><strong>{money(b.pricing.totalVnd)}</strong></div><div className="tw:flex tw:justify-between tw:py-3"><span className="tw:text-slate-500">Thanh toán</span><strong>{PAY_LABEL[b.payment.method] ?? b.payment.method} · {{ UNPAID: 'chưa thanh toán', PENDING: 'đang xử lý', PAID: 'đã thanh toán', PENDING_REFUND: 'đang chờ hoàn tiền', PARTIALLY_REFUNDED: 'đã hoàn một phần', REFUNDED: 'đã hoàn tiền' }[b.payment.status] ?? b.payment.status}</strong></div></div>
       <div className={`tw:mt-5 tw:flex tw:items-start tw:gap-3 tw:rounded-xl tw:p-4 ${terminal ? 'tw:bg-rose-50' : 'tw:bg-blue-50'}`}>
         <Clock3 className={`tw:shrink-0 ${terminal ? 'tw:text-rose-700' : 'tw:text-blue-600'}`} />
         <p className="tw:text-xs tw:leading-6 tw:text-slate-600">
@@ -100,9 +99,10 @@ function BookingDetail({ b, phone, track, onPay, payError, onRelookup, onUnlock 
       {payError && <p role="alert" className="tw:mt-3 tw:rounded-xl tw:bg-rose-50 tw:p-3 tw:text-xs tw:font-semibold tw:text-rose-700">{payError}</p>}
       {!terminal && !phone && b.shuttle?.legCount > 0 && <p role="note" data-testid="shuttle-teaser" className="tw:mt-4 tw:flex tw:items-start tw:gap-3 tw:rounded-xl tw:bg-amber-50 tw:p-4 tw:text-xs tw:leading-6 tw:text-amber-900"><Car className="tw:shrink-0" size={18} /><span><strong>Đơn này có đặt xe đưa đón ({b.shuttle.legCount} chiều).</strong> Nhập số điện thoại đã dùng khi đặt ở bên dưới để xem tiến trình, tài xế, biển số xe và bản đồ xe đang tới.</span></p>}
       {!terminal && !phone && <PhoneGate onUnlock={onUnlock} />}
-      {phone && <ShuttleTracker booking={b} phone={phone} initial={track} token={track.guestToken} onRelookup={onRelookup}>
-        {(refresh) => <BookingActions booking={b} phone={phone} onShuttleChange={refresh} />}
+      {phone && <ShuttleTracker booking={b} phone={phone} initial={track} token={track.guestToken} onRelookup={onRelookup} hideEvents={fromOrders}>
+        {(refresh) => <BookingActions booking={b} phone={phone} onShuttleChange={refresh} hideShuttleForm={fromOrders} />}
       </ShuttleTracker>}
+      <div className="tw:mt-5 tw:divide-y tw:divide-slate-100 tw:rounded-xl tw:border tw:border-slate-200 tw:px-4 tw:text-xs"><div className="tw:flex tw:justify-between tw:py-3"><span className="tw:text-slate-500">Tiền phòng</span><span>{money(b.pricing.roomVnd)}</span></div>{(b.pricing.shuttleVnd > 0 || b.shuttle?.legCount > 0) && <div className="tw:flex tw:justify-between tw:py-3"><span className="tw:text-slate-500">Xe đưa đón{b.shuttle?.legCount ? ` (${b.shuttle.legCount} chiều)` : ''}</span><span>{b.pricing.shuttleVnd > 0 ? money(b.pricing.shuttleVnd) : 'Miễn phí'}</span></div>}<div className="tw:flex tw:justify-between tw:py-3"><span className="tw:text-slate-500">Phí dịch vụ</span><span>{money(b.pricing.serviceFeeVnd)}</span></div>{b.pricing.discountVnd > 0 && <div className="tw:flex tw:justify-between tw:py-3"><span className="tw:text-slate-500">Giảm giá</span><span>-{money(b.pricing.discountVnd)}</span></div>}<div className="tw:flex tw:justify-between tw:py-3"><span className="tw:text-slate-500">Tổng tiền</span><strong>{money(b.pricing.totalVnd)}</strong></div><div className="tw:flex tw:justify-between tw:py-3"><span className="tw:text-slate-500">Thanh toán</span><strong>{PAY_LABEL[b.payment.method] ?? b.payment.method} · {{ UNPAID: 'chưa thanh toán', PENDING: 'đang xử lý', PAID: 'đã thanh toán', PENDING_REFUND: 'đang chờ hoàn tiền', PARTIALLY_REFUNDED: 'đã hoàn một phần', REFUNDED: 'đã hoàn tiền' }[b.payment.status] ?? b.payment.status}</strong></div></div>
       <div className="tw:mt-6 tw:flex tw:flex-col tw:gap-3 tw:sm:flex-row">
         <button type="button" onClick={() => go('support')} className="tw:flex tw:min-h-11 tw:flex-1 tw:items-center tw:justify-center tw:gap-2 tw:rounded-xl tw:border tw:border-blue-200 tw:text-xs tw:font-bold tw:text-blue-700"><ShieldCheck size={17} /> Yêu cầu hỗ trợ</button>
         {terminal
@@ -113,85 +113,62 @@ function BookingDetail({ b, phone, track, onPay, payError, onRelookup, onUnlock 
   );
 }
 
+// Chi tiết một đơn của tài khoản: /tra-cuu/<mã>. Bắt buộc đăng nhập (chưa đăng nhập -> /dang-nhap rồi quay lại đúng đơn); backend chỉ trả đơn thuộc tài khoản.
 export function Track() {
-  const [found, setFound] = useState(null); // { booking, phone, track: { guestToken, stage, shuttles, events } }
-  const [error, setError] = useState('');
+  const { state } = useApp();
+  const { user, trackCode, userBooting } = state;
+  useEffect(() => {
+    if (userBooting) return; // đang khôi phục phiên sau khi tải lại trang: chưa biết đã đăng nhập hay chưa
+    if (!user) {
+      setBookingLogin(true); // sau đăng nhập tự liên kết các đơn đặt khi chưa đăng nhập
+      if (trackCode) setLoginReturn(`/tra-cuu/${encodeURIComponent(trackCode)}`);
+      window.location.replace('/dang-nhap');
+    } else if (!trackCode) window.location.replace('/tai-khoan/don-dat-phong');
+  }, [user, trackCode, userBooting]);
+  if (!user || !trackCode) return <div className={PAGE}><p role="status" className="tw:mt-10 tw:text-center tw:text-sm tw:text-slate-500">Đang chuyển hướng…</p></div>;
+  return <TrackOrder key={trackCode} code={trackCode} />;
+}
+
+function TrackOrder({ code }) {
+  const { dispatch } = useApp();
+  const [st, setSt] = useState({ loading: true, found: null, error: '', notFound: false });
   const [payError, setPayError] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [group, setGroup] = useState(null); // kết quả tra cứu mã nhóm NH-: { phone, ...normalizeGroup }
-  // Từ trang tài khoản / đặt phòng xong: mã booking (+ SĐT). Mở lại trang giữa chừng: lấy đơn gần nhất trong phiên.
-  const [prefill] = useState(() => { const q = takeTrackPrefill(); if (q) return q; const l = readLastBooking(); return l ? `${l.code} ${l.phone}` : ''; });
-  const lookup = async (text) => {
-    const g = parseGroupQuery(text);
-    if (g.groupCode) { // mã nhóm: hỏi SĐT rồi xem cả nhóm
-      setFound(null); setGroup(null); setPayError('');
-      if (!g.phone) { setError('Nhập thêm số điện thoại của người đại diện, ví dụ NH-XXXXXXXX 0912345678.'); return; }
-      setBusy(true);
-      try { setGroup({ phone: g.phone, ...normalizeGroup(await lookupGroup(g.groupCode, g.phone)) }); setError(''); }
-      catch (err) { setError(err.status === 404 ? 'Không tìm thấy nhóm khớp mã và số điện thoại này. Kiểm tra lại thông tin đã nhập.' : err.status === 422 ? 'Mã nhóm có dạng NH- cùng 8 ký tự (ví dụ NH-ABCD1234). Kiểm tra lại mã đã nhập.' : describeApiError(err)); }
-      finally { setBusy(false); }
-      return;
-    }
-    setGroup(null);
-    const { ref, phone } = parseTrack(text);
-    setPayError('');
-    if (!ref) {
-      setFound(null);
-      setError('Nhập mã booking hợp lệ, dạng AR- cùng 8 ký tự (ví dụ AR-ABCD1234).');
-      return;
-    }
-    setBusy(true);
-    try { const { booking, ...track } = await lookupBookingFull(ref.toUpperCase(), phone); setFound({ booking, phone, track }); setError(''); }
-    catch (err) { setFound(null); setError(describeApiError(err)); }
-    finally { setBusy(false); }
-  };
-  const form = useRef(null);
-  const submit = (e) => { e.preventDefault(); lookup(new FormData(e.currentTarget).get('query')); };
-  const relookup = () => lookup(found?.phone ? `${found.booking.code} ${found.phone}` : form.current.elements.query.value);
-  useEffect(() => { if (parseTrack(prefill).ref || (parseGroupQuery(prefill).groupCode && parseGroupQuery(prefill).phone)) lookup(prefill); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const unlock = async (phone) => { // khách nhập SĐT đã đặt để thanh toán/hủy/đổi/xem xe: tra lại đơn kèm SĐT
-    const { booking, ...track } = await lookupBookingFull(found.booking.code, phone);
-    setFound({ booking, phone, track });
-  };
+  const [claim, setClaim] = useState({ phone: '', busy: false, msg: '' });
+  const load = (signal) => getMyBooking(code, signal)
+    .then(({ booking, ...track }) => setSt({ loading: false, found: { booking, phone: booking.guest.phone, track }, error: '', notFound: false }))
+    .catch((err) => { if (!signal?.aborted) setSt({ loading: false, found: null, error: describeApiError(err), notFound: err.status === 404 }); });
+  useEffect(() => { const ctl = new AbortController(); load(ctl.signal); return () => ctl.abort(); }, [code]); // eslint-disable-line react-hooks/exhaustive-deps
+  const toOrders = () => { dispatch({ type: 'route', screen: 'account', partnerTab: 'don-dat-phong' }); window.scrollTo({ top: 0 }); };
+  const { found } = st;
   const pay = async () => {
     setPayError('');
     try { const link = await getPaymentLink(found.booking.code, found.phone); saveLastBooking(found.booking.code, found.phone); window.location.assign(link.payUrl); }
     catch (err) { setPayError(describeApiError(err)); }
   };
-
+  const submitClaim = async (e) => { // đơn đặt khi chưa đăng nhập: nhập SĐT đã dùng khi đặt để liên kết vào tài khoản
+    e.preventDefault();
+    setClaim((c) => ({ ...c, busy: true, msg: '' }));
+    try { await claimGuestBooking(code, claim.phone.trim()); setSt((s) => ({ ...s, loading: true })); await load(); setClaim({ phone: '', busy: false, msg: '' }); }
+    catch (err) { setClaim((c) => ({ ...c, busy: false, msg: describeApiError(err) })); }
+  };
   return (
     <div className={PAGE}>
       <div className="tw:mx-auto tw:max-w-3xl">
-        <Back />
-        <div className="tw:mt-6 tw:overflow-hidden tw:rounded-3xl tw:border tw:border-slate-200 tw:bg-white tw:shadow-xl">
-          <div className="tw:bg-[#062253] tw:px-6 tw:py-8 tw:text-white tw:sm:px-9"><span className="tw:text-[11px] tw:font-bold tw:uppercase tw:tracking-[.16em] tw:text-blue-200">Tra cứu nhanh</span><h1 className="tw:mt-2 tw:text-3xl tw:font-bold tw:tracking-tight">Theo dõi booking</h1><p className="tw:mt-3 tw:max-w-xl tw:text-xs tw:leading-6 tw:text-blue-100">Nhập mã booking để xem trạng thái đơn, không cần đăng nhập.</p></div>
-          <form ref={form} onSubmit={submit} className="tw:grid tw:gap-4 tw:p-6 tw:sm:p-9">
-            <label className="tw:grid tw:gap-2 tw:text-[13px] tw:font-semibold tw:text-slate-700">Mã booking<RequiredMark /><input name="query" required autoComplete="off" defaultValue={prefill} placeholder="AR-XXXXXXXX" /></label>
-            <p className="tw:-mt-2 tw:text-[11px] tw:leading-4 tw:text-slate-500">Chỉ cần mã booking, ví dụ AR-XXXXXXXX. Mã nhóm NH-XXXXXXXX cần thêm số điện thoại của người đại diện.</p>
-            <button disabled={busy} className="tw:flex tw:min-h-11 tw:items-center tw:justify-center tw:gap-2 tw:rounded-xl tw:bg-blue-600 tw:text-xs tw:font-bold tw:text-white tw:disabled:opacity-60"><Search size={17} /> {busy ? 'Đang tra cứu…' : 'Tra cứu booking'}</button>
-            {error && <p role="alert" className="tw:rounded-xl tw:bg-rose-50 tw:p-4 tw:text-xs tw:font-semibold tw:text-rose-700">{error}</p>}
-          </form>
-        </div>
-        {group && (
-          <section className="tw:mt-6 tw:rounded-3xl tw:border tw:border-slate-200 tw:bg-white tw:p-6 tw:shadow-lg tw:sm:p-9" data-testid="group-result">
-            <small className="tw:text-slate-500">Mã nhóm</small><h2 className="tw:mt-1 tw:text-xl tw:font-extrabold tw:tracking-wider">{group.code || parseGroupQuery(form.current?.elements.query.value).groupCode}</h2>
-            {!group.rooms.length && <p className="tw:mt-4 tw:text-xs tw:text-slate-500">Nhóm chưa có phòng nào.</p>}
-            <ul className="tw:mt-4 tw:grid tw:gap-3">
-              {group.rooms.map((r) => (
-                <li key={r.key} className="tw:rounded-xl tw:bg-slate-50 tw:p-4 tw:text-xs" data-testid="group-room">
-                  <div className="tw:flex tw:items-center tw:justify-between tw:gap-3"><strong className="tw:text-sm">{r.guest || 'Phòng nghỉ'}{r.members > 1 && ` + ${r.members - 1} người`}</strong><span className={`tw:rounded-full tw:px-3 tw:py-1 tw:text-[11px] tw:font-bold ${TONE[r.tone]} ${r.needsStaff ? 'tw:ring-2 tw:ring-rose-400' : ''}`}>{r.label}</span></div>
-                  {r.confirmed ? (
-                    <div className="tw:mt-2 tw:space-y-1 tw:text-slate-600">
-                      <p>{r.hotelName}{r.roomNumbers.length > 0 && <> · phòng {r.roomNumbers.join(', ')}</>}</p>
-                      {r.checkInAt && <p>Giờ ở: {dmyHm(r.checkInAt)}{r.checkOutAt && <> → phải rời khách sạn lúc {dmyHm(r.checkOutAt)}</>}</p>}
-                      {r.bookingCode && <button type="button" className="tw:font-bold tw:text-blue-700 tw:underline" onClick={() => { form.current.elements.query.value = `${r.bookingCode} ${group.phone}`; lookup(form.current.elements.query.value); }} data-testid="group-booking-link">Mã đơn {r.bookingCode}: xem chi tiết</button>}
-                    </div>
-                  ) : r.needsStaff ? <p className="tw:mt-2 tw:font-bold tw:text-rose-700">Nhóm của bạn cần nhân viên sân bay hỗ trợ. Vui lòng liên hệ nhân viên sân bay.</p> : null}
-                </li>))}
-            </ul>
+        <button type="button" onClick={toOrders} className={BACK}><ArrowLeft size={16} /> Quay lại đơn đặt phòng</button>
+        {st.loading && !found && <p role="status" className="tw:mt-6 tw:text-sm tw:text-slate-500">Đang tải đơn…</p>}
+        {st.error && !st.notFound && <p role="alert" className="tw:mt-6 tw:rounded-xl tw:bg-rose-50 tw:p-4 tw:text-xs tw:font-semibold tw:text-rose-700">{st.error}</p>}
+        {st.notFound && (
+          <section data-testid="track-not-found" className="tw:mt-6 tw:rounded-3xl tw:border tw:border-slate-200 tw:bg-white tw:p-6 tw:shadow-xl">
+            <h1 className="tw:text-lg tw:font-bold">Không tìm thấy đơn trong tài khoản của bạn</h1>
+            <p className="tw:mt-2 tw:text-sm tw:text-slate-600">Đơn <strong>{code}</strong> không thuộc tài khoản này. Nếu bạn đã đặt đơn này khi chưa đăng nhập, nhập số điện thoại đã dùng khi đặt để liên kết đơn vào tài khoản.</p>
+            <form onSubmit={submitClaim} className="tw:mt-4 tw:grid tw:gap-3 tw:sm:grid-cols-[1fr_auto] tw:sm:items-end">
+              <label className="tw:grid tw:gap-2 tw:text-xs tw:font-semibold">Số điện thoại đặt phòng<RequiredMark /><input required maxLength={30} type="tel" inputMode="tel" autoComplete="tel" value={claim.phone} onChange={(e) => setClaim((c) => ({ ...c, phone: e.target.value }))} /></label>
+              <button disabled={claim.busy} className="tw:min-h-11 tw:rounded-xl tw:bg-blue-600 tw:px-4 tw:text-xs tw:font-bold tw:text-white tw:disabled:opacity-60">{claim.busy ? 'Đang liên kết…' : 'Liên kết đơn'}</button>
+            </form>
+            {claim.msg && <p role="alert" className="tw:mt-3 tw:text-xs tw:font-semibold tw:text-rose-700">{claim.msg}</p>}
           </section>
         )}
-        {found && <BookingDetail key={found.booking.code} b={found.booking} phone={found.phone} track={found.track} onPay={pay} payError={payError} onRelookup={relookup} onUnlock={unlock} />}
+        {found && <BookingDetail key={found.booking.code} b={found.booking} phone={found.phone} track={found.track} onPay={pay} payError={payError} onRelookup={() => load()} onUnlock={() => {}} fromOrders />}
       </div>
     </div>
   );
@@ -358,8 +335,7 @@ export function PaymentResult() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const tries = useRef(0);
-  const toTrack = () => window.location.assign(state.user ? '/tai-khoan/don-dat-phong' : '/tra-cuu');
-  const toBookings = () => {
+    const toBookings = () => {
     if (state.user) window.location.assign('/tai-khoan/don-dat-phong');
     else { setBookingLogin(true); window.location.assign('/dang-nhap'); }
   };
@@ -439,7 +415,7 @@ export function PaymentResult() {
         {error && <p role="alert" className="tw:mt-3 tw:rounded-xl tw:bg-rose-50 tw:p-3 tw:text-xs tw:font-semibold tw:text-rose-700">{error}</p>}
         {saved && info.s !== 'loading' && !ok && !failed && <button type="button" disabled={busy} onClick={() => { tries.current = 0; check(); }} className={BTN2}>Kiểm tra lại</button>}
         {saved && waiting && (pendingTimeout || mockOrder) && <button type="button" disabled={busy} onClick={regetLink} className={BTN2}>Thanh toán lại / lấy lại liên kết</button>}
-        <button type="button" onClick={ok ? toBookings : toTrack} className="tw:mt-6 tw:min-h-11 tw:w-full tw:rounded-xl tw:bg-blue-600 tw:text-sm tw:font-bold tw:text-white">{ok ? (state.user ? 'Xem đơn đặt phòng' : 'Đăng nhập để xem đơn') : 'Theo dõi booking'}</button>
+        <button type="button" onClick={toBookings} className="tw:mt-6 tw:min-h-11 tw:w-full tw:rounded-xl tw:bg-blue-600 tw:text-sm tw:font-bold tw:text-white">{ok ? (state.user ? 'Xem đơn đặt phòng' : 'Đăng nhập để xem đơn') : 'Theo dõi booking'}</button>
       </div>
     </div>
   );
@@ -449,6 +425,7 @@ const LIMIT_NOTE = `Mật khẩu ${PASSWORD_MIN}-${PASSWORD_MAX} ký tự`;
 
 // Danh sách đơn của tài khoản (GET /api/v1/me/bookings, phân trang theo nextCursor).
 function MyBookings() {
+  const { dispatch } = useApp();
   const go = useGo();
   const [st, setSt] = useState({ items: [], next: null, loading: true, more: false, error: '' });
   const [claim, setClaim] = useState(() => ({ code: '', phone: '', busy: false, message: '', ok: false, ...readGuestBookingClaims().at(-1) }));
@@ -459,7 +436,7 @@ function MyBookings() {
       .catch((e) => setSt((v) => ({ ...v, loading: false, more: false, error: describeAuthError(e) })));
   };
   useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const open = (b) => { setTrackPrefill(b.guest?.phone ? `${b.code} ${b.guest.phone}` : b.code); go('track'); };
+  const open = (b) => { dispatch({ type: 'route', screen: 'track', trackCode: b.code }); window.scrollTo({ top: 0 }); };
   const submitClaim = async (event) => {
     event.preventDefault();
     const code = claim.code.trim().toUpperCase();

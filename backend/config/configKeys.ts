@@ -103,6 +103,12 @@ export const CONFIG_KEYS = {
     default: { windowHours: 24, secondApprovalVnd: 2_000_000 },
     writePerm: PERM.ADMIN_CONFIG_FINANCE,
   },
+  'finance.debtRecognition': {
+    // Mốc ghi nhận công nợ chính thức (EXPECTED -> CONFIRMED). CHỜ OWNER chốt (OQ-03): mặc định tạm CHECKED_OUT; không đổi mốc dùng ưu đãi (luôn CHECKED_IN).
+    schema: z.object({ milestone: z.enum(['CHECKED_IN', 'CHECKED_OUT']) }),
+    default: { milestone: 'CHECKED_OUT' as 'CHECKED_IN' | 'CHECKED_OUT' },
+    writePerm: PERM.ADMIN_CONFIG_FINANCE,
+  },
   settlement: {
     // P-11
     schema: z.object({ dueDays: int(1, 60), hideAfterDays: int(1, 120) }),

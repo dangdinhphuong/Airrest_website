@@ -4,9 +4,10 @@ import { AIRPORTS } from '../../data/airports';
 import { db, withTransaction } from '../../database/pg';
 import { bookingFromRow, type AccountDoc, type BookingStatus } from '../../database/types';
 import { AppError, isDuplicateKey } from '../../lib/errors';
-import { signAccountToken } from '../../lib/jwt';
+import { signAccountToken, signGuestToken } from '../../lib/jwt';
 import { hashPassword, verifyPassword } from '../../lib/password';
-import { toGuestView } from '../bookings/bookings.service';
+import { getDecision, lookupBooking, toGuestView } from '../bookings/bookings.service';
+import { guestShuttleState } from '../shuttle/guestView';
 import { syncSepayPayment } from '../payments/payments.service';
 import { writeAudit } from '../audit';
 
@@ -132,6 +133,19 @@ export async function listPassengerBookings(accountId: string, q: z.infer<typeof
     items: page.map((b) => ({ ...toGuestView(b), guest: { fullName: b.guest.fullName, phone: b.guest.phone }, createdAt: b.createdAt })),
     nextCursor: rows.length > q.limit ? page[page.length - 1]?.seq : null,
   };
+}
+
+export const meBookingCodeParams = z.object({ code: z.string().trim().toUpperCase().regex(/^AR-[0-9A-Z]{8}$/, 'Mã đặt phòng không hợp lệ') });
+
+// Chi tiết MỘT đơn của chính tài khoản (cùng dạng với /bookings/lookup có SĐT). Đơn của người khác hoặc chưa liên kết: cùng một 404, không lộ đơn có tồn tại.
+export async function getPassengerBooking(accountId: string, code: string) {
+  const own = (await db.query<{ phone: string }>("SELECT guest->>'phone' AS phone FROM bookings WHERE code = $1 AND account_id = $2", [code, accountId])).rows[0];
+  if (!own) throw new AppError(404, 'BOOKING_NOT_FOUND', 'Không tìm thấy đơn trong tài khoản của bạn');
+  let booking = await lookupBooking(code, own.phone);
+  if (booking.status === 'PENDING_PAYMENT' && booking.payment.method === 'SEPAY' && (await syncSepayPayment(booking.id))) booking = await lookupBooking(code, own.phone);
+  const decision = await getDecision(booking.id);
+  const state = await guestShuttleState(booking);
+  return { booking: { ...toGuestView(booking, decision), hotel: state.hotel, guest: { fullName: booking.guest.fullName, phone: booking.guest.phone } }, guestToken: signGuestToken(booking.code), ...state };
 }
 
 // Sửa họ tên và/hoặc cấu hình cá nhân của chính người gọi; preferences (nếu gửi) thay nguyên khối.

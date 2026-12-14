@@ -152,6 +152,21 @@ run('tích hợp: tài khoản khách (PASSENGER)', () => {
     expect((await request(app).get('/api/v1/me/bookings')).status).toBe(401);
   });
 
+  it('GET /me/bookings/:code: chủ đơn xem được chi tiết; đơn người khác, mã lạ, chưa đăng nhập bị chặn', async () => {
+    const t1 = (await login({ username: 'Lan Anh', password: 'MatKhauMoi99' }, 10)).body.token as string;
+    const t2 = (await login({ username: 'Binh', password: 'MatKhau123' }, 10)).body.token as string;
+    const mine = (await request(app).get('/api/v1/me/bookings').set(bearer(t1))).body.items[0].code as string;
+    const theirs = (await request(app).get('/api/v1/me/bookings').set(bearer(t2))).body.items[0].code as string;
+
+    const ok = await request(app).get(`/api/v1/me/bookings/${mine}`).set(bearer(t1));
+    expect(ok.status).toBe(200);
+    expect(ok.body).toMatchObject({ booking: { code: mine, guest: { phone: '+84912345678' } }, guestToken: expect.any(String) });
+    expect((await request(app).get(`/api/v1/me/bookings/${theirs}`).set(bearer(t1))).status).toBe(404); // đơn người khác: như không tồn tại
+    expect((await request(app).get('/api/v1/me/bookings/AR-ZZZZZZZZ').set(bearer(t1))).status).toBe(404);
+    expect((await request(app).get('/api/v1/me/bookings/khong-hop-le').set(bearer(t1))).status).toBe(422);
+    expect((await request(app).get(`/api/v1/me/bookings/${mine}`)).status).toBe(401);
+  });
+
   it('token khách bị chặn ở /api/v1/hotel/* và /api/v1/admin/*, token nhân sự không dùng được /api/v1/me', async () => {
     const t = (await login({ username: 'Binh', password: 'MatKhau123' }, 9)).body.token as string;
     for (const path of ['/api/v1/admin/accounts', '/api/v1/admin/roles', '/api/v1/admin/permissions', '/api/v1/admin/audit-logs', '/api/v1/admin/dashboard', '/api/v1/admin/hotels', '/api/v1/admin/bookings', '/api/v1/hotel/bookings', '/api/v1/hotel/room-types', '/api/v1/hotel/profile', '/api/v1/hotel/stats', '/api/v1/hotel/shuttle-requests', '/api/v1/hotel/change-requests']) {

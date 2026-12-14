@@ -1,3 +1,5 @@
+import { expireOverdueUnpaidBookings } from '../services/payments/payments.service';
+import { startBookingDebtSync } from '../services/finance/bookingDebts';
 import { createServer } from 'node:http';
 import { createApp } from './app';
 import { corsOrigins, env } from '../config/env';
@@ -31,7 +33,8 @@ async function main() {
   const stopDelayStream = startDelayStream();
 
   // shortcut: quét trong tiến trình API; chạy nhiều bản vẫn an toàn (điều kiện nằm trong câu UPDATE), nâng lên worker riêng khi cần.
-  const sweep = env.BOOKING_EXPIRY_SWEEP_SEC > 0 ? setInterval(() => void expireOverdueBookings().catch((err) => logger.error({ err }, 'Quét đơn hết hạn lỗi')), env.BOOKING_EXPIRY_SWEEP_SEC * 1000) : undefined;
+  const stopDebtSync = startBookingDebtSync(30); // công nợ theo booking: hook sự kiện + sweep 30s
+  const sweep = env.BOOKING_EXPIRY_SWEEP_SEC > 0 ? setInterval(() => void Promise.all([expireOverdueBookings(), expireOverdueUnpaidBookings()]).catch((err) => logger.error({ err }, 'Quét đơn hết hạn lỗi')), env.BOOKING_EXPIRY_SWEEP_SEC * 1000) : undefined;
   sweep?.unref();
   // Quét điều phối xe: yêu cầu REQUESTED còn <= SHUTTLE_DISPATCH_LEAD_MIN tới giờ đón mà chưa có chuyến. Nhiều bản API cùng quét vẫn an toàn (dispatchRequest khóa yêu cầu).
   const dispatchSweep = env.SHUTTLE_DISPATCH_SWEEP_SEC > 0 ? setInterval(() => { void dispatchDueRequests().catch((err) => logger.error({ err }, 'Quét điều phối xe lỗi')); void closeStaleTrips().catch((err) => logger.error({ err }, 'Quét đóng chuyến quá hạn lỗi')); }, env.SHUTTLE_DISPATCH_SWEEP_SEC * 1000) : undefined;
@@ -69,6 +72,7 @@ async function main() {
     clearInterval(checkinSweep);
     clearInterval(attachSweep);
     stopEmail();
+    stopDebtSync();
     stopDelayStream();
     stopSim();
     stopShuttleStream();

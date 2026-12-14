@@ -1,4 +1,4 @@
-import { Banknote, BarChart3, Settings, ShieldCheck, UserCog, Hotel, BedDouble, BellRing, Bell, Building2, CalendarCheck2, Car, ClipboardList, Navigation, RefreshCw, Truck, Wallet } from 'lucide-react';
+import { Banknote, BarChart3, Settings, ShieldCheck, UserCog, Hotel, BedDouble, BellRing, Bell, Building2, CalendarCheck2, Car, ClipboardList, Navigation, RefreshCw, Truck, Wallet, Scale } from 'lucide-react';
 import { PERM } from './perms';
 
 // Menu cổng khách sạn. `need`: cần đủ các quyền (khớp requirePermission của backend); `any`: ít nhất một quyền; `group`: nhóm hiển thị trong sidebar cây.
@@ -14,6 +14,7 @@ export const hotelTabs = [
   { id: 'fleet', label: 'Đăng ký xe và tài xế', short: 'Xe, tài xế', group: 'Vận chuyển', icon: Truck, need: [PERM.FLEET_MANAGE] },
   { id: 'shuttle', label: 'Theo dõi xe', short: 'Theo dõi xe', group: 'Vận chuyển', icon: Car, need: [], any: [PERM.FLEET_MANAGE, PERM.SHUTTLE_HANDLE] },
   { id: 'payouts', label: 'Chi trả', short: 'Chi trả', group: 'Tài chính', icon: Banknote, need: [PERM.HOTEL_FINANCE_READ] },
+  { id: 'financeDebts', label: 'Công nợ AIRREST phải trả', short: 'Công nợ', group: 'Tài chính', icon: Scale, need: [PERM.HOTEL_FINANCE_READ] },
   { id: 'revenue', label: 'Báo cáo doanh thu', short: 'Doanh thu', group: 'Tài chính', icon: BarChart3, need: [PERM.HOTEL_FINANCE_READ] },
   { id: 'staff', label: 'Nhân viên', short: 'Nhân viên', group: 'Nhân sự', icon: UserCog, need: [PERM.HOTEL_STAFF_MANAGE] },
   { id: 'roles', label: 'Vai trò và phân quyền', short: 'Vai trò', group: 'Nhân sự', icon: ShieldCheck, need: [PERM.HOTEL_ROLE_MANAGE] },

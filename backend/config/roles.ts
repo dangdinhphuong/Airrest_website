@@ -59,6 +59,9 @@ export const HOTEL_DRIVER_ROLE = { key: 'hotel_driver', name: 'Tài xế khách 
 // Nhân viên đơn vị chi trả (tài khoản PAYER): chỉ thao tác dữ liệu của đơn vị/trạm mình, không xem tiền hay dữ liệu khách sạn.
 export const PAYER_STAFF_ROLE = { key: 'payer_staff', name: 'Nhân viên đơn vị chi trả', permissions: [PERM.PAYER_DELAY_READ, PERM.PAYER_DELAY_MANAGE] };
 
+// Quản lý chính sách ưu đãi sân bay (chỉ các sân bay thuộc trạm của đơn vị/trạm mình); không có quyền đặt phòng hộ khách.
+export const PAYER_POLICY_ROLE = { key: 'payer_policy_manager', name: 'Quản lý chính sách ưu đãi (đơn vị chi trả)', permissions: [PERM.PAYER_DELAY_READ, PERM.PAYER_SUBSIDY_READ, PERM.PAYER_SUBSIDY_MANAGE, PERM.PAYER_FINANCE_READ] };
+
 // Quyền thuộc phạm vi khách sạn: chỉ các quyền này xuất hiện ở GET /api/v1/hotel/permissions và gán được cho vai trò của khách sạn.
 // Không có admin:*, payer:*, hotel:scope:all, business:* (chỉ chủ doanh nghiệp), support:handle, trip:drive (tài xế quản qua /hotel/drivers).
 export const HOTEL_ASSIGNABLE_PERMISSIONS: readonly string[] = [

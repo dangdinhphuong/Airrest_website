@@ -28,6 +28,7 @@ vi.mock('../data/user', () => ({
   removeGuestBookingClaim: mocks.removeClaim,
   takeBookingLogin: () => false,
   wantsBookingLogin: () => false,
+  afterLoginPath: () => '/tai-khoan',
 }));
 import GoogleCallback from './GoogleCallback';
 

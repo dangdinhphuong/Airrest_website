@@ -22,7 +22,7 @@ export const esc = (v: unknown) => String(v ?? '').replace(/[&<>"']/g, (c) => ES
 
 const fmt = (d: Date) => new Date(d).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric', hour12: false });
 const COST = 'Chi phí phòng và xe do đơn vị chi trả thanh toán, bạn không phải trả phí.';
-const lookupLine = (code: string) => `Tra cứu đơn tại ${publicWebUrl}/tra-cuu?code=${encodeURIComponent(code)} (nhập số điện thoại của người đặt hoặc người trong nhóm).`;
+const lookupLine = (code: string) => `Xem đơn tại ${publicWebUrl}/tra-cuu/${encodeURIComponent(code)} (đăng nhập; nếu đơn chưa thuộc tài khoản của bạn, liên kết đơn bằng số điện thoại đã dùng khi đặt).`;
 
 function assertConfirmed(offerStatus: string) {
   if (offerStatus !== 'CONFIRMED') throw new Error(`Không gửi email khi khách sạn chưa xác nhận (trạng thái: ${offerStatus})`);

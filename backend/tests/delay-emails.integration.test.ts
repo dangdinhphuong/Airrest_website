@@ -67,7 +67,7 @@ run('tích hợp: email sau xác nhận + tra cứu mã nhóm + route offers/rou
     expect(room[0].bodyText).toContain('0243000111');
     expect(room[0].bodyText).toContain('Xe đón');
     expect(room[0].bodyText).toContain('Xe về sân bay'); // GĐ3: confirm tự tạo xe về
-    expect(room[0].bodyText).toContain(`/tra-cuu?code=${o.code}`);
+    expect(room[0].bodyText).toContain(`/tra-cuu/${o.code}`);
     const grp = await mails('group-summary');
     expect(grp).toHaveLength(1);
     expect(grp[0].toEmail).toBe('rep@example.com');

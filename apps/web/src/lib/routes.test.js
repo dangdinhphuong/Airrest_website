@@ -14,6 +14,13 @@ describe('routes', () => {
     expect(pathOf({ screen: 'detail', propertyId: null })).toBe('/');
     expect(parsePath('/khach-san/a%2Fb')).toBeNull();
   });
+  it('/tra-cuu/<mã đơn> mang mã đơn (viết hoa); mã sai định dạng thì chỉ là /tra-cuu', () => {
+    expect(parsePath('/tra-cuu/AR-S4EJ6NN7')).toEqual({ screen: 'track', trackCode: 'AR-S4EJ6NN7' });
+    expect(parsePath('/tra-cuu/ar-s4ej6nn7')).toEqual({ screen: 'track', trackCode: 'AR-S4EJ6NN7' });
+    expect(parsePath('/tra-cuu/khong-hop-le')).toEqual({ screen: 'track' });
+    expect(pathOf({ screen: 'track', trackCode: 'AR-S4EJ6NN7' })).toBe('/tra-cuu/AR-S4EJ6NN7');
+    expect(pathOf({ screen: 'track', trackCode: 'bậy bạ' })).toBe('/tra-cuu');
+  });
   it('khu nhân sự có thêm tab', () => {
     expect(pathOf({ screen: 'admin', partnerTab: 'hotels' })).toBe('/quan-tri/hotels');
     expect(parsePath('/quan-tri/hotels')).toEqual({ screen: 'admin', partnerTab: 'hotels' });

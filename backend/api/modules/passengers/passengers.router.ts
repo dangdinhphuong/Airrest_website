@@ -5,10 +5,12 @@ import { validate } from '../../middleware/validate';
 import {
   changePassengerPassword,
   changePasswordBody,
+  getPassengerBooking,
   listPassengerBookings,
   listPassengerTickets,
   loginBody,
   loginPassenger,
+  meBookingCodeParams,
   meBookingsQuery,
   meTicketsQuery,
   patchProfileBody,
@@ -51,6 +53,9 @@ meRouter.patch('/profile', validate({ body: patchProfileBody }), async (req, res
 });
 meRouter.get('/tickets', validate({ query: meTicketsQuery }), async (req, res) => {
   res.json(await listPassengerTickets(req.auth!.sub, req.valid.query as z.infer<typeof meTicketsQuery>));
+});
+meRouter.get('/bookings/:code', validate({ params: meBookingCodeParams }), async (req, res) => {
+  res.json(await getPassengerBooking(req.auth!.sub, (req.valid.params as z.infer<typeof meBookingCodeParams>).code));
 });
 meRouter.get('/bookings', validate({ query: meBookingsQuery }), async (req, res) => {
   res.json(await listPassengerBookings(req.auth!.sub, req.valid.query as z.infer<typeof meBookingsQuery>));

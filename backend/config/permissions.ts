@@ -42,6 +42,9 @@ export const PERM = {
   // --- Đơn vị chi trả / khách delay chuyến (nhân viên đơn vị chi trả luôn bị khóa theo payer_id/trạm của chính nó) ---
   PAYER_DELAY_READ: 'payer:delay:read', // xem chuyến delay, hành khách, lô đặt phòng của trạm mình
   PAYER_DELAY_MANAGE: 'payer:delay:manage', // nhập chuyến/hành khách, chọn khách và đặt phòng nghỉ
+  PAYER_SUBSIDY_READ: 'payer:subsidy:read', // đơn vị chi trả xem chính sách ưu đãi của sân bay thuộc trạm mình
+  PAYER_SUBSIDY_MANAGE: 'payer:subsidy:manage', // đơn vị chi trả tạo/kích hoạt chính sách ưu đãi cho sân bay thuộc trạm mình
+  PAYER_FINANCE_READ: 'payer:finance:read', // đơn vị chi trả xem công nợ phải trả AIRREST (subsidy) của đơn thuộc trạm mình
   ADMIN_PAYER_READ: 'admin:payer:read', // admin xem đơn vị chi trả, trạm, giá hợp đồng
   ADMIN_PAYER_MANAGE: 'admin:payer:manage', // admin tạo/sửa đơn vị chi trả, trạm, tài khoản nhân viên, giá hợp đồng
 } as const;

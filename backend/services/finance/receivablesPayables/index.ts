@@ -26,16 +26,24 @@ async function scoped<T>(legalEntityId: string, fn: (tx: Db) => Promise<T>): Pro
   return withTransaction(async (tx) => { await setFinanceLegalEntityContext(tx, legalEntityId); return fn(tx); });
 }
 
-export async function createOperationalDebt(input: {
+export type CreateDebtInput = {
   legalEntityId: string; direction: DebtDirection; counterpartyType: CounterpartyType; counterpartyRef: string;
   sourceType: string; sourceRef: string; currency: string; expectedMinor: number; idempotencyKey: string;
   directCollection?: boolean; airrestLiabilityExplicit?: boolean; actor: FinanceActor; requestId?: string; metadata?: Record<string, unknown>;
-}): Promise<{ debt: OperationalDebtRow; duplicate: boolean }> {
+};
+
+export async function createOperationalDebt(input: CreateDebtInput): Promise<{ debt: OperationalDebtRow; duplicate: boolean }> {
+  return scoped(input.legalEntityId, (tx) => createOperationalDebtIn(tx, input));
+}
+
+/** Như createOperationalDebt nhưng chạy trong transaction của caller (vd. cùng transaction với tạo booking để công nợ không bao giờ lệch booking). */
+export async function createOperationalDebtIn(tx: Db, input: CreateDebtInput): Promise<{ debt: OperationalDebtRow; duplicate: boolean }> {
+  await setFinanceLegalEntityContext(tx, input.legalEntityId);
   if (!Number.isSafeInteger(input.expectedMinor) || input.expectedMinor <= 0) throw new OperationalDebtError('INVALID_AMOUNT', 'expected amount must be a positive safe integer');
   if (input.direction === 'PAYABLE' && input.directCollection && !input.airrestLiabilityExplicit) throw new OperationalDebtError('DIRECT_COLLECTION_NO_LIABILITY', 'hotel direct collection cannot create AIRREST payable without explicit liability representation');
   const immutable = { direction: input.direction, counterpartyType: input.counterpartyType, counterpartyRef: input.counterpartyRef, sourceType: input.sourceType, sourceRef: input.sourceRef, currency: input.currency, expectedMinor: input.expectedMinor, directCollection: !!input.directCollection, airrestLiabilityExplicit: !!input.airrestLiabilityExplicit, metadata: input.metadata ?? {} };
   const payloadHash = hash(immutable);
-  return scoped(input.legalEntityId, async (tx) => {
+  {
     const inserted = (await tx.query<OperationalDebtRow>(`INSERT INTO finance_operational_debts
       (legal_entity_id,direction,counterparty_type,counterparty_ref,source_type,source_ref,currency,expected_minor,direct_collection,airrest_liability_explicit,idempotency_key,payload_hash,metadata)
       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13::jsonb)
@@ -47,7 +55,7 @@ export async function createOperationalDebt(input: {
     const existing = (await tx.query<OperationalDebtRow & { payloadHash: string }>('SELECT * FROM finance_operational_debts WHERE legal_entity_id=$1 AND idempotency_key=$2 FOR UPDATE',[input.legalEntityId,input.idempotencyKey])).rows[0];
     if (!existing || existing.payloadHash !== payloadHash) throw new OperationalDebtError('IDEMPOTENCY_CONFLICT','idempotency key already exists with different debt data');
     return { debt: existing, duplicate: true };
-  });
+  }
 }
 
 async function mutate(input: { legalEntityId: string; debtId: string; idempotencyKey: string; actor: FinanceActor; requestId?: string; action: string; amountMinor: number }, apply: (row: OperationalDebtRow) => Partial<OperationalDebtRow>) {
@@ -76,6 +84,11 @@ export const confirmDebt = (input: { legalEntityId:string; debtId:string; confir
   if (row.debtState === 'CANCELLED') throw new OperationalDebtError('INVALID_STATE','cancelled debt cannot be confirmed');
   if (input.confirmedMinor > row.expectedMinor) throw new OperationalDebtError('CONFIRMED_EXCEEDS_EXPECTED','confirmed amount exceeds expected debt');
   return { confirmedMinor: input.confirmedMinor, debtState:'CONFIRMED', collectionStatus:'OPEN' };
+});
+
+export const cancelDebt = (input: { legalEntityId:string; debtId:string; idempotencyKey:string; actor:FinanceActor; requestId?:string; amountMinor: number }) => mutate({ ...input, action:'CANCELLED' }, row => {
+  if (row.debtState !== 'EXPECTED') throw new OperationalDebtError('INVALID_STATE','only an expected (not yet recognized) debt can be cancelled');
+  return { debtState:'CANCELLED' };
 });
 
 export const verifyFunding = (input: { legalEntityId:string; debtId:string; amountMinor:number; idempotencyKey:string; actor:FinanceActor; requestId?:string }) => mutate({ ...input, action:'FUNDING_VERIFIED' }, row => {

@@ -166,17 +166,17 @@ export function windowFor(rooms, checkIn, checkOut, times) {
   const starts = rooms.filter((r) => r.kind === 'HOURLY').map((r) => Date.parse(r.startsAt));
   return starts.length && Math.min(...starts) < w.from.getTime() ? { ...w, from: new Date(Math.min(...starts)) } : w;
 }
-export async function createBooking({ hotelId, rooms, guest, checkIn, checkOut, paymentMethod, idempotencyKey, guests = 1, children = 0, shuttle, times }) {
+export async function createBooking({ hotelId, rooms, guest, checkIn, checkOut, paymentMethod, idempotencyKey, guests = 1, children = 0, shuttle, times, benefit }) {
   const { from, to } = windowFor(rooms, checkIn, checkOut, times);
-  const { booking, paymentLink, shuttles } = await api.post('/api/v1/bookings', { hotelId, rooms, guests, children, ...(shuttle && { shuttle }), paymentMethod, from, to, guest }, { auth: asGuest(), idempotencyKey: idempotencyKey ?? newIdempotencyKey() }); // khách đã đăng nhập: gửi Bearer để đơn gắn vào tài khoản
+  const { booking, paymentLink, shuttles } = await api.post('/api/v1/bookings', { hotelId, rooms, guests, children, ...(shuttle && { shuttle }), ...(benefit && { benefit }), paymentMethod, from, to, guest }, { auth: asGuest(), idempotencyKey: idempotencyKey ?? newIdempotencyKey() }); // khách đã đăng nhập: gửi Bearer để đơn gắn vào tài khoản
   clearHotelCache(); // số phòng còn đã đổi
   return { ...booking, paymentLink, shuttles };
 }
 
 // Báo giá trước khi gửi yêu cầu (backend tính phòng + xe + phí dịch vụ + tổng; không giữ phòng).
-export async function quoteBooking({ hotelId, rooms, checkIn, checkOut, shuttle, times }, signal) {
+export async function quoteBooking({ hotelId, rooms, checkIn, checkOut, shuttle, times, benefit }, signal) {
   const { from, to } = windowFor(rooms, checkIn, checkOut, times);
-  return api.post('/api/v1/bookings/quote', { hotelId, rooms, ...(shuttle && { shuttle }), from, to }, { auth: false, signal });
+  return api.post('/api/v1/bookings/quote', { hotelId, rooms, ...(shuttle && { shuttle }), ...(benefit && { benefit }), from, to }, { auth: false, signal });
 }
 
 // Giờ vào còn trống của một loại phòng bật giờ trong một ngày (mỗi 30 phút + mốc 'Bây giờ'); khung kín có `reason` (PAST | CLOSED | FULL).
@@ -232,6 +232,17 @@ export const removeGuestBookingClaim = (booking) => {
   } catch { /* Bỏ qua khi browser chặn sessionStorage. */ }
 };
 export const claimGuestBooking = (code, phone) => api.post('/api/v1/me/bookings/claim', { code, phone });
+// Chi tiết một đơn của tài khoản đang đăng nhập (backend trả 404 nếu đơn không thuộc tài khoản).
+export const getMyBooking = (code, signal) => api.get(`/api/v1/me/bookings/${encodeURIComponent(code)}`, { signal });
+
+// Đường dẫn cần quay lại sau khi đăng nhập (chỉ nhận đường dẫn nội bộ).
+const LOGIN_RETURN = 'airrest.loginReturn';
+export function setLoginReturn(path) {
+  try { if (/^\/(?!\/)/.test(path)) sessionStorage.setItem(LOGIN_RETURN, path); } catch { /* storage unavailable */ }
+}
+export function takeLoginReturn() {
+  try { const v = sessionStorage.getItem(LOGIN_RETURN); sessionStorage.removeItem(LOGIN_RETURN); return v && /^\/(?!\/)/.test(v) ? v : null; } catch { return null; }
+}
 
 const BOOKING_LOGIN = 'airrest.bookingLogin';
 export function setBookingLogin(value) {
@@ -244,6 +255,12 @@ export function takeBookingLogin() {
   const value = wantsBookingLogin();
   setBookingLogin(false);
   return value;
+}
+// Nơi vào sau khi đăng nhập: đường dẫn đã lưu > danh sách đơn (đi từ luồng theo dõi đơn) > tài khoản.
+export function afterLoginPath() {
+  const back = takeLoginReturn();
+  const toOrders = takeBookingLogin(); // luôn tiêu thụ cờ, kể cả khi đã có đường dẫn quay lại
+  return back ?? (toOrders ? '/tai-khoan/don-dat-phong' : '/tai-khoan');
 }
 
 export const simulateSepayPayment = (orderId, success) => api.post('/api/v1/payments/sepay/dev-simulate', { orderId, resultCode: success ? 0 : 1 }, { auth: false });

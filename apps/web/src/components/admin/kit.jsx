@@ -40,6 +40,7 @@ export const shortId = (id) => (id ? String(id).slice(0, 8) : '—');
 
 // Lỗi 422 của zod: thêm đường dẫn trường để người dùng biết sai ở đâu.
 const ERR_VI = {
+  AIRPORT_NOT_ALLOWED: 'Tài khoản của bạn không được quản lý chính sách của sân bay này.',
   AIRPORT_UNKNOWN: 'Mã sân bay không có trong danh mục. Hãy chọn sân bay từ danh sách.',
   FLIGHT_EXISTS: 'Chuyến bay này (mã chuyến và ngày bay) đã tồn tại.',
   FLIGHT_ROUTE_INVALID: 'Tuyến bay không hợp lệ: sân bay đi và đến phải khác nhau.',

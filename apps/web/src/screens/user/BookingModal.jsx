@@ -7,14 +7,14 @@ import { newIdempotencyKey } from '@airrest/api-client';
 import { useApp } from '../../state/store';
 import { AT_HOTEL_ONLY, CHECKIN_HHMM, CHECKOUT_HHMM, PAY_LABEL, bookingFieldError, buildShuttle, createBooking, describeApiError, getHotel, getPaymentLink, listPaymentMethods, quoteBooking, saveLastBooking, weekdayLabel } from '../../data/user';
 import { isoDate, money } from '../../lib/time';
-import { copyText, setTrackPrefill, statusCopy } from './data';
+import { copyText, statusCopy } from './data';
 import { NR, endsAtOf, cartPlan, cartTotal, defaultGuests, planOf, dropSoldOut, hasNight, hourlySpan, isHourly, lineTotal, maxQty, perNight, qtyOf, setQty, suggestExtraRoom, toApiRooms, totalCapacity, totalRooms, roomsText, loadGuest, saveGuest, loadPay, savePay } from './cart';
 import { endLabel, hhmm, vnDay } from './HourlyPicker';
 import GuestsPicker from './GuestsPicker';
 import { isVnPhone } from '../../lib/phone';
 import ShuttleOptions, { LEG_LABEL, emptyShuttle } from './ShuttleOptions';
 import { RequiredMark } from '../../components/ui';
-import BookingBenefitSection from './BookingBenefitSection';
+import BookingBenefitSection, { LimitNotice } from './BookingBenefitSection';
 
 gsap.registerPlugin(useGSAP);
 
@@ -77,6 +77,9 @@ export default function BookingModal({ hotel, cart, onCart, dates: initDates, pe
   const [linkBusy, setLinkBusy] = useState(false);
   const [methods, setMethods] = useState({ s: 'loading', list: AT_HOTEL_ONLY });
   const [priceQuote, setPriceQuote] = useState({ s: 'idle' });
+  const [benefit, setBenefit] = useState(null); // payload đã xác minh ok (chỉ nằm trong bộ nhớ, không lưu localStorage)
+  const [benefitIssue, setBenefitIssue] = useState(null); // subsidy từ máy chủ khi từ chối: chỉ ra người/trường sai
+  const changeBenefit = (b) => { setBenefit(b); if (b) setBenefitIssue(null); };
   const [copied, setCopied] = useState(false);
   const [payMethod, setPayMethod] = useState(() => state.user?.preferences?.paymentMethod ?? loadPay() ?? 'AT_HOTEL');
 
@@ -106,13 +109,17 @@ export default function BookingModal({ hotel, cart, onCart, dates: initDates, pe
   useEffect(() => { if (cart.lines.length === 0 && step < 3) onClose(); }, [cart.lines.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const quoteShuttle = hotel.shuttleAvailable ? buildShuttle(shuttle, eff.checkIn, eff.checkOut, undefined, hourlyTimes, times) : undefined;
-  const quoteKey = JSON.stringify([toApiRooms(cart), eff, quoteShuttle, times]);
+  const quoteKey = JSON.stringify([toApiRooms(cart), eff, quoteShuttle, times, benefit]);
   useEffect(() => { // phí dịch vụ + tổng tiền từ backend (cùng cách tính với lúc tạo đơn), tính lại khi giỏ/ngày/xe đổi
     if (step !== 1 || (night && eff.checkOut <= eff.checkIn)) { setPriceQuote({ s: 'idle' }); return undefined; }
     const ctl = new AbortController();
     setPriceQuote({ s: 'loading' });
-    quoteBooking({ hotelId: hotel.id, rooms: toApiRooms(cart), checkIn: eff.checkIn, checkOut: eff.checkOut, shuttle: quoteShuttle, times }, ctl.signal)
-      .then((q) => setPriceQuote({ s: 'ok', q })).catch(() => { if (!ctl.signal.aborted) setPriceQuote({ s: 'error' }); });
+    quoteBooking({ hotelId: hotel.id, rooms: toApiRooms(cart), checkIn: eff.checkIn, checkOut: eff.checkOut, shuttle: quoteShuttle, times, benefit }, ctl.signal)
+      .then((q) => setPriceQuote({ s: 'ok', q })).catch((err) => {
+        if (ctl.signal.aborted) return;
+        if (benefit && err?.code === 'BENEFIT_NOT_APPLICABLE') { setBenefitIssue(err.details?.subsidy ?? null); setBenefit(null); } // quote chạy lại không kèm ưu đãi
+        else setPriceQuote({ s: 'error' });
+      });
     return () => ctl.abort();
   }, [step, quoteKey, hotel.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -145,7 +152,7 @@ export default function BookingModal({ hotel, cart, onCart, dates: initDates, pe
     const fullName = d.passengerName.trim();
     saveGuest({ fullName, phone: d.phone.trim(), email: d.email.trim() });
     const legs = buildShuttle(shuttle, d.checkIn, d.checkOut, undefined, hourlyTimes, times);
-    const bd = { ...d, passengerName: fullName, paymentMethod: methods.list.some((m) => m.id === payMethod) ? payMethod : 'AT_HOTEL', idempotencyKey: newIdempotencyKey(), party: bk, rooms: toApiRooms(cart), lines: cart.lines, shuttle: hotel.shuttleAvailable ? legs : undefined };
+    const bd = { ...d, passengerName: fullName, paymentMethod: methods.list.some((m) => m.id === payMethod) ? payMethod : 'AT_HOTEL', idempotencyKey: newIdempotencyKey(), party: bk, rooms: toApiRooms(cart), lines: cart.lines, benefit: benefit ?? undefined, shuttle: hotel.shuttleAvailable ? legs : undefined };
     setBookingData(bd);
     submitBooking(bd);
   };
@@ -161,7 +168,7 @@ export default function BookingModal({ hotel, cart, onCart, dates: initDates, pe
     setActionError(''); setPending(true);
     try {
       const r = await createBooking({
-        hotelId: hotel.id, rooms: bd.rooms, guests: bd.party.adults + bd.party.children, children: bd.party.children, shuttle: bd.shuttle, times, checkIn: bd.checkIn, checkOut: bd.checkOut, paymentMethod: bd.paymentMethod, idempotencyKey: bd.idempotencyKey,
+        hotelId: hotel.id, rooms: bd.rooms, guests: bd.party.adults + bd.party.children, children: bd.party.children, shuttle: bd.shuttle, times, checkIn: bd.checkIn, checkOut: bd.checkOut, paymentMethod: bd.paymentMethod, idempotencyKey: bd.idempotencyKey, benefit: bd.benefit,
         guest: { fullName: bd.passengerName, phone: bd.phone, email: bd.email.trim().toLowerCase() },
       });
       saveLastBooking(r.code, bd.phone); savePay(bd.paymentMethod);
@@ -169,7 +176,7 @@ export default function BookingModal({ hotel, cart, onCart, dates: initDates, pe
       setStep(3);
       onCart({ hotelId: null, hotelName: '', savedAt: 0, lines: [] }); // đơn đã tạo: xóa giỏ
       onRefresh?.(); // số phòng còn đã đổi
-      if (r.payment.method !== 'AT_HOTEL' && r.paymentLink?.payUrl) window.location.assign(r.paymentLink.payUrl); // online: tự chuyển sang cổng, bước 3 là dự phòng nếu chuyển lỗi
+      if (r.pricing?.totalVnd > 0 && r.payment.method !== 'AT_HOTEL' && r.paymentLink?.payUrl) window.location.assign(r.paymentLink.payUrl); // online: tự chuyển sang cổng, bước 3 là dự phòng nếu chuyển lỗi
     } catch (err) {
       const fe = bookingFieldError(err);
       if (err.code === 'SEPAY_DISABLED') {
@@ -183,6 +190,13 @@ export default function BookingModal({ hotel, cart, onCart, dates: initDates, pe
         else { onCart(left); onNotice?.(`${what} vừa hết phòng. Giỏ đã được làm trống, bạn chọn lại loại phòng khác nhé.`); onClose(); }
       } else if (err.status === 404 && err.code === 'ROOM_TYPE_NOT_FOUND') {
         onRefresh?.(); onNotice?.('Một loại phòng trong giỏ không còn được bán. Danh sách đã được tải lại, bạn chọn lại phòng nhé.'); onClose();
+      } else if (err.code === 'BENEFIT_NOT_APPLICABLE') {
+        setBenefitIssue(err.details?.subsidy ?? null); setBenefit(null);
+        setActionError('Ưu đãi sân bay chưa áp dụng được cho đơn này. Hãy xem người bị sai ở mục ưu đãi để sửa, hoặc bấm đặt lại để đặt phòng không dùng ưu đãi.');
+      } else if (err.status === 409 && (err.code === 'SUBSIDY_CHANGED' || err.code === 'SUBSIDY_ALREADY_USED')) {
+        setBenefit(null); setActionError('Ưu đãi đã thay đổi hoặc đã được sử dụng. Hãy kiểm tra lại quyền lợi, hoặc đặt phòng không dùng ưu đãi.');
+      } else if (err.code === 'BENEFIT_PASSENGERS_EXCEED_GUESTS') {
+        setBenefit(null); setActionError('Số người nhận ưu đãi vượt số khách của đơn. Hãy xác minh lại quyền lợi.');
       } else if (fe?.field === 'dates') {
         setFormError(fe.text); setActionError(''); setStep(1);
       } else if (fe) {
@@ -192,6 +206,7 @@ export default function BookingModal({ hotel, cart, onCart, dates: initDates, pe
     } finally { setPending(false); }
   };
 
+  const payable = priceQuote.s === 'ok' ? (priceQuote.q.customerPayableVnd ?? priceQuote.q.totalVnd) : null;
   const estimate = cart.lines.reduce((s, l) => s + lineTotal(l, nights), 0);
 
   return (
@@ -250,19 +265,21 @@ export default function BookingModal({ hotel, cart, onCart, dates: initDates, pe
                 </div>
               </div>
             </div>
-            <BookingBenefitSection airportCode={hotel.airportCode} adultsCount={bk.adults} childrenCount={bk.children} initialAdultName={bookingData?.passengerName ?? saved.fullName} />
+            <BookingBenefitSection adultsCount={bk.adults} childrenCount={bk.children} initialAdultName={bookingData?.passengerName ?? saved.fullName} value={benefit} onChange={changeBenefit} issue={benefitIssue} />
             {hotel.shuttleAvailable && <div id="shuttle-block" tabIndex={-1}><ShuttleOptions hotel={hotel} checkIn={eff.checkIn} checkOut={eff.checkOut} hourly={hourlyTimes} times={times} people={guests} value={shuttle} onChange={(v) => { setShuttle(v); setFieldErr(null); }} error={fieldErr && fieldErr.field !== 'guests' ? fieldErr : null} /></div>}
             <fieldset className="tw:mt-5"><legend className="tw:text-xs tw:font-bold">Hình thức thanh toán</legend><div className="tw:mt-2 tw:grid tw:gap-2">{methods.s === 'loading' && <p role="status" className="tw:text-xs tw:text-slate-500">Đang tải hình thức thanh toán…</p>}{methods.s === 'error' && <p className="tw:text-xs tw:text-amber-800">Chưa tải được danh sách cổng thanh toán, tạm thời chỉ có thanh toán tại khách sạn.</p>}{methods.list.map(({ id, label, mode }) => <label key={id} className={`tw:flex tw:cursor-pointer tw:items-start tw:gap-3 tw:rounded-xl tw:border tw:p-3 tw:text-xs ${payMethod === id ? 'tw:border-blue-600 tw:bg-blue-50' : 'tw:border-slate-200'}`}><input type="radio" name="paymentMethod" value={id} checked={payMethod === id} onChange={() => setPayMethod(id)} className="tw:mt-0.5" /><span><strong className="tw:block">{id === 'AT_HOTEL' ? label : `Thanh toán online qua ${label}`}{mode === 'mock' && <em className="tw:ml-2 tw:rounded-full tw:bg-amber-100 tw:px-2 tw:py-0.5 tw:text-[11px] tw:not-italic tw:text-amber-800">Giả lập</em>}</strong><span className="tw:text-slate-500">{PAY_HINT[id]}</span></span></label>)}</div></fieldset>
             <div data-testid="price-summary" className="tw:mt-4 tw:divide-y tw:divide-slate-100 tw:rounded-xl tw:border tw:border-slate-200 tw:px-4 tw:text-xs">{[
               ['Tiền phòng', money(priceQuote.s === 'ok' ? priceQuote.q.roomVnd : estimate)],
               ...(quoteShuttle?.legs?.length ? [['Phí xe đưa đón', priceQuote.s === 'ok' ? (priceQuote.q.shuttleVnd === 0 ? 'Miễn phí' : money(priceQuote.q.shuttleVnd)) : priceQuote.s === 'loading' ? 'Đang tính…' : 'Tính khi đặt']] : []),
               ['Phí dịch vụ', priceQuote.s === 'ok' ? money(priceQuote.q.serviceFeeVnd) : priceQuote.s === 'loading' ? 'Đang tính…' : 'Tính khi đặt, cộng vào tổng tiền'],
-              ...(priceQuote.s === 'ok' ? [['Tổng tiền', money(priceQuote.q.totalVnd), true]] : [])].map(sumRow)}</div>
+              ...(priceQuote.s === 'ok' && priceQuote.q.subsidy ? [['Ưu đãi sân bay', `-${money(priceQuote.q.subsidyVnd ?? 0)}`]] : []),
+              ...(priceQuote.s === 'ok' ? [[priceQuote.q.subsidy ? 'Khách thanh toán' : 'Tổng tiền', payable === 0 ? 'Không phải thanh toán' : money(payable), true]] : [])].map(sumRow)}</div>
+            {priceQuote.s === 'ok' && <LimitNotice subsidy={priceQuote.q.subsidy} payable={payable} />}
             <p className="tw:mt-4 tw:text-[11px] tw:leading-5 tw:text-slate-500">Email, họ tên và số điện thoại được dùng để xử lý, xác minh booking và tạo tài khoản khách nếu email chưa có trong hồ sơ. Thông tin được nhớ trên thiết bị này cho lần sau. Khách sạn có thể cần xác nhận; theo dõi bằng mã booking và số điện thoại.</p>
             {formError && <p role="alert" data-testid="form-error" className="tw:mt-4 tw:rounded-xl tw:bg-rose-50 tw:p-3 tw:text-xs tw:font-semibold tw:text-rose-700">{formError}</p>}
             {actionError && <p role="alert" className="tw:mt-4 tw:rounded-xl tw:bg-rose-50 tw:p-3 tw:text-xs tw:font-semibold tw:text-rose-700">{actionError}</p>}
             <div className="tw:sticky tw:bottom-0 tw:z-10 tw:-mx-5 tw:mt-4 tw:bg-white tw:px-5 tw:pb-[max(0.75rem,env(safe-area-inset-bottom))] tw:pt-3 tw:sm:-mx-8 tw:sm:px-8 tw:lg:static tw:lg:bg-transparent tw:lg:pb-0">
-              <button disabled={pending} className="tw:flex tw:min-h-11 tw:w-full tw:lg:ml-auto tw:lg:w-1/2 tw:items-center tw:justify-center tw:gap-2 tw:rounded-xl tw:bg-blue-600 tw:text-sm tw:font-bold tw:text-white tw:disabled:opacity-60">{pending ? 'Đang kiểm tra phòng...' : <>Đặt phòng{priceQuote.s === 'ok' ? ` · ${money(priceQuote.q.totalVnd)}` : ''} <ArrowRight size={17} /></>}</button>
+              <button disabled={pending} className="tw:flex tw:min-h-11 tw:w-full tw:lg:ml-auto tw:lg:w-1/2 tw:items-center tw:justify-center tw:gap-2 tw:rounded-xl tw:bg-blue-600 tw:text-sm tw:font-bold tw:text-white tw:disabled:opacity-60">{pending ? 'Đang kiểm tra phòng...' : <>Đặt phòng{priceQuote.s === 'ok' ? ` · ${payable === 0 ? 'Không phải thanh toán' : money(payable)}` : ''} <ArrowRight size={17} /></>}</button>
             </div>
           </form>
         )}
@@ -281,15 +298,16 @@ export default function BookingModal({ hotel, cart, onCart, dates: initDates, pe
                 <div className="tw:flex tw:justify-between"><dt className="tw:text-slate-500">Tiền phòng</dt><dd>{money(bookingResult.pricing.roomVnd)}</dd></div>
                 {bookingResult.shuttles.map((x) => <div key={x.id} className="tw:flex tw:justify-between tw:gap-3"><dt className="tw:text-slate-500">Xe: {LEG_LABEL[x.direction]} ({new Date(x.pickupAt).toLocaleString('vi-VN', { hour12: false, dateStyle: 'short', timeStyle: 'short' })})</dt><dd>{x.priceVnd ? money(x.priceVnd) : 'Miễn phí'}</dd></div>)}
                 {bookingResult.shuttles?.length > 0 && <div className="tw:flex tw:justify-between"><dt className="tw:text-slate-500">Phí xe đưa đón</dt><dd data-testid="result-shuttle">{bookingResult.pricing.shuttleVnd === 0 ? 'Miễn phí' : money(bookingResult.pricing.shuttleVnd)}</dd></div>}
+                {bookingResult.pricing.discountVnd > 0 && <div className="tw:flex tw:justify-between"><dt className="tw:text-slate-500">Ưu đãi sân bay</dt><dd data-testid="result-subsidy">-{money(bookingResult.pricing.discountVnd)}</dd></div>}
                 <div className="tw:flex tw:justify-between"><dt className="tw:text-slate-500">Phí dịch vụ</dt><dd>{money(bookingResult.pricing.serviceFeeVnd)}</dd></div>
-                <div className="tw:flex tw:justify-between tw:font-bold"><dt>Tổng tiền</dt><dd data-testid="result-total">{money(bookingResult.pricing.totalVnd)}</dd></div>
-                {bookingResult.method !== 'AT_HOTEL' && <p className="tw:pt-1 tw:text-[11px] tw:text-slate-500">Số tiền thanh toán online: {money(bookingResult.pricing.totalVnd)} (đã gồm xe đưa đón và phí dịch vụ).</p>}
+                <div className="tw:flex tw:justify-between tw:font-bold"><dt>{bookingResult.pricing.discountVnd > 0 ? 'Khách thanh toán' : 'Tổng tiền'}</dt><dd data-testid="result-total">{bookingResult.pricing.totalVnd === 0 ? 'Không phải thanh toán' : money(bookingResult.pricing.totalVnd)}</dd></div>
+                {bookingResult.method !== 'AT_HOTEL' && bookingResult.pricing.totalVnd > 0 && <p className="tw:pt-1 tw:text-[11px] tw:text-slate-500">Số tiền thanh toán online: {money(bookingResult.pricing.totalVnd)} (đã gồm xe đưa đón và phí dịch vụ).</p>}
               </dl>}
             </div>
-            {bookingResult.method !== 'AT_HOTEL' && (bookingResult.payUrl
+            {bookingResult.method !== 'AT_HOTEL' && bookingResult.pricing?.totalVnd !== 0 && (bookingResult.payUrl
               ? <button type="button" onClick={() => window.location.assign(bookingResult.payUrl)} className="tw:mb-3 tw:flex tw:min-h-11 tw:w-full tw:items-center tw:justify-center tw:gap-2 tw:rounded-xl tw:bg-emerald-600 tw:text-sm tw:font-bold tw:text-white">Thanh toán qua {PAY_LABEL[bookingResult.method]} <ArrowRight size={17} /></button>
               : <div className="tw:mb-3"><p role="alert" className="tw:rounded-xl tw:bg-rose-50 tw:p-3 tw:text-xs tw:font-semibold tw:text-rose-700">Đơn đã giữ chỗ nhưng chưa tạo được liên kết thanh toán, hãy thử lại.</p>{actionError && <p role="alert" className="tw:mt-2 tw:text-xs tw:text-rose-700">{actionError}</p>}<button type="button" disabled={linkBusy} onClick={retryLink} className="tw:mt-2 tw:min-h-11 tw:w-full tw:rounded-xl tw:border tw:border-emerald-600 tw:text-xs tw:font-bold tw:text-emerald-700 tw:disabled:opacity-60">{linkBusy ? 'Đang tạo liên kết…' : 'Lấy lại liên kết thanh toán'}</button></div>)}
-            <button type="button" onClick={() => { setTrackPrefill(`${bookingResult.code} ${bookingData.phone}`); dispatch({ type: 'go', screen: 'track' }); }} className="tw:flex tw:min-h-11 tw:w-full tw:items-center tw:justify-center tw:gap-2 tw:rounded-xl tw:bg-blue-600 tw:text-sm tw:font-bold tw:text-white">Xem chi tiết đơn và theo dõi xe <ArrowRight size={17} /></button>
+            <button type="button" onClick={() => dispatch({ type: 'route', screen: 'track', trackCode: bookingResult.code })} className="tw:flex tw:min-h-11 tw:w-full tw:items-center tw:justify-center tw:gap-2 tw:rounded-xl tw:bg-blue-600 tw:text-sm tw:font-bold tw:text-white">Xem chi tiết đơn và theo dõi xe <ArrowRight size={17} /></button>
           </div>
         )}
       </div>

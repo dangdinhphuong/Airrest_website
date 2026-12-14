@@ -453,6 +453,8 @@ async function recordManualCollection(input: ManualCollectionInput, actor: Actor
         await recordFundsControl(tx, payment, 'AIRREST_COLLECTED', { reference: input.reference, method: kind });
       } else {
         await recordFundsControl(tx, payment, 'HOTEL_DIRECT', { reference: input.reference, method: kind });
+        // Một nguồn đọc cho phần khách trả trực tiếp: bản ghi đã xác minh (admin xác nhận toàn bộ phần khách phải trả).
+        await tx.query(`INSERT INTO booking_direct_collections (booking_id, hotel_id, amount_vnd, status, source, reference, payment_id, decided_at) VALUES ($1,$2,$3,'VERIFIED','ADMIN_CONFIRMED',$4,$5,now())`, [b.id, b.hotelId, input.amountVnd, input.reference, id]);
       }
       await writeAudit({ actor, action: kind === 'MANUAL_TRANSFER' ? 'PAYMENT.MANUAL_TRANSFER_CONFIRMED' : 'PAYMENT.DIRECT_COLLECTION_VERIFIED', entity: { type: 'payment', id }, hotelId: b.hotelId, bookingId: b.id, after: { amountVnd: input.amountVnd, reference: input.reference, fundsHolder: kind === 'MANUAL_TRANSFER' ? 'AIRREST' : 'HOTEL' }, requestId }, tx);
       return { paymentId: id, bookingId: b.id, method: kind, amountVnd: input.amountVnd, fundsStatus: kind === 'MANUAL_TRANSFER' ? 'HELD' : 'EXTERNAL_COLLECTED' };
@@ -500,15 +502,7 @@ export async function reconcilePayments(actor: Actor, requestId?: string) {
     }
   }
 
-  const due = (await db.query<{ id: string }>("SELECT id FROM bookings WHERE status = 'PENDING_PAYMENT' AND expires_at <= $1 LIMIT 200", [now])).rows;
-  for (const d of due) {
-    const expired = await withTransaction((tx) => expireUnpaid(tx, d.id, actor, now, requestId));
-    if (expired) {
-      out.expiredBookings++;
-      notify(expired);
-    }
-  }
-
+  out.expiredBookings += await expireOverdueUnpaidBookings(actor, requestId, now);
   out.expiredBookings += (await expireOverdueBookings(actor, requestId, now)).expired; // đơn chờ khách sạn xác nhận quá hạn
 
   const refunds = (await db.query<{ id: string }>("SELECT id FROM refunds WHERE status = 'PENDING' AND due_at <= $1 ORDER BY due_at LIMIT 50", [now])).rows;
@@ -521,6 +515,17 @@ export async function reconcilePayments(actor: Actor, requestId?: string) {
 
   await writeAudit({ actor, action: 'PAYMENT.RECONCILE', entity: { type: 'payment', id: 'reconcile' }, after: out, requestId });
   return out;
+}
+
+/** Đơn chờ thanh toán quá hạn giữ chỗ -> EXPIRED (nhả phòng, xe và — qua trigger — ưu đãi/ngân sách subsidy). Chạy định kỳ ở server và trong đối soát tay. */
+export async function expireOverdueUnpaidBookings(actor: Actor = SYSTEM, requestId?: string, now = new Date()): Promise<number> {
+  const due = (await db.query<{ id: string }>("SELECT id FROM bookings WHERE status = 'PENDING_PAYMENT' AND expires_at <= $1 ORDER BY expires_at LIMIT 200", [now])).rows;
+  let n = 0;
+  for (const d of due) {
+    const expired = await withTransaction((tx) => expireUnpaid(tx, d.id, actor, now, requestId));
+    if (expired) { n++; notify(expired); }
+  }
+  return n;
 }
 
 async function expireUnpaid(tx: Db, bookingId: string, actor: Actor, now: Date, requestId?: string) {

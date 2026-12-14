@@ -24,7 +24,7 @@ function Msg({ ok, children }) {
 
 // Hủy / đổi ngày và xe đưa đón của một booking (xác thực bằng mã + SĐT đã nhập ở trang theo dõi).
 // Danh sách/hủy xe nằm ở ShuttleTracker (dữ liệu sống); ở đây chỉ còn form đặt xe, xong gọi onShuttleChange để màn theo dõi làm mới.
-export default function BookingActions({ booking, phone, onShuttleChange }) {
+export default function BookingActions({ booking, phone, onShuttleChange, hideShuttleForm = false }) {
   const code = booking.code;
   const terminal = ['CANCELLED', 'REJECTED', 'EXPIRED', 'NO_SHOW'].includes(booking.status);
   const live = !terminal && ['PENDING_PAYMENT', 'PENDING', 'CONFIRMED'].includes(booking.status);
@@ -134,7 +134,7 @@ export default function BookingActions({ booking, phone, onShuttleChange }) {
         </section>
       )}
 
-      {rideable && (
+      {rideable && !hideShuttleForm && (
         <section className={BOX} aria-label="Xe đưa đón">
           <h3 className="tw:flex tw:items-center tw:gap-2 tw:text-sm tw:font-bold"><Car size={16} /> Xe đưa đón</h3>
           <form onSubmit={bookShuttle} className="tw:mt-4 tw:grid tw:gap-3 tw:sm:grid-cols-2">

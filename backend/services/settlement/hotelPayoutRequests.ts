@@ -6,6 +6,7 @@ import type { AuthContext } from '../../lib/jwt';
 import { actorOf, writeAudit } from '../audit';
 import { notify } from '../notifications';
 import { setFinanceLegalEntityContext, sha256, writeFinanceAudit } from '../finance/core';
+import { legalEntityId } from '../finance/entity';
 
 type Ctx = { auth: AuthContext; requestId: string };
 type WorkflowStatus = 'REQUESTED' | 'APPROVED' | 'REJECTED' | 'PAID';
@@ -13,16 +14,7 @@ type WorkflowStatus = 'REQUESTED' | 'APPROVED' | 'REJECTED' | 'PAID';
 const requestNotFound = () => new AppError(404, 'PAYOUT_REQUEST_NOT_FOUND', 'Không tìm thấy yêu cầu chi trả');
 const hash = (v: unknown) => createHash('sha256').update(JSON.stringify(v)).digest('hex');
 
-async function legalEntityId(): Promise<string> {
-  if (env.FINANCE_LEGAL_ENTITY_ID) {
-    const found = (await db.query<{ id: string }>('SELECT id FROM finance_legal_entities WHERE id = $1', [env.FINANCE_LEGAL_ENTITY_ID])).rows[0];
-    if (!found) throw new AppError(503, 'FINANCE_ENTITY_NOT_CONFIGURED', 'FINANCE_LEGAL_ENTITY_ID không tồn tại');
-    return found.id;
-  }
-  const rows = (await db.query<{ id: string }>('SELECT id FROM finance_legal_entities ORDER BY created_at, id LIMIT 2')).rows;
-  if (rows.length !== 1) throw new AppError(503, 'FINANCE_ENTITY_NOT_CONFIGURED', 'Cần cấu hình FINANCE_LEGAL_ENTITY_ID khi hệ thống không có đúng một finance legal entity');
-  return rows[0]!.id;
-}
+export { legalEntityId };
 
 const workflowSelect = `SELECT w.*, p.period, p.net_vnd, p.status AS hotel_payout_status, h.name AS hotel_name
   FROM finance_hotel_payout_request_workflows w

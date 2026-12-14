@@ -4,7 +4,7 @@ import { useApp } from '../../state/store';
 import { describeApiError, getHotel, listMyVouchers, listNotifications, markNotificationsRead } from '../../data/user';
 import { useFavorites } from '../../data/favorites';
 import { money } from '../../lib/time';
-import { setTrackPrefill, statusCopy } from './data';
+import { statusCopy } from './data';
 
 const BOX = 'tw:mt-4 tw:rounded-xl tw:bg-slate-50 tw:p-5 tw:text-xs tw:leading-6 tw:text-slate-500';
 const dmyHm = (iso) => new Date(iso).toLocaleString('vi-VN', { hour12: false, day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
@@ -21,7 +21,7 @@ export function NotificationsPanel() {
   const { dispatch } = useApp();
   const st = useList(listNotifications);
   useEffect(() => { markNotificationsRead().then(() => window.dispatchEvent(new Event('airrest:notif'))).catch(() => {}); }, []);
-  const open = (code) => { setTrackPrefill(code); dispatch({ type: 'go', screen: 'track' }); window.scrollTo({ top: 0 }); };
+  const open = (code) => { dispatch({ type: 'route', screen: 'track', trackCode: code }); window.scrollTo({ top: 0 }); };
   return (
     <section data-testid="notifications" aria-labelledby="notif-h">
       <h2 id="notif-h" className="tw:text-lg tw:font-bold">Thông báo</h2>

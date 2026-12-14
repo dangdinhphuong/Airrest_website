@@ -25,6 +25,8 @@ import { dispatchForBookingMilestone } from '../shuttle/dispatch';
 import { priceLeg } from '../shuttle/pricing';
 import { logBookingEvent } from './bookingEvents';
 import { hashPassword } from '../../lib/password';
+import { projectBookingDebts } from '../finance/bookingDebts';
+import { commitBookingSubsidy, planSubsidy, publicPlan, type NightLine, type SubsidyPlan } from '../finance/subsidy';
 
 export const approvalHoldMs = async (): Promise<number> => (await getConfig('booking.hold')).value.approvalExpireMin * 60_000;
 export const HOLD_MS = 20 * 60_000; // đơn chờ khách sạn duyệt: giữ phòng 20 phút (BA §3.3, P-04)
@@ -161,12 +163,27 @@ async function priceBooking(hotel: HotelDoc, rows: LoadedRow[], input: { from: D
   return { nights, stayType, priced, roomVnd, feeCfg, shuttleLegs, shuttleVnd, shuttleCfgVersion, feeVnd, totalVnd };
 }
 
+// Dòng gross theo từng đêm của từng dòng phòng (đơn theo giờ: một dòng night_no = 1) để phân bổ subsidy xuống room-night.
+const nightLinesOf = (priced: PricedRow[], nights: number): NightLine[] =>
+  priced.flatMap((r, i) => (r.kind === 'NIGHT' ? Array.from({ length: nights }, (_, n) => ({ lineNo: i + 1, nightNo: n + 1, grossVnd: r.unit * r.qty })) : [{ lineNo: i + 1, nightNo: 1, grossVnd: r.subtotal }]));
+
+// Số người đăng ký ưu đãi không được vượt số khách của đơn (trẻ em tính theo `children`).
+function assertBenefitFitsGuests(b: NonNullable<CreateBookingBody['benefit']>, guests: number, children: number) {
+  const kids = b.passengers.filter((p) => p.type === 'CHILD').length;
+  if (b.passengers.length > guests || kids > children) throw new AppError(422, 'BENEFIT_PASSENGERS_EXCEED_GUESTS', 'Số hành khách đăng ký ưu đãi vượt số khách của đơn');
+}
+
+const benefitRejected = (plan: SubsidyPlan) => new AppError(422, 'BENEFIT_NOT_APPLICABLE', plan.passengers.some((p) => !p.ok) ? 'Thông tin hành khách không khớp dữ liệu sân bay nên chưa áp dụng được ưu đãi' : 'Chuyến bay này chưa đủ điều kiện hưởng ưu đãi', { subsidy: publicPlan(plan) });
+
 /** Báo giá công khai: cùng cách tính với createBooking, không ghi dữ liệu và không giữ phòng. */
 export async function quoteBooking(input: BookingQuoteBody) {
   const { hotel, rows } = await loadRooms(input.hotelId, input.rooms);
   const p = await priceBooking(hotel, rows, input);
   const lines = p.priced.map(lineView);
-  return { nights: p.nights, stayType: p.stayType, from: input.from, to: input.to, unitPriceVnd: p.priced[0]!.unit, qty: lines.reduce((a, l) => a + l.qty, 0), rooms: lines, roomVnd: p.roomVnd, shuttleVnd: p.shuttleVnd, serviceFeeVnd: p.feeVnd, totalVnd: p.totalVnd, legs: p.shuttleLegs.map((l) => ({ direction: l.direction, priceVnd: l.priceVnd })) };
+  const plan = input.benefit ? await planSubsidy(db, input.benefit, nightLinesOf(p.priced, p.nights)) : undefined;
+  const feeVnd = plan?.waiveServiceFee ? 0 : p.feeVnd;
+  const subsidyVnd = plan?.subsidyUsedVnd ?? 0;
+  return { ...(plan && { subsidy: publicPlan(plan) }), customerPayableVnd: p.roomVnd + p.shuttleVnd + feeVnd - subsidyVnd, nights: p.nights, stayType: p.stayType, from: input.from, to: input.to, unitPriceVnd: p.priced[0]!.unit, qty: lines.reduce((a, l) => a + l.qty, 0), rooms: lines, roomVnd: p.roomVnd, shuttleVnd: p.shuttleVnd, serviceFeeVnd: feeVnd, totalVnd: p.roomVnd + p.shuttleVnd + feeVnd, subsidyVnd, legs: p.shuttleLegs.map((l) => ({ direction: l.direction, priceVnd: l.priceVnd })) };
 }
 
 /**
@@ -198,7 +215,6 @@ export async function createPayerBooking(p: PayerBookingInput, requestId?: strin
 async function createBookingImpl(input: CreateBookingBody, requestId?: string, accountId?: string, payer?: PayerBookingInput & { holdMinutes: number }, actor?: Actor): Promise<BookingDoc> {
   const by = actor ?? (accountId ? ({ type: 'PASSENGER', id: accountId } as const) : ({ type: 'GUEST' } as const));
   if (input.paymentMethod === 'SEPAY' && !env.SEPAY_ENABLED) throw new AppError(409, 'SEPAY_DISABLED', 'Thanh toán SePay hiện chưa được bật');
-  const online = !payer && input.paymentMethod !== 'AT_HOTEL';
   const { hotel, rows } = await loadRooms(input.hotelId, input.rooms);
 
   // Giá được tính LẠI ở server từ dữ liệu trong DB, không tin số client gửi.
@@ -212,8 +228,15 @@ async function createBookingImpl(input: CreateBookingBody, requestId?: string, a
   const pb = await priceBooking(hotel, rows, input);
   const { nights, stayType, priced, feeCfg, shuttleLegs, shuttleVnd, shuttleCfgVersion } = pb;
   const roomVnd = payer?.contractRoomVnd ?? pb.roomVnd;
-  const feeVnd = payer ? 0 : pb.feeVnd; // PAYER: không thu phí dịch vụ của khách
-  const totalVnd = payer ? roomVnd + shuttleVnd : pb.totalVnd;
+  if (input.benefit && !payer) assertBenefitFitsGuests(input.benefit, guests, input.children);
+  // Subsidy xem trước (không khóa); bản có khóa chạy lại trong transaction tạo đơn. Một người sai => từ chối, không tự bỏ ưu đãi.
+  const subsidyPlan = input.benefit && !payer ? await planSubsidy(db, input.benefit, nightLinesOf(priced, nights)) : undefined;
+  if (subsidyPlan && !subsidyPlan.ok) throw benefitRejected(subsidyPlan);
+  const subsidyVnd = subsidyPlan?.subsidyUsedVnd ?? 0;
+  const feeVnd = payer || subsidyPlan?.waiveServiceFee ? 0 : pb.feeVnd; // PAYER/đơn có subsidy (theo chính sách): không thu phí dịch vụ của khách
+  const totalVnd = (payer ? roomVnd + shuttleVnd : roomVnd + shuttleVnd + feeVnd) - subsidyVnd; // khách trả phần còn lại sau subsidy; 0 = không phát sinh thanh toán
+  const online = !payer && input.paymentMethod !== 'AT_HOTEL' && totalVnd > 0;
+  const paymentMethod = !payer && input.paymentMethod === 'SEPAY' && totalVnd === 0 ? 'AT_HOTEL' : input.paymentMethod;
 
   // Khoảng giữ từng dòng đã gồm dọn phòng (đêm: hotel.policy.cleaningBufferMin; giờ: cleaningMin của loại phòng), xem priceRows.
   const needsApproval = !!payer || hotel.approval.manual; // PAYER luôn chờ KS xác nhận
@@ -293,11 +316,11 @@ async function createBookingImpl(input: CreateBookingBody, requestId?: string, a
             roomVnd,
             shuttleVnd,
             serviceFeeVnd: feeVnd,
-            discountVnd: 0,
+            discountVnd: subsidyVnd,
             totalVnd,
             params: { configVersions: { serviceFee: feeCfg.version, ...(shuttleCfgVersion && { shuttle: shuttleCfgVersion }), ...(holdCfg && { bookingHold: holdCfg.version }) } },
           },
-          payment: { method: payer ? 'PAYER' : input.paymentMethod, status: 'UNPAID', paidVnd: 0, refundedVnd: 0 },
+          payment: { method: payer ? 'PAYER' : paymentMethod, status: 'UNPAID', paidVnd: 0, refundedVnd: 0 },
           shuttle: { tripType: shuttleLegs.length === 2 ? 'ROUND_TRIP' : shuttleLegs.length === 1 ? 'ONE_WAY' : 'NONE', legCount: shuttleLegs.length },
           ...(holdExpiresAt && { expiresAt: holdExpiresAt }),
           statusHistory: [{ to: status, at: now, by }],
@@ -315,6 +338,13 @@ async function createBookingImpl(input: CreateBookingBody, requestId?: string, a
             booking.payment.method, json(booking.shuttle), holdExpiresAt ?? null, json(booking.statusHistory), json(booking.flags), now, bookingAccountId, payer?.batchId ?? null, payer?.groupId ?? null, payer?.simulated ?? false],
         );
         booking.seq = ins.rows[0]!.seq;
+        if (subsidyPlan) {
+          const locked = await planSubsidy(tx, input.benefit!, nightLinesOf(priced, nights), { lock: true });
+          if (!locked.ok || locked.subsidyUsedVnd !== subsidyVnd) throw new AppError(409, 'SUBSIDY_CHANGED', 'Quyền lợi ưu đãi vừa thay đổi (đã được dùng hoặc hết ngân sách), vui lòng kiểm tra lại', { subsidy: publicPlan(locked) });
+          await commitBookingSubsidy(tx, bookingId, locked);
+        }
+        // Công nợ DỰ KIẾN (phải thu payer / phải trả khách sạn) cùng transaction với booking; không áp dụng cho đơn PAYER delay (bảng kê payer là nguồn riêng).
+        if (!payer) await projectBookingDebts(tx, { bookingId, bookingCode: code, hotelId: input.hotelId, paymentMethod: paymentMethod, roomVnd, customerPayableVnd: totalVnd, subsidyPlan });
 
         for (const [i, r] of priced.entries()) {
           await tx.query(
@@ -344,7 +374,7 @@ async function createBookingImpl(input: CreateBookingBody, requestId?: string, a
           );
         }
         await writeAudit(
-          { actor: by, action: 'BOOKING.CREATE', entity: { type: 'booking', id: bookingId }, hotelId: input.hotelId, bookingId, after: { code, status, totalVnd, rooms: booking.lines.map((l) => ({ roomTypeId: l.roomTypeId, qty: l.qty, kind: l.kind, ...(l.hours && { hours: l.hours, startsAt: l.startsAt }) })), guests, children: input.children, shuttleVnd, shuttleLegs: shuttleLegs.length }, requestId },
+          { actor: by, action: 'BOOKING.CREATE', entity: { type: 'booking', id: bookingId }, hotelId: input.hotelId, bookingId, after: { code, status, totalVnd, subsidyVnd, rooms: booking.lines.map((l) => ({ roomTypeId: l.roomTypeId, qty: l.qty, kind: l.kind, ...(l.hours && { hours: l.hours, startsAt: l.startsAt }) })), guests, children: input.children, shuttleVnd, shuttleLegs: shuttleLegs.length }, requestId },
           tx,
         );
         return booking;

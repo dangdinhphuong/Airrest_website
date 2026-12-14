@@ -93,6 +93,8 @@ export const openapi = {
           from: { type: 'string', format: 'date-time' },
           to: { type: 'string', format: 'date-time' },
           guest: ref('Guest'),
+          // Ưu đãi sân bay: server xác minh lại với dữ liệu sân bay, tính subsidy = min(quyền lợi, tiền phòng, trần, ngân sách). Một người sai -> 422 BENEFIT_NOT_APPLICABLE (details.subsidy.passengers[{index,ok,reason,invalidFields}]); 409 SUBSIDY_CHANGED/SUBSIDY_ALREADY_USED. pricing.discountVnd = subsidy, totalVnd = khách trả (0 = không có payment).
+          benefit: obj({ flightCode: str, flightDate: { type: 'string', example: '2026-12-14' }, passengers: { type: 'array', minItems: 1, maxItems: 30, items: obj({ type: { type: 'string', enum: ['ADULT', 'CHILD'] }, fullName: str, citizenId: { type: 'string', description: 'Chỉ người lớn, đúng 12 chữ số' }, flightCode: { type: 'string', description: 'Chỉ người lớn' }, age: int, gender: { type: 'string', enum: ['MALE', 'FEMALE'] } }, ['type', 'fullName', 'age', 'gender']) } }, ['flightCode', 'flightDate', 'passengers']),
           guests: { type: 'integer', minimum: 1, maximum: 30, default: 1, description: 'TỔNG số người ở (đã gồm trẻ em); <= sức chứa loại phòng × qty, sai -> 422 GUESTS_EXCEED_CAPACITY (details.maxGuests). Cũng là số khách đi xe' },
           children: { type: 'integer', minimum: 0, maximum: 30, default: 0, description: 'Số trẻ em NẰM TRONG guests; > guests -> 422' },
           shuttle: obj({
@@ -179,6 +181,9 @@ export const openapi = {
     '/api/v1/me/bookings': {
       get: op({ tag: 'Khách (tài khoản)', summary: 'Đơn của tài khoản khách (mới nhất trước; cursor = nextCursor trang trước)', params: [param('status', 'query'), limit, cursor] }),
     },
+    '/api/v1/me/bookings/{code}': {
+      get: op({ tag: 'Khách (tài khoản)', summary: 'Chi tiết một đơn của tài khoản (kèm guestToken, stage, shuttles, events). Đơn của người khác hoặc chưa liên kết: 404 BOOKING_NOT_FOUND', params: [param('code', 'path')] }),
+    },
     '/api/v1/me/profile': {
       patch: op({
         tag: 'Khách (tài khoản)',
@@ -225,11 +230,45 @@ export const openapi = {
         extra: { 201: ok('Đã tạo booking (SEPAY kèm paymentLink). booking: guests, children, shuttle{tripType,legCount}, pricing{roomVnd,shuttleVnd,serviceFeeVnd,totalVnd}; shuttles[] khi có xe cùng đơn'), 422: err('SHUTTLE_NOT_OFFERED | GUESTS_EXCEED_CAPACITY | PICKUP_OUT_OF_STAY_WINDOW | AIRPORT_NOT_SERVED | SHUTTLE_OUT_OF_RANGE | VALIDATION_ERROR'), 409: err('Hết phòng, trùng yêu cầu, hoặc SePay tắt (SEPAY_DISABLED)') },
       }),
     },
+    '/api/v1/subsidy/benefit': {
+      get: op({ tag: 'Ưu đãi sân bay', summary: 'Quyền lợi theo chuyến bay (modal): trạng thái chuyến, phút delay, km, mức người lớn/trẻ em/em bé và quy tắc độ tuổi theo chính sách. benefit.eligible=false kèm reason: FLIGHT_NOT_FOUND | NO_POLICY | NOT_DISRUPTED | BELOW_THRESHOLD | BUDGET_EXHAUSTED', public: true, params: [param('flightCode', 'query'), param('flightDate', 'query')] }),
+    },
+    '/api/v1/subsidy/verify': {
+      post: op({ tag: 'Ưu đãi sân bay', summary: 'Đối chiếu hành khách với dữ liệu sân bay (không ghi, không giữ chỗ). Trả từng người: ok, reason (NOT_FOUND | MISMATCH | ALREADY_USED | COVERED_BY_PAYER | NOT_ELIGIBLE | DUPLICATE_IN_REQUEST), invalidFields (chỉ tên trường). Một người sai => ok=false cho cả danh sách', public: true, body: body(obj({ flightCode: str, flightDate: str, passengers: { type: 'array', items: { type: 'object' } } }, ['flightCode', 'flightDate', 'passengers'])) }),
+    },
+    '/api/v1/admin/subsidy-policies': {
+      get: op({ tag: 'Ưu đãi sân bay', summary: 'Danh sách phiên bản chính sách ưu đãi theo sân bay', perm: 'admin:payer:read' }),
+      post: op({ tag: 'Ưu đãi sân bay', summary: 'Tạo phiên bản chính sách mới (activate=true thì retire bản ACTIVE cũ cùng sân bay + mã). awardRules: tiers[{minDelayMinutes,minDistanceKm,adultVnd,childVnd,infantVnd}], ageRules{infantMaxAge,childMaxAge}, childEligible, infantEligible, allowCancelled, bookingCapVnd, budgetVnd, waiveServiceFee. Booking cũ giữ snapshot luật', perm: 'admin:payer:manage', body: body(obj({ airportCode: str, policyCode: str, effectiveFrom: str, effectiveTo: str, awardRules: { type: 'object' }, activate: { type: 'boolean' } }, ['airportCode', 'effectiveFrom', 'awardRules'])), extra: { 422: err('Luật không hợp lệ') } }),
+    },
+    '/api/v1/admin/subsidy-policies/airports': { get: op({ tag: 'Ưu đãi sân bay', summary: 'Danh mục sân bay chọn ở form chính sách', perm: 'admin:payer:read' }) },
+    '/api/v1/admin/subsidy-policies/bookings/{bookingId}': {
+      get: op({ tag: 'Ưu đãi sân bay', summary: 'Snapshot subsidy của một booking: trạng thái RESERVED/CONSUMED/RELEASED, phân bổ từng phòng/đêm, người hưởng theo loại', perm: 'admin:payer:read', params: [param('bookingId', 'path', uuid)] }),
+    },
+    '/api/v1/payer/subsidy-policies': {
+      get: op({ tag: 'Ưu đãi sân bay', summary: 'Chính sách của các sân bay thuộc trạm của tài khoản đơn vị chi trả', perm: 'payer:subsidy:read' }),
+      post: op({ tag: 'Ưu đãi sân bay', summary: 'Đơn vị chi trả tạo/kích hoạt chính sách cho sân bay thuộc trạm mình (403 AIRPORT_NOT_ALLOWED nếu ngoài trạm)', perm: 'payer:subsidy:manage', body: body(obj({ airportCode: str, policyCode: str, effectiveFrom: str, awardRules: { type: 'object' }, activate: { type: 'boolean' } }, ['airportCode', 'effectiveFrom', 'awardRules'])) }),
+    },
+    '/api/v1/payer/subsidy-policies/airports': { get: op({ tag: 'Ưu đãi sân bay', summary: 'Sân bay (giao với trạm của tài khoản) chọn được ở form', perm: 'payer:subsidy:read' }) },
+    '/api/v1/admin/finance/summary': { get: op({ tag: 'Công nợ (Finance)', summary: 'Tổng hợp công nợ theo booking: phải thu sân bay / phải trả khách sạn (dự kiến, chính thức, đã thu/chi, còn lại, nguồn tiền đã xác minh, đủ điều kiện chi trả), tiền khách đang giữ/đã hoàn/trả trực tiếp KS, thu tiền trực tiếp. Chỉ tính nguồn BOOKING_HOTEL_PAYABLE + BOOKING_SUBSIDY_RECEIVABLE (không cộng dòng workflow chi trả)', perm: 'admin:payment:read' }) },
+    '/api/v1/admin/finance/debts': { get: op({ tag: 'Công nợ (Finance)', summary: 'Danh sách công nợ theo booking (filter direction, state, q = tiền tố mã booking, limit). payoutEligibleVnd > 0 chỉ khi khoản phải trả đã ghi nhận CHÍNH THỨC và nguồn tiền đã xác minh phủ toàn bộ (FUNDED_PAYOUT)', perm: 'admin:payment:read', params: [param('direction', 'query'), param('state', 'query'), param('q', 'query'), limit] }) },
+    '/api/v1/admin/finance/bookings/{id}/trace': { get: op({ tag: 'Công nợ (Finance)', summary: 'Truy vết Booking → Payment → Funds → Subsidy → Debts → thu trực tiếp', perm: 'admin:payment:read', params: [idParam], extra: { 404: err('BOOKING_NOT_FOUND') } }) },
+    '/api/v1/admin/finance/direct-collections': { get: op({ tag: 'Công nợ (Finance)', summary: 'Các lần khách sạn báo đã thu trực tiếp (REPORTED/VERIFIED/REJECTED)', perm: 'admin:payment:read', params: [param('status', 'query')] }) },
+    '/api/v1/admin/finance/direct-collections/{id}/verify': { post: op({ tag: 'Công nợ (Finance)', summary: 'Xác minh một lần báo thu trực tiếp (chỉ khi REPORTED). Không tạo tiền của AIRREST và không đổi nghĩa vụ AIRREST phải trả KS', perm: 'admin:payment:manage', params: [idParam, { ...param('Idempotency-Key', 'header'), required: true }], body: body(obj({ note: str })), extra: { 409: err('DIRECT_COLLECTION_ALREADY_DECIDED') } }) },
+    '/api/v1/admin/finance/direct-collections/{id}/reject': { post: op({ tag: 'Công nợ (Finance)', summary: 'Từ chối một lần báo thu trực tiếp', perm: 'admin:payment:manage', params: [idParam, { ...param('Idempotency-Key', 'header'), required: true }], body: body(obj({ note: str })), extra: { 409: err('DIRECT_COLLECTION_ALREADY_DECIDED') } }) },
+    '/api/v1/hotel/finance/summary': { get: op({ tag: 'Công nợ (Finance)', summary: 'Tổng hợp công nợ AIRREST phải trả CHÍNH khách sạn (không có phải thu của payer)', perm: 'hotel:finance:read' }) },
+    '/api/v1/hotel/finance/debts': { get: op({ tag: 'Công nợ (Finance)', summary: 'Khoản AIRREST phải trả khách sạn theo booking', perm: 'hotel:finance:read', params: [param('state', 'query'), param('q', 'query'), limit] }) },
+    '/api/v1/hotel/finance/bookings/{id}/trace': { get: op({ tag: 'Công nợ (Finance)', summary: 'Truy vết booking của chính khách sạn (đã lọc công nợ payer)', perm: 'hotel:finance:read', params: [idParam], extra: { 404: err('BOOKING_NOT_FOUND') } }) },
+    '/api/v1/hotel/finance/direct-collections': {
+      get: op({ tag: 'Công nợ (Finance)', summary: 'Danh sách báo thu trực tiếp của khách sạn', perm: 'hotel:finance:read', params: [param('status', 'query')] }),
+      post: op({ tag: 'Công nợ (Finance)', summary: 'Báo số tiền khách đã trả trực tiếp (có thể từng phần) cho booking thanh toán tại khách sạn. Tổng đã báo + đã xác minh không vượt phần khách phải trả; khoản chưa trả vẫn là nghĩa vụ của khách, KHÔNG thành công nợ AIRREST', perm: 'booking:checkin', params: [{ ...param('Idempotency-Key', 'header'), required: true }], body: body(obj({ bookingId: uuid, amountVnd: int, reference: str, note: str }, ['bookingId', 'amountVnd'])), extra: { 201: ok('Đã ghi nhận (REPORTED)'), 422: err('DIRECT_COLLECTION_EXCEEDS_DUE'), 409: err('NOT_DIRECT_PAYMENT | BOOKING_NOT_COLLECTABLE') } }),
+    },
+    '/api/v1/payer/finance/summary': { get: op({ tag: 'Công nợ (Finance)', summary: 'Tổng hợp công nợ subsidy phải trả của đơn vị chi trả (khóa theo trạm nếu tài khoản gắn trạm)', perm: 'payer:finance:read' }) },
+    '/api/v1/payer/finance/receivables': { get: op({ tag: 'Công nợ (Finance)', summary: 'Khoản đơn vị chi trả phải trả AIRREST theo booking (không có hotelId)', perm: 'payer:finance:read', params: [param('state', 'query'), param('q', 'query'), limit] }) },
     '/api/v1/hotels/{id}/hourly-slots': {
       get: op({ tag: 'Hotels (công khai)', summary: 'Giờ vào còn trống của loại phòng bật đặt theo giờ trong một ngày (query roomTypeId, date YYYY-MM-DD giờ VN, hours, qty): { slots[{startsAt,endsAt,time,now?,available,reason?: PAST|CLOSED|FULL}], priceVnd, hourly }. 422 HOURLY_NOT_ENABLED / HOURS_OUT_OF_RANGE', public: true }),
     },
     '/api/v1/bookings/quote': {
-      post: op({ tag: 'Bookings (khách)', summary: 'Dòng phòng theo đêm có thể kèm `ratePlan`: STANDARD (mặc định) | NON_REFUNDABLE (rẻ hơn `nonRefundablePct`% của loại phòng, hủy không được hoàn tiền; 422 RATE_PLAN_NOT_OFFERED nếu loại phòng không bán mức này; một đơn một mức). Báo giá trước khi đặt (dòng phòng có thể kind HOURLY + startsAt + hours; đơn toàn giờ không cần from/to; body `rooms[{roomTypeId,qty,kind?,startsAt?,hours?}]` hoặc legacy roomTypeId+qty): { nights, unitPriceVnd (dòng đầu), qty (tổng), rooms[{roomTypeId,roomTypeName,qty,unitPriceVnd,subtotalVnd}], roomVnd, shuttleVnd, serviceFeeVnd, totalVnd, legs[] } (cùng cách tính với tạo đơn, không giữ phòng)', public: true, body: body(obj({ hotelId: str, rooms: { type: 'array', items: obj({ roomTypeId: str, qty: int }, ['roomTypeId']) }, roomTypeId: str, qty: int, from: str, to: str }, ['hotelId', 'from', 'to'])) }),
+      post: op({ tag: 'Bookings (khách)', summary: 'Dòng phòng theo đêm có thể kèm `ratePlan`: STANDARD (mặc định) | NON_REFUNDABLE (rẻ hơn `nonRefundablePct`% của loại phòng, hủy không được hoàn tiền; 422 RATE_PLAN_NOT_OFFERED nếu loại phòng không bán mức này; một đơn một mức). Báo giá trước khi đặt (dòng phòng có thể kind HOURLY + startsAt + hours; đơn toàn giờ không cần from/to; body `rooms[{roomTypeId,qty,kind?,startsAt?,hours?}]` hoặc legacy roomTypeId+qty): { nights, unitPriceVnd (dòng đầu), qty (tổng), rooms[{roomTypeId,roomTypeName,qty,unitPriceVnd,subtotalVnd}], roomVnd, shuttleVnd, serviceFeeVnd, totalVnd, legs[] } (cùng cách tính với tạo đơn, không giữ phòng)', public: true, body: body(obj({ hotelId: str, rooms: { type: 'array', items: obj({ roomTypeId: str, qty: int }, ['roomTypeId']) }, roomTypeId: str, qty: int, from: str, to: str, benefit: { type: 'object', description: 'Như CreateBooking.benefit; phản hồi thêm subsidy{ok,awardTotalVnd,subsidyUsedVnd,limitedBy: ROOM_AMOUNT|BOOKING_CAP|BUDGET|null,passengers[]}, subsidyVnd, customerPayableVnd' } }, ['hotelId', 'from', 'to'])) }),
     },
     '/api/v1/bookings/group-lookup': {
       post: op({ tag: 'Bookings (khách)', summary: 'Tra cứu cả nhóm delay bằng mã nhóm NH-XXXXXXXX + SĐT một người trong nhóm. { groupCode, status, rooms[{status: WAITING_HOTEL|CONFIRMED|TRANSFERRING|NEEDS_STAFF|CANCELLED, guest (họ tên rút gọn), members, message?; chỉ CONFIRMED mới có hotelName, roomNumbers, checkInAt, checkoutAt, bookingCode (tra tiếp /api/v1/bookings/lookup)}] }. Sai mã/SĐT -> 404 GROUP_NOT_FOUND chung. groupLookupRateLimit (bộ đếm riêng 10/phút/IP)', public: true, body: body(obj({ groupCode: { type: 'string', example: 'NH-ABCD1234' }, phone: { type: 'string', example: '0912345678' } }, ['groupCode', 'phone'])), extra: { 404: err('GROUP_NOT_FOUND') } }),

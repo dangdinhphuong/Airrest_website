@@ -8,7 +8,7 @@ import BusinessRegister from './BusinessRegister';
 import { BUSINESS_LOGIN_MSG } from '../data/business';
 import { FULLNAME_MAX, PASSWORD_MIN, USERNAME_MAX, describeAuthError, loginPassenger, registerPassenger, validateRegister } from '../data/user';
 import { startGoogleLogin, signOutGoogle } from '../lib/googleAuth';
-import { claimGuestBooking, readGuestBookingClaims, removeGuestBookingClaim, takeBookingLogin, setBookingLogin } from '../data/user';
+import { claimGuestBooking, readGuestBookingClaims, removeGuestBookingClaim, takeBookingLogin, takeLoginReturn, setBookingLogin } from '../data/user';
 import { RequiredMark } from '../components/ui';
 
 const PAYER_SUSPENDED_MSG = 'Đơn vị chi trả của bạn đang bị tạm ngưng. Vui lòng liên hệ Airrest để được kích hoạt lại.';
@@ -78,6 +78,8 @@ export default function Login() {
         } catch { /* MyBookings retains the claim for manual retry. */ }
       }
     }
+    const back = takeLoginReturn(); // vào /tra-cuu/<mã> khi chưa đăng nhập: quay lại đúng đơn sau khi đăng nhập
+    if (back) { window.location.replace(back); return; }
     dispatch({ type: 'userLogin', user, screen: bookingLogin ? 'account' : screen, partnerTab: bookingLogin ? 'don-dat-phong' : null });
   };
 

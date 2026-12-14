@@ -1,7 +1,7 @@
 // Theo dõi xe đưa đón của một đơn: thanh trạng thái chung, thẻ xe + bản đồ, xe ngoài, gọi xe ngay, hủy xe, nhật ký.
 // Dữ liệu đầu: kết quả tra cứu (lookup). Sau đó chỉ dùng GET /api/v1/track/shuttle (token theo dõi) + socket 'shuttle:update'/'trip:position'.
 import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
-import { AlertTriangle, Car, Check, Clock3, Copy, ExternalLink, Headphones, MapPin, Phone, Wifi, WifiOff, XCircle } from 'lucide-react';
+import { AlertTriangle, Car, Check, ChevronDown, Clock3, Copy, ExternalLink, Headphones, MapPin, Phone, Wifi, WifiOff, XCircle } from 'lucide-react';
 import { airportName, callShuttleNow, cancelShuttle, describeApiError, getTrackState, listAirports } from '../../data/user';
 import { buildRideText, copyText, setSupportPrefill } from './data';
 import { connectRealtime } from '../../lib/socket';
@@ -194,6 +194,7 @@ function ShuttleCard({ s, positions, code, phone, online, hotel, bookingStatus, 
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
+  const [open, setOpen] = useState(true); // đóng/mở nội dung thẻ xe
   const checkedOut = bookingStatus === 'CHECKED_OUT';
   useEffect(() => { if (checkedOut) setConfirm(false); }, [checkedOut]);
   const trips = s.trips.filter((t) => t.status !== 'CANCELLED');
@@ -214,7 +215,10 @@ function ShuttleCard({ s, positions, code, phone, online, hotel, bookingStatus, 
         {s.status === 'CANCELLED' && s.cancelReason && <p role="status" data-testid="cancel-reason" className="tw:w-full tw:text-xs tw:text-rose-800">{s.cancelReason === 'no_show' ? 'Tài xế đã tới điểm đón nhưng không gặp khách nên chuyến đã đóng. Phí chiều xe này không được hoàn.' : 'Chuyến đã tự đóng do quá hạn. Phí xe không thay đổi.'}</p>}
         {s.status === 'CANCELLED' && <span className="tw:rounded-full tw:bg-rose-100 tw:px-3 tw:py-1 tw:text-[11px] tw:font-bold tw:text-rose-900">Đã hủy</span>}
         {s.status === 'DONE' && <span className="tw:rounded-full tw:bg-emerald-100 tw:px-3 tw:py-1 tw:text-[11px] tw:font-bold tw:text-emerald-900">Hoàn tất</span>}
+        <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label={`${open ? 'Thu gọn' : 'Mở rộng'} xe đưa đón: ${DIRECTION[s.direction]}`} className="tw:ml-auto tw:grid tw:size-9 tw:place-items-center tw:rounded-full tw:text-slate-500 tw:hover:bg-slate-100"><ChevronDown size={18} aria-hidden="true" className={`tw:transition-transform ${open ? 'tw:rotate-180' : ''}`} /></button>
       </div>
+      {open && (
+      <>
       {s.status !== 'CANCELLED' && trips.length === 0 && <p className="tw:mt-3 tw:text-xs tw:text-slate-600">{simulatedBookingFlow && s.direction === 'TO_AIRPORT' && bookingStatus !== 'CHECKED_OUT' ? 'Chờ khách sạn xác nhận trả phòng để bắt đầu xe ra sân bay.' : 'Đang tìm xe…'}</p>}
       {s.status !== 'CANCELLED' && trips.map((t) => (t.kind === 'EXTERNAL'
         ? <ExternalTrip key={t.id} trip={t} direction={s.direction} position={t.positionSimulated ? (positions[t.id] ?? t.position) : undefined} />
@@ -232,6 +236,8 @@ function ShuttleCard({ s, positions, code, phone, online, hotel, bookingStatus, 
       )}
       {ACTIVE.includes(s.status) && !checkedOut && started && <p className="tw:mt-3 tw:text-xs tw:text-slate-500">Xe đã đón bạn nên không thể hủy.</p>}
       {msg && <p role="alert" className="tw:mt-3 tw:rounded-xl tw:bg-rose-50 tw:p-3 tw:text-xs tw:font-semibold tw:text-rose-700">{msg}</p>}
+      </>
+      )}
     </section>
   );
 }
@@ -319,7 +325,7 @@ const EVENT_VI = {
   TRIP_CANCELLED: 'Một chuyến xe đã bị hủy', EXTERNAL_NEEDED: 'Khách sạn hết xe, đang gọi xe ngoài', EXTERNAL_LINK_SET: 'Đã có thông tin xe ngoài', SHUTTLE_CANCELLED: 'Yêu cầu xe đã hủy', SHUTTLE_DONE: 'Chuyến xe hoàn tất',
 };
 
-export default function ShuttleTracker({ booking, phone, initial, token, onRelookup, children }) {
+export default function ShuttleTracker({ booking, phone, initial, token, onRelookup, children, hideEvents = false }) {
   const live = useTrackLive(initial, token);
   const { stage, shuttles = [], events = [], positions, conn, expired, refresh } = live;
   const terminal = ['CANCELLED', 'REJECTED', 'EXPIRED', 'NO_SHOW'].includes(booking.status);
@@ -332,12 +338,13 @@ export default function ShuttleTracker({ booking, phone, initial, token, onReloo
       </div>
       {expired && <p role="alert" className="tw:mt-3 tw:flex tw:flex-wrap tw:items-center tw:gap-3 tw:rounded-xl tw:bg-amber-50 tw:p-3 tw:text-xs tw:text-amber-900"><AlertTriangle size={15} /> Phiên theo dõi đã hết hạn. <button type="button" onClick={onRelookup} className="tw:font-bold tw:underline">Tra cứu lại</button></p>}
       <TrackStepper stage={stage} shuttles={shuttles} />
-      {!terminal && shuttles.map((s) => <ShuttleCard key={s.id} s={s} positions={positions} code={booking.code} phone={phone} online={booking.payment?.method !== 'AT_HOTEL'} hotel={live.hotel ?? booking.hotel} bookingStatus={live.bookingStatus ?? booking.status} simulatedBookingFlow={live.simulatedBookingFlow} onChanged={refresh} onCancelled={onRelookup} />)}
+      {!terminal && [...shuttles].sort((a, b) => Number(a.direction !== 'TO_HOTEL') - Number(b.direction !== 'TO_HOTEL')).map((s) => // chiều đón từ sân bay luôn trên chiều ra sân bay
+ <ShuttleCard key={s.id} s={s} positions={positions} code={booking.code} phone={phone} online={booking.payment?.method !== 'AT_HOTEL'} hotel={live.hotel ?? booking.hotel} bookingStatus={live.bookingStatus ?? booking.status} simulatedBookingFlow={live.simulatedBookingFlow} onChanged={refresh} onCancelled={onRelookup} />)}
       {!terminal && booking.shuttle?.legCount > 0 && !hasOut && ['BOOKED', 'PICKUP_IN', 'CHECKED_IN', 'CHECKED_OUT'].includes(stage) && (
         <CallNow code={booking.code} phone={phone} guestLimit={Math.max(1, Number(booking.guests) || 1)} onDone={refresh} />
       )}
       {children?.(refresh, shuttles)}
-      {events.length > 0 && (
+      {events.length > 0 && !hideEvents && (
         <section aria-label="Hoạt động của đơn" className="tw:mt-6">
           <h3 className="tw:text-sm tw:font-bold">Hoạt động của đơn</h3>
           <ul data-testid="track-events" className="tw:mt-3 tw:list-none tw:space-y-2 tw:border-l-2 tw:border-slate-200 tw:p-0 tw:pl-4 tw:text-xs">
