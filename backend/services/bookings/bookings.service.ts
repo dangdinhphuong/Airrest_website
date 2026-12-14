@@ -19,7 +19,8 @@ import { getDecision, lazyExpire } from './decisions';
 import { emitBookingChange } from '../events';
 import { publishBookingStatus } from '../shuttle/events';
 import { getConfig } from '../systemConfig';
-import { hotelFeatures } from '../hotels/catalog';
+import { effectiveHotelFeatures } from '../hotels/catalog';
+import { hasUsableShuttleFleet } from '../hotels/shuttleAvailability';
 import { dispatchForBookingMilestone } from '../shuttle/dispatch';
 import { priceLeg } from '../shuttle/pricing';
 import { logBookingEvent } from './bookingEvents';
@@ -141,8 +142,9 @@ async function priceBooking(hotel: HotelDoc, rows: LoadedRow[], input: { from: D
   // Đơn theo giờ: cửa sổ đơn = [giờ vào sớm nhất, giờ ra muộn nhất) nên giờ đến của xe bám giờ vào của đơn (±24 giờ như đơn đêm).
   const shuttleLegs: Array<{ direction: string; airport: string; km: number; pickupAt: Date; location?: string; note?: string; passengers: number; priceVnd: number; configVersion: number }> = [];
   if (input.shuttle) {
-    if (hotelFeatures(hotel).shuttle === 'none') throw new AppError(422, 'SHUTTLE_NOT_OFFERED', 'Khách sạn này không cung cấp dịch vụ xe đưa đón');
-    const free = hotelFeatures(hotel).shuttle === 'free';
+    const shuttleMode = effectiveHotelFeatures(hotel, await hasUsableShuttleFleet(hotel.id)).shuttle;
+    if (shuttleMode === 'none') throw new AppError(422, 'SHUTTLE_NOT_OFFERED', 'Khách sạn này không cung cấp dịch vụ xe đưa đón');
+    const free = shuttleMode === 'free';
     for (const l of input.shuttle.legs) {
       const airport = l.airport ?? hotel.airports[0]?.iata.toUpperCase();
       if (!airport) throw new AppError(422, 'AIRPORT_NOT_SERVED', 'Khách sạn không phục vụ sân bay nào');

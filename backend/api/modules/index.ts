@@ -26,6 +26,8 @@ import { businessAuthRouter, businessHotelsRouter, businessReportsRouter } from 
 import { hotelPermissionsRouter, hotelRolesRouter, hotelStaffRouter } from './hotelStaff/hotelStaff.router';
 import { hotelNotificationSettingsRouter, hotelNotificationsRouter } from './notifications/notifications.router';
 import { floorsRouter, roomBlocksRouter, roomsRouter, roomTypesRouter, roomServicesRouter } from './rooms/rooms.router';
+import { localMediaUploadRouter } from './media/localMedia.router';
+import { financeEntitlementsRouter } from './financeEntitlements/financeEntitlements.router';
 
 // Gắn mọi module vào /api/v1. Thêm module mới: tạo thư mục modules/<ten>/ rồi thêm 1 dòng ở đây.
 export const v1Router = Router();
@@ -53,6 +55,7 @@ v1Router.use('/hotel/hotels', businessHotelsRouter);
 v1Router.use('/hotel/reports', businessReportsRouter);
 v1Router.use('/hotel/profile', hotelProfileRouter);
 v1Router.use('/hotel/media', hotelMediaRouter);
+v1Router.use('/media/local-upload', localMediaUploadRouter);
 v1Router.use('/change-requests', guestChangeRequestsRouter);
 v1Router.use('/support', supportRouter);
 v1Router.use('/flights', flightsRouter);
@@ -69,6 +72,7 @@ v1Router.use('/hotel/drivers', driversRouter);
 v1Router.use('/driver/trips', driverTripsRouter);
 v1Router.use('/hotel/change-requests', hotelChangeRequestsRouter);
 v1Router.use('/payments', paymentsRouter);
+v1Router.use('/finance/entitlements', financeEntitlementsRouter);
 v1Router.use('/payer/statements', payerStatementsRouter); // trước /payer
 v1Router.use('/payer', payerRouter);
 v1Router.use('/payer', payerExtensionsRouter);

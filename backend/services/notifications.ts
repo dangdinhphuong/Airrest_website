@@ -15,6 +15,7 @@ export const NOTIFICATION_TYPES = {
   CHECKIN_SOON: { label: 'Sắp đến giờ nhận phòng', perm: PERM.BOOKING_CHECKIN },
   SHUTTLE_EXTERNAL: { label: 'Hết xe, cần gọi xe ngoài', perm: PERM.FLEET_MANAGE },
   SHUTTLE_UPDATE: { label: 'Chuyến xe thay đổi', perm: PERM.SHUTTLE_HANDLE },
+  PAYOUT_REQUEST_UPDATE: { label: 'Yêu cầu chi trả thay đổi', perm: PERM.HOTEL_FINANCE_READ },
 } as const;
 export type NotificationType = keyof typeof NOTIFICATION_TYPES;
 

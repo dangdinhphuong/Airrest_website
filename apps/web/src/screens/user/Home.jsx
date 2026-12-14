@@ -13,6 +13,7 @@ import ScanTicket from './ScanTicket';
 import GuestsPicker from './GuestsPicker';
 import Select from '../../components/Select';
 import { RequiredMark } from '../../components/ui';
+import { Modal } from '../../components/ui/Modal';
 
 gsap.registerPlugin(useGSAP);
 
@@ -98,7 +99,9 @@ export default function Home() {
   };
   const searchFlight = (e) => { e.preventDefault(); runFlightSearch(flight.trim().toUpperCase(), date); };
   const onScanned = ({ flight: code, date: day, ...scan }) => { setScanning(false); setFlight(code); setDate(day); runFlightSearch(code, day, scan); };
-  useEffect(() => { if (result.s === 'found' || result.s === 'notfound' || result.s === 'error') scrollToId('flight-status', 'center'); }, [result.s]);
+  // Kết quả tra cứu hiện trong hộp thoại; đóng hộp = quay về trạng thái chưa tra cứu.
+  const showResult = result.s === 'found' || result.s === 'notfound' || result.s === 'error';
+  const closeResult = () => setResult({ s: 'idle' });
 
   // 'Chọn phòng': sang trang danh sách, mở sẵn khách sạn đó để thêm phòng vào giỏ và đặt ngay ở đó.
   const openHotel = (hotel) => { dispatch({ type: 'openProperty', id: hotel.id }); window.scrollTo({ top: 0 }); };
@@ -122,18 +125,10 @@ export default function Home() {
     return () => mm.revert();
   }, { scope: root, dependencies: [airport, hState, hotels.length] });
 
-  useGSAP(() => {
-    if (result.s === 'idle' || result.s === 'loading') return undefined;
-    const mm = gsap.matchMedia();
-    mm.add('(prefers-reduced-motion: no-preference)', () => {
-      gsap.from('[data-result]', { opacity: 0, y: 16, duration: 0.45, ease: 'power2.out', clearProps: 'opacity,transform' });
-    });
-    return () => mm.revert();
-  }, { scope: root, dependencies: [result.s] });
-
   const f = result.f;
   const [chipText, chipTone] = f ? flightChip(f) : [];
-  const toStays = (ap) => { if (ap) setAirport(ap); scrollToId('stays'); };
+  // Đóng hộp kết quả (nếu đang mở) rồi mới cuộn, để việc trả focus của hộp thoại không kéo trang ngược lên.
+  const toStays = (ap) => { if (ap) setAirport(ap); setResult({ s: 'idle' }); window.setTimeout(() => scrollToId('stays'), 50); };
 
   return (
     <div ref={root}>
@@ -175,10 +170,9 @@ export default function Home() {
         </div>
       </section>
 
-      {(result.s === 'found' || result.s === 'notfound' || result.s === 'error') && (
-        <section id="flight-status" className="tw:mx-auto tw:max-w-[1180px] tw:px-5 tw:pt-14">
+      <Modal open={showResult} onClose={closeResult} size={result.s === 'found' ? 'lg' : 'md'} testid="flight-status" title={result.s === 'found' ? `Chuyến bay ${f.code}` : result.s === 'notfound' ? 'Không tìm thấy chuyến bay' : 'Không tra cứu được chuyến bay'}>
           {result.s === 'found' ? (
-            <div data-result className="tw:overflow-hidden tw:rounded-2xl tw:border tw:border-slate-200 tw:bg-white tw:shadow-lg">
+            <div className="tw:overflow-hidden tw:rounded-2xl tw:border tw:border-slate-200 tw:bg-white">
               {f.notice && <p role="status" data-testid="flight-notice" className="tw:border-b tw:border-amber-200 tw:bg-amber-50 tw:px-5 tw:py-3 tw:text-xs tw:font-semibold tw:text-amber-800">{f.notice}</p>}
               <div className="tw:flex tw:flex-col tw:justify-between tw:gap-3 tw:border-b tw:border-slate-200 tw:p-5 tw:sm:flex-row tw:sm:items-center">
                 <div className="tw:flex tw:flex-wrap tw:items-center tw:gap-3"><strong className="tw:text-xl">{f.code}</strong>{f.airline && <span className="tw:text-sm tw:font-semibold tw:text-slate-600">{f.airline}</span>}<span className={`tw:rounded-full tw:px-3 tw:py-1.5 tw:text-[11px] tw:font-bold ${chipTone}`}>{chipText}</span></div>
@@ -188,12 +182,11 @@ export default function Home() {
               <div className="tw:flex tw:flex-col tw:justify-between tw:gap-4 tw:bg-blue-50 tw:p-5 tw:sm:flex-row tw:sm:items-center"><div className="tw:flex tw:items-center tw:gap-3"><span className="tw:grid tw:size-11 tw:place-items-center tw:rounded-xl tw:bg-white tw:text-blue-600"><MoonStar /></span><div><small className="tw:text-slate-500">Tình trạng</small><p className="tw:font-bold">{f.status === 'ontime' ? 'Chuyến bay đúng giờ, chưa cần tìm nơi nghỉ' : 'Có thể tìm nơi nghỉ gần sân bay'}</p></div></div><button type="button" onClick={() => toStays(f.origin)} className="tw:rounded-xl tw:bg-blue-600 tw:px-5 tw:py-3 tw:text-xs tw:font-bold tw:text-white">Tìm khách sạn gần sân bay</button></div>
             </div>
           ) : result.s === 'notfound' ? (
-            <div data-result className="tw:rounded-2xl tw:border tw:border-amber-200 tw:bg-amber-50 tw:p-6"><h2 className="tw:font-bold">Không tìm thấy chuyến bay</h2>{result.q && <ScannedInfo q={result.q} />}<p className="tw:mt-2 tw:text-sm tw:text-slate-600">Hãy kiểm tra lại số hiệu hoặc tiếp tục tìm nơi nghỉ. Việc tra cứu chuyến bay không bắt buộc.</p><button type="button" onClick={() => toStays()} className="tw:mt-4 tw:rounded-xl tw:bg-blue-600 tw:px-5 tw:py-3 tw:text-xs tw:font-bold tw:text-white">Tiếp tục tìm khách sạn</button></div>
+            <div className="tw:rounded-2xl tw:border tw:border-amber-200 tw:bg-amber-50 tw:p-6">{result.q && <ScannedInfo q={result.q} />}<p className="tw:mt-2 tw:text-sm tw:text-slate-600">Hãy kiểm tra lại số hiệu hoặc tiếp tục tìm nơi nghỉ. Việc tra cứu chuyến bay không bắt buộc.</p><button type="button" onClick={() => toStays()} className="tw:mt-4 tw:rounded-xl tw:bg-blue-600 tw:px-5 tw:py-3 tw:text-xs tw:font-bold tw:text-white">Tiếp tục tìm khách sạn</button></div>
           ) : (
-            <div data-result role="alert" className="tw:rounded-2xl tw:border tw:border-rose-200 tw:bg-rose-50 tw:p-6"><h2 className="tw:font-bold">Không tra cứu được chuyến bay</h2>{result.q && <ScannedInfo q={result.q} />}<p className="tw:mt-2 tw:text-sm tw:text-slate-600">Dịch vụ dữ liệu tạm thời lỗi. Bạn vẫn có thể tiếp tục tìm nơi nghỉ.</p><button type="button" onClick={() => toStays()} className="tw:mt-4 tw:rounded-xl tw:bg-blue-600 tw:px-5 tw:py-3 tw:text-xs tw:font-bold tw:text-white">Tiếp tục tìm khách sạn</button></div>
+            <div role="alert" className="tw:rounded-2xl tw:border tw:border-rose-200 tw:bg-rose-50 tw:p-6">{result.q && <ScannedInfo q={result.q} />}<p className="tw:mt-2 tw:text-sm tw:text-slate-600">Dịch vụ dữ liệu tạm thời lỗi. Bạn vẫn có thể tiếp tục tìm nơi nghỉ.</p><button type="button" onClick={() => toStays()} className="tw:mt-4 tw:rounded-xl tw:bg-blue-600 tw:px-5 tw:py-3 tw:text-xs tw:font-bold tw:text-white">Tiếp tục tìm khách sạn</button></div>
           )}
-        </section>
-      )}
+      </Modal>
 
       <section id="how" className="tw:mx-auto tw:max-w-[1480px] tw:px-5 tw:py-12">
         <div className="tw:mx-auto tw:max-w-xl tw:text-center"><span className={LABEL}>Quy trình minh bạch</span><h2 className="tw:mt-2 tw:text-3xl tw:font-bold tw:tracking-tight">Đặt chỗ trong ba bước</h2><p className="tw:mt-3 tw:text-sm tw:leading-6 tw:text-slate-500">AIRREST tiếp nhận yêu cầu, khách sạn xác nhận và cập nhật trạng thái để bạn chủ động theo dõi.</p></div>

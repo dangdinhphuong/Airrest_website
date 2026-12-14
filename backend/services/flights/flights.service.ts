@@ -6,7 +6,7 @@ import type { FlightChangeDoc, FlightDoc } from '../../database/types';
 import { AppError, isDuplicateKey } from '../../lib/errors';
 import type { AuthContext } from '../../lib/jwt';
 import { actorOf, writeAudit } from '../audit';
-import { buildSimulatedPassengers, randomPnrFactory } from '../delay/demoPassengers';
+import { buildSimulatedPassengers, legacySimulatedIdentity, randomPnrFactory } from '../delay/demoPassengers';
 import { onFlightTimeChanged } from '../delay/timeChange';
 import { getConfig } from '../systemConfig';
 
@@ -193,6 +193,32 @@ type DemoDelaySync = {
   reason?: 'NO_STATION' | 'EXISTING_OWNERSHIP';
 };
 
+async function backfillLegacyDemoPassengerIdentity(tx: Db, flightId: string): Promise<number> {
+  const rows = (
+    await tx.query<{ id: string; fullName: string; age: number }>(
+      `SELECT id, full_name, age
+       FROM delay_flight_pax
+       WHERE flight_id = $1
+         AND simulated
+         AND (gender IS NULL OR (age >= 18 AND citizen_id IS NULL))
+       ORDER BY seq`,
+      [flightId],
+    )
+  ).rows;
+  for (const pax of rows) {
+    const identity = legacySimulatedIdentity(pax.fullName, pax.age, pax.id);
+    await tx.query(
+      `UPDATE delay_flight_pax
+       SET gender = COALESCE(gender, $2),
+           citizen_id = CASE WHEN age >= 18 THEN COALESCE(citizen_id, $3) ELSE citizen_id END,
+           updated_at = now()
+       WHERE id = $1 AND simulated`,
+      [pax.id, identity.gender, identity.citizenId ?? null],
+    );
+  }
+  return rows.length;
+}
+
 /**
  * Gắn hành khách mô phỏng vào chính bản ghi flights đang có.
  * Flight row được khóa trước khi kiểm tra/ghi pax để hai request đồng thời
@@ -200,6 +226,10 @@ type DemoDelaySync = {
  */
 async function ensurePublicDemoDelaySync(tx: Db, flight: FlightDoc): Promise<DemoDelaySync> {
   await tx.query('SELECT id FROM flights WHERE id = $1 FOR UPDATE', [flight.id]);
+
+  // Các chuyến demo được tạo trước migration định danh có thể đã có pax nhưng thiếu
+  // giới tính/CCCD. Seed lại phải tự sửa dữ liệu cũ thay vì trả về sớm.
+  await backfillLegacyDemoPassengerIdentity(tx, flight.id);
 
   const ownership = (
     await tx.query<{ payerId: string; stationId: string; paxCount: number }>(

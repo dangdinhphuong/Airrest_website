@@ -23,6 +23,14 @@ const dayAt = (off: number, h: number) => new Date(Math.floor(Date.now() / DAY) 
 
 run('tích hợp: đặt xe cùng đơn — tạo đơn, tiền, thanh toán, hết hạn, hoàn tiền, hủy', () => {
   const app = createApp();
+  const addFleet = async (hotelId: string) => {
+    const owner = (await mkStaff(hotelId, [PERM.FLEET_MANAGE])).token;
+    const plate = `30A-${randomUUID().slice(0, 5).toUpperCase()}`;
+    const v = await request(app).post('/api/v1/hotel/vehicles').set({ Authorization: `Bearer ${owner}` }).send({ plate, seats: 4, model: 'Xe shuttle test' });
+    expect(v.status, JSON.stringify(v.body)).toBe(201);
+    const d = await request(app).post('/api/v1/hotel/drivers').set({ Authorization: `Bearer ${owner}` }).send({ email: `fleet-${randomUUID().slice(0, 8)}@airrest.vn`, password: 'MatKhau-Tai-Xe-1', fullName: 'Tài xế Shuttle', phone: '0988777666', vehicleId: v.body.vehicle.id });
+    expect(d.status, JSON.stringify(d.body)).toBe(201);
+  };
   let paid = ''; // khách sạn có xe tính phí
   let free = ''; // xe miễn phí
   let none = ''; // không có xe
@@ -87,6 +95,8 @@ run('tích hợp: đặt xe cùng đơn — tạo đơn, tiền, thanh toán, h�
     none = await mkHotel({ code: 'SN', name: 'KS Không Xe' });
     await db.query("UPDATE hotels SET amenities = ARRAY['SHUTTLE_PAID'] WHERE id = $1", [paid]);
     await db.query("UPDATE hotels SET amenities = ARRAY['SHUTTLE_FREE'] WHERE id = $1", [free]);
+    await addFleet(paid);
+    await addFleet(free);
     paidRt = await mkRoomType(paid, 30, ROOM);
     freeRt = await mkRoomType(free, 30, ROOM);
     noneRt = await mkRoomType(none, 30, ROOM);
@@ -113,6 +123,28 @@ run('tích hợp: đặt xe cùng đơn — tạo đơn, tiền, thanh toán, h�
     expect((await request(app).post(`/api/v1/hotels/${paid}/shuttle-quote`).send({ legs: [{ direction: 'TO_HOTEL', airport: 'SGN' }] })).body.error.code).toBe('AIRPORT_NOT_SERVED');
     const detail = await request(app).get(`/api/v1/hotels/${paid}`);
     expect(detail.body.hotel.features.shuttle).toBe('paid'); // FE biết khách sạn có xe
+  });
+
+  it('đã bật shuttle nhưng chưa đăng ký xe + tài xế: public/quote/booking/yêu cầu sau booking đều không cho dùng xe', async () => {
+    const h = await mkHotel({ code: 'CFGNOFLEET', name: 'KS bật xe nhưng chưa có đội xe' });
+    await db.query("UPDATE hotels SET amenities = ARRAY['SHUTTLE_PAID'] WHERE id = $1", [h]);
+    const rt = await mkRoomType(h, 5, ROOM);
+
+    const detail = await request(app).get(`/api/v1/hotels/${h}`);
+    expect(detail.body.hotel.features.shuttle).toBe('none');
+    const quote = await request(app).post(`/api/v1/hotels/${h}/shuttle-quote`).send({ legs: [{ direction: 'TO_HOTEL' }] });
+    expect(quote.body).toEqual({ offered: false, free: false, legs: [], totalVnd: 0 });
+
+    const withShuttle = await book({ hotel: h, rt });
+    expect(withShuttle.status).toBe(422);
+    expect(withShuttle.body.error.code).toBe('SHUTTLE_NOT_OFFERED');
+
+    const roomOnly = await book({ hotel: h, rt, legs: null });
+    expect(roomOnly.status).toBe(201);
+    const b = await row(roomOnly.body.booking.code);
+    const postBookingQuote = await request(app).post('/api/v1/shuttle-requests/quote').set(ipFor()).send({ code: b.code, phone: '+84912345678', direction: 'TO_AIRPORT', airport: 'HAN', pickupAt: dayAt(30, 5).toISOString() });
+    expect(postBookingQuote.status).toBe(422);
+    expect(postBookingQuote.body.error.code).toBe('SHUTTLE_NOT_OFFERED');
   });
 
   // ---------- Tạo đơn: tiền ----------
@@ -331,6 +363,7 @@ run('tích hợp: đặt xe cùng đơn — tạo đơn, tiền, thanh toán, h�
   it('từ chối/hết hạn chờ duyệt: hoàn toàn bộ số đã trả (gồm xe), xe bị hủy; khách đã hủy riêng một chiều trước đó vẫn hoàn đủ', async () => {
     const h = await mkHotel({ code: 'MAN', manual: true });
     await db.query("UPDATE hotels SET amenities = ARRAY['SHUTTLE_PAID'] WHERE id = $1", [h]);
+    await addFleet(h);
     const rt = await mkRoomType(h, 30, ROOM);
     const t = (await mkStaff(h, [PERM.BOOKING_DECIDE, PERM.BOOKING_READ])).token;
     const a = await book({ hotel: h, rt, method: 'SEPAY' });
@@ -456,6 +489,7 @@ run('tích hợp: đặt xe cùng đơn — tạo đơn, tiền, thanh toán, h�
   it('hủy cả đơn gói NON_REFUNDABLE: giữ phòng + phí DV + xe, không hoàn gì (SePay)', async () => {
     const h = await mkHotel({ code: 'NRF' });
     await db.query("UPDATE hotels SET amenities = ARRAY['SHUTTLE_PAID'], policy = policy || '{\"cancellationTemplate\":\"NON_REFUNDABLE\"}'::jsonb WHERE id = $1", [h]);
+    await addFleet(h);
     const rt = await mkRoomType(h, 30, ROOM);
     const t = (await mkStaff(h, [PERM.REQUEST_HANDLE])).token;
     const res = await book({ hotel: h, rt, method: 'SEPAY' });

@@ -1,0 +1,85 @@
+{
+  "generatedAt": "2026-12-13T09:18:22.618Z",
+  "database": "temporary embedded PostgreSQL",
+  "node": "v26.14.0",
+  "cpuLogical": 12,
+  "hostTotalMemBytes": 34180612096,
+  "tiers": [
+    {
+      "journals": 100,
+      "concurrency": 12,
+      "elapsedMs": 278.485,
+      "throughputPerSec": 359.086,
+      "latencyMs": {
+        "p50": 13.421,
+        "p95": 114.364,
+        "p99": 141.461,
+        "max": 141.981
+      },
+      "cpuMs": {
+        "user": 219,
+        "system": 31
+      },
+      "nodeRssBytes": {
+        "start": 86618112,
+        "peak": 91873280,
+        "end": 91873280
+      },
+      "hostFreeMemBytes": {
+        "start": 14439243776,
+        "end": 14363201536
+      },
+      "counts": {
+        "events": 100,
+        "journals": 100,
+        "lines": 200,
+        "audits": 100,
+        "outbox": 100
+      },
+      "balance": {
+        "debit": 10004950,
+        "credit": 10004950,
+        "delta": 0
+      },
+      "errors": 0
+    },
+    {
+      "journals": 10000,
+      "concurrency": 12,
+      "elapsedMs": 11291.994,
+      "throughputPerSec": 885.583,
+      "latencyMs": {
+        "p50": 12.558,
+        "p95": 22.391,
+        "p99": 28.732,
+        "max": 105.019
+      },
+      "cpuMs": {
+        "user": 4547,
+        "system": 2938
+      },
+      "nodeRssBytes": {
+        "start": 92024832,
+        "peak": 162205696,
+        "end": 160518144
+      },
+      "hostFreeMemBytes": {
+        "start": 14320865280,
+        "end": 14204559360
+      },
+      "counts": {
+        "events": 10000,
+        "journals": 10000,
+        "lines": 20000,
+        "audits": 10000,
+        "outbox": 10000
+      },
+      "balance": {
+        "debit": 1049995000,
+        "credit": 1049995000,
+        "delta": 0
+      },
+      "errors": 0
+    }
+  ]
+}

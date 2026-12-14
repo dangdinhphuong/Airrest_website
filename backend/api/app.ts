@@ -5,6 +5,7 @@ import helmet from 'helmet';
 import { pinoHttp } from 'pino-http';
 import { corsOrigins } from '../config/env';
 import { logger } from '../lib/logger';
+import { isLocalMediaStorage, localMediaDir } from '../lib/storage';
 import { installViErrorMap } from '../lib/zodErrorMap';
 import swaggerUi from 'swagger-ui-express';
 import { openapi } from './openapi';
@@ -39,10 +40,24 @@ export function createApp() {
   // API công khai cho giao diện ở origin khác: CORP cross-origin (đọc dữ liệu vẫn bị CORS_ORIGINS kiểm soát); giúp giao diện phân biệt "API tắt" với "bị chặn CORS".
   app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
   app.use(cors({ origin: corsOrigins, credentials: true }));
+  if (isLocalMediaStorage()) {
+    app.use(
+      '/api/v1/media/files',
+      express.static(localMediaDir(), {
+        fallthrough: true,
+        index: false,
+        maxAge: '1h',
+      }),
+    );
+  }
   app.use(express.json({ limit: '100kb' }));
 
   app.use(healthRouter);
   app.use('/api/v1', apiRateLimit, v1Router);
+  // Compatibility for older SePay configurations that omitted the `/api`
+  // prefix. Keep the canonical URL above, but accept the legacy callback so
+  // a paid order is not left waiting when the gateway still posts to `/v1`.
+  app.use('/v1', apiRateLimit, v1Router);
 
   app.use(notFound);
   app.use(errorHandler);

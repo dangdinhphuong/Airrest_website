@@ -1,21 +1,21 @@
 # Tài khoản thử Airrest theo actor
 
-## Tài khoản đang hoạt động — kiểm tra trực tiếp 12/12/2026
+## Tài khoản đang hoạt động — kiểm tra trực tiếp 13/12/2026
 
-Đã truy vấn **chỉ đọc** PostgreSQL mà container `api` hiện kết nối qua `backend/.env`. Cơ sở dữ liệu đang có **112 tài khoản `ACTIVE`**, bao gồm **83 tài khoản thuộc bộ `seedAccounts.ts`** và **29 tài khoản khác**. Đây là số liệu hiện trạng, không phải kết quả chạy lại seed hay xóa tài khoản. Trang đăng nhập: [Airrest](https://airrest.dpdns.org/dang-nhap).
+Đã truy vấn **chỉ đọc** PostgreSQL mà container `api` hiện kết nối qua `backend/.env`. Cơ sở dữ liệu đang có **134 tài khoản `ACTIVE`**, bao gồm **83 tài khoản thuộc bộ `seedAccounts.ts`** và **51 tài khoản khác**. Trong số đó có **20 tài khoản chủ doanh nghiệp mới** `owner.01@doanhnghiep.mo` đến `owner.20@doanhnghiep.mo`, mỗi tài khoản quản lý **3 khách sạn** thuộc doanh nghiệp tương ứng. Trang đăng nhập: [Airrest](https://airrest.dpdns.org/dang-nhap).
 
 **Lưu ý mật khẩu:** Mật khẩu chung từng ghi trong phiên bản tài liệu ngày 09/12/2026 **không khớp với hash của cả 83/83 tài khoản thuộc `seedAccounts.ts`** khi kiểm tra ngày 12/12/2026. Đã gỡ mật khẩu cũ khỏi tài liệu để tránh thử sai. **Mật khẩu hiện dùng cho nhóm 83 tài khoản chưa được xác minh.** Không chạy seed để tự ý thay đổi mật khẩu vì các nhánh `ON CONFLICT` không đồng loạt cập nhật `password_hash`. Khách (PASSENGER) đăng nhập bằng **username**. Quản trị, khách sạn, tài xế và đơn vị chi trả đăng nhập bằng **email** ở tab **Nhân sự**.
 
 | Loại tài khoản | `ACTIVE` trong DB | Thuộc bộ 83 tài khoản `seedAccounts.ts` | Ngoài bộ 83 | Ví dụ tên đăng nhập (mật khẩu của bộ 83 chưa xác minh) |
 |---|---:|---:|---:|---|
 | ADMIN | 17 | 12 | 5 | `sysadmin1@airrest.mo` |
-| HOTEL | 47 | 32 | 15 | `chu.han01@khachsan.mo` |
+| HOTEL | 67 | 32 | 35 | `chu.han01@khachsan.mo` |
 | DRIVER | 16 | 16 | 0 | `taixe.han01.1@airrest.vn` |
 | PAYER | 13 | 13 | 0 | `dv.vna@chitra.mo` |
-| PASSENGER | 19 | 10 | 9 | `khach01` |
-| **Tổng cộng** | **112** | **83** | **29** | |
+| PASSENGER | 21 | 10 | 11 | `khach01` |
+| **Tổng cộng** | **134** | **83** | **51** | |
 
-Các số liệu liên quan ghi nhận cùng thời điểm: **60 khách sạn**, **34 liên kết `account_hotels`**, **16 hồ sơ `hotel_drivers`** và **20 doanh nghiệp**. Việc có 60 khách sạn không có nghĩa mỗi khách sạn đều có tài khoản quản lý mẫu riêng. Chưa xác minh đăng nhập HTTP 200 cho từng vai trò qua tên miền công khai.
+Các số liệu liên quan ghi nhận cùng thời điểm: **120 khách sạn**, trong đó **60 khách sạn mới** có mã `DEMO-HOTEL-*`, **40 doanh nghiệp**, **34 liên kết `account_hotels`** và **16 hồ sơ `hotel_drivers`**. Hai mươi doanh nghiệp bổ sung có tài khoản chủ doanh nghiệp riêng và mỗi tài khoản quản lý đúng 3 khách sạn. Chưa xác minh đăng nhập HTTP 200 cho từng vai trò qua tên miền công khai.
 
 Nguồn tài khoản mẫu chính là [`backend/database/scripts/seedAccounts.ts`](backend/database/scripts/seedAccounts.ts), ngoài ra còn có [`seed.ts`](backend/database/scripts/seed.ts), [`seedCatalog.ts`](backend/database/scripts/seedCatalog.ts) và [`seedFleet.ts`](backend/database/scripts/seedFleet.ts). Mật khẩu khi tạo mới lấy từ `SEED_PASSWORD`; hiện trạng mật khẩu phải xác minh trên từng nhóm tài khoản vì script sử dụng các nhánh `ON CONFLICT` khác nhau.
 
@@ -23,9 +23,9 @@ Tài khoản và mật khẩu mẫu chỉ dành cho môi trường thử nghiệ
 
 Từ migration 033, nhân viên khách sạn có bảng liên kết `account_hotels` (một nhân viên có thể làm nhiều khách sạn, mỗi nơi một vai trò). Các nhóm tài khoản đã được seed nằm ở các bảng chi tiết bên dưới.
 
-## Tài khoản bổ sung từ `db:seed` — trạng thái kiểm tra 12/12/2026
+## Tài khoản bổ sung từ `db:seed` — trạng thái kiểm tra 13/12/2026
 
-Đã xác minh **13 tài khoản bổ sung đang `ACTIVE`** và mật khẩu của chúng khớp với giá trị seed mặc định hoặc mật khẩu khách demo. Khi kiểm tra, biến `SEED_PASSWORD` trong container `api` đang dùng **giá trị mặc định** `ChangeMe123!`. Riêng `nguoidung` dùng `Demo@2026`. Ngoài 13 tài khoản này, DB còn **8 tài khoản HOTEL dạng `nv.e2e.*`** và **8 tài khoản PASSENGER khác** chưa có mật khẩu thử được xác nhận, nên không đưa vào danh sách đăng nhập mẫu.
+Đã xác minh **13 tài khoản bổ sung cũ đang `ACTIVE`** và mật khẩu của chúng khớp với giá trị seed mặc định hoặc mật khẩu khách demo. Ngoài ra, seed doanh nghiệp ngày 13/12/2026 đã tạo **20 tài khoản HOTEL dạng `owner.*@doanhnghiep.mo`**. Các tài khoản owner mới được tạo từ `SEED_PASSWORD`, nhưng mật khẩu hiện trạng chưa được đối chiếu hash riêng nên tài liệu không ghi mật khẩu thử cho nhóm này. DB còn **8 tài khoản HOTEL dạng `nv.e2e.*`** và **10 tài khoản PASSENGER khác** chưa được đưa vào danh sách đăng nhập mẫu chi tiết.
 
 | Actor | Tài khoản đã xác minh tồn tại | Mật khẩu đã đối chiếu hash | Ghi chú |
 |---|---|---|---|
@@ -39,6 +39,33 @@ Từ migration 033, nhân viên khách sạn có bảng liên kết `account_hot
 **Chưa tồn tại trong lần kiểm tra:** `ql.han03@khachsan.mo` (tài khoản chủ khách sạn không xe từ `db:seed:fleet`). Không sử dụng tài khoản này để thử luồng hết xe cho đến khi được tạo và xác minh.
 
 Mã giảm giá mẫu (khách xem ở `/tai-khoan`): `WELCOME50` (giảm 50.000đ, đơn từ 300.000đ), `AIR10` (giảm 10%).
+
+## Chủ doanh nghiệp bổ sung — seed 13/12/2026
+
+Đã xác minh trực tiếp trong DB **20 tài khoản HOTEL `ACTIVE`** dưới đây. Mỗi tài khoản là chủ doanh nghiệp (`hotel_owner`, `is_owner=true`) và có `business_id` trỏ tới doanh nghiệp tương ứng. Mỗi doanh nghiệp hiện có đúng **3 khách sạn**. Mật khẩu hiện trạng của nhóm này chưa được đối chiếu hash riêng nên để trống trong danh sách thử.
+
+| Email | Họ tên | Doanh nghiệp | 3 khách sạn quản lý |
+|---|---|---|---|
+| `owner.01@doanhnghiep.mo` | Đại diện Hồng Phúc | `DEMO-BIZ-01` — Công ty TNHH Hồng Phúc (mô phỏng) | `DEMO-HOTEL-01-01`, `DEMO-HOTEL-01-02`, `DEMO-HOTEL-01-03` |
+| `owner.02@doanhnghiep.mo` | Đại diện Kim Long | `DEMO-BIZ-02` — Công ty TNHH Kim Long (mô phỏng) | `DEMO-HOTEL-02-01`, `DEMO-HOTEL-02-02`, `DEMO-HOTEL-02-03` |
+| `owner.03@doanhnghiep.mo` | Đại diện Tân Hoàng | `DEMO-BIZ-03` — Công ty TNHH Tân Hoàng (mô phỏng) | `DEMO-HOTEL-03-01`, `DEMO-HOTEL-03-02`, `DEMO-HOTEL-03-03` |
+| `owner.04@doanhnghiep.mo` | Đại diện Phù Đổng | `DEMO-BIZ-04` — Công ty TNHH Phù Đổng (mô phỏng) | `DEMO-HOTEL-04-01`, `DEMO-HOTEL-04-02`, `DEMO-HOTEL-04-03` |
+| `owner.05@doanhnghiep.mo` | Đại diện Bạch Dương | `DEMO-BIZ-05` — Công ty TNHH Bạch Dương (mô phỏng) | `DEMO-HOTEL-05-01`, `DEMO-HOTEL-05-02`, `DEMO-HOTEL-05-03` |
+| `owner.06@doanhnghiep.mo` | Đại diện Trường Sơn | `DEMO-BIZ-06` — Công ty TNHH Trường Sơn (mô phỏng) | `DEMO-HOTEL-06-01`, `DEMO-HOTEL-06-02`, `DEMO-HOTEL-06-03` |
+| `owner.07@doanhnghiep.mo` | Đại diện Hạc Vàng | `DEMO-BIZ-07` — Công ty TNHH Hạc Vàng (mô phỏng) | `DEMO-HOTEL-07-01`, `DEMO-HOTEL-07-02`, `DEMO-HOTEL-07-03` |
+| `owner.08@doanhnghiep.mo` | Đại diện Sen Việt | `DEMO-BIZ-08` — Công ty TNHH Sen Việt (mô phỏng) | `DEMO-HOTEL-08-01`, `DEMO-HOTEL-08-02`, `DEMO-HOTEL-08-03` |
+| `owner.09@doanhnghiep.mo` | Đại diện Cỏ May | `DEMO-BIZ-09` — Công ty TNHH Cỏ May (mô phỏng) | `DEMO-HOTEL-09-01`, `DEMO-HOTEL-09-02`, `DEMO-HOTEL-09-03` |
+| `owner.10@doanhnghiep.mo` | Đại diện Mặt Trời | `DEMO-BIZ-10` — Công ty TNHH Mặt Trời (mô phỏng) | `DEMO-HOTEL-10-01`, `DEMO-HOTEL-10-02`, `DEMO-HOTEL-10-03` |
+| `owner.11@doanhnghiep.mo` | Đại diện Lam Sơn | `DEMO-BIZ-11` — Công ty TNHH Lam Sơn (mô phỏng) | `DEMO-HOTEL-11-01`, `DEMO-HOTEL-11-02`, `DEMO-HOTEL-11-03` |
+| `owner.12@doanhnghiep.mo` | Đại diện Thanh Bình | `DEMO-BIZ-12` — Công ty TNHH Thanh Bình (mô phỏng) | `DEMO-HOTEL-12-01`, `DEMO-HOTEL-12-02`, `DEMO-HOTEL-12-03` |
+| `owner.13@doanhnghiep.mo` | Đại diện Minh Châu | `DEMO-BIZ-13` — Công ty TNHH Minh Châu (mô phỏng) | `DEMO-HOTEL-13-01`, `DEMO-HOTEL-13-02`, `DEMO-HOTEL-13-03` |
+| `owner.14@doanhnghiep.mo` | Đại diện Bảo An | `DEMO-BIZ-14` — Công ty TNHH Bảo An (mô phỏng) | `DEMO-HOTEL-14-01`, `DEMO-HOTEL-14-02`, `DEMO-HOTEL-14-03` |
+| `owner.15@doanhnghiep.mo` | Đại diện Hải Đăng | `DEMO-BIZ-15` — Công ty TNHH Hải Đăng (mô phỏng) | `DEMO-HOTEL-15-01`, `DEMO-HOTEL-15-02`, `DEMO-HOTEL-15-03` |
+| `owner.16@doanhnghiep.mo` | Đại diện Cát Trắng | `DEMO-BIZ-16` — Công ty TNHH Cát Trắng (mô phỏng) | `DEMO-HOTEL-16-01`, `DEMO-HOTEL-16-02`, `DEMO-HOTEL-16-03` |
+| `owner.17@doanhnghiep.mo` | Đại diện San Hô | `DEMO-BIZ-17` — Công ty TNHH San Hô (mô phỏng) | `DEMO-HOTEL-17-01`, `DEMO-HOTEL-17-02`, `DEMO-HOTEL-17-03` |
+| `owner.18@doanhnghiep.mo` | Đại diện Tre Việt | `DEMO-BIZ-18` — Công ty TNHH Tre Việt (mô phỏng) | `DEMO-HOTEL-18-01`, `DEMO-HOTEL-18-02`, `DEMO-HOTEL-18-03` |
+| `owner.19@doanhnghiep.mo` | Đại diện Nam Phong | `DEMO-BIZ-19` — Công ty TNHH Nam Phong (mô phỏng) | `DEMO-HOTEL-19-01`, `DEMO-HOTEL-19-02`, `DEMO-HOTEL-19-03` |
+| `owner.20@doanhnghiep.mo` | Đại diện Bắc Đẩu | `DEMO-BIZ-20` — Công ty TNHH Bắc Đẩu (mô phỏng) | `DEMO-HOTEL-20-01`, `DEMO-HOTEL-20-02`, `DEMO-HOTEL-20-03` |
 
 ## Khách (PASSENGER)
 
@@ -280,7 +307,7 @@ Các tài khoản `chu.*` là **chủ doanh nghiệp** của sân bay tương �
 
 ## Doanh nghiệp (seed sẵn)
 
-DB hiện có **20 doanh nghiệp** tại thời điểm kiểm tra. Script `db:seed`/`seedCatalog` quản lý doanh nghiệp theo sân bay (mã `BIZ-<IATA>`, ví dụ `BIZ-HAN` "Công ty TNHH Khách sạn Hà Nội (mô phỏng)", MST `0301345601`; `BIZ-SGN` MST `0302345602`; các sân bay khác theo quy luật `03NN345(600+NN)`; email liên hệ `lienhe.<iata>@doanhnghiep.mo`). Khách sạn mã `<IATA>-*` được gắn theo doanh nghiệp tương ứng khi seed/backfill; tài khoản chủ (`chu.*`, `ql.*`) thuộc doanh nghiệp được phân quyền. Doanh nghiệp seed chưa có tài khoản "chủ doanh nghiệp" riêng: dùng tài khoản `chu.*` hoặc `ql.*` đã được gán quyền.
+DB hiện có **40 doanh nghiệp** tại thời điểm kiểm tra. Hai mươi doanh nghiệp gốc vẫn dùng mã `BIZ-<IATA>` theo `seedCatalog`. Seed bổ sung tạo thêm **20 doanh nghiệp** `DEMO-BIZ-01` đến `DEMO-BIZ-20`, mỗi doanh nghiệp có **3 khách sạn** `DEMO-HOTEL-<NN>-01..03` và một tài khoản chủ riêng `owner.<NN>@doanhnghiep.mo`. Tổng số khách sạn hiện tại là **120**, trong đó **60 khách sạn** thuộc nhóm doanh nghiệp bổ sung. Tài khoản owner được gắn `business_id`, `is_owner=true` và vai trò `hotel_owner`, nên có thể quản lý cả 3 khách sạn của doanh nghiệp tương ứng.
 
 Muốn thử luồng đăng ký → duyệt từ đầu (doanh nghiệp mới): Đăng nhập > tab "Nhân sự" > "Đăng ký doanh nghiệp" (mật khẩu ≥ 12 ký tự, tự đặt); đăng nhập `admin@demo.airrest.vn` > Quản trị > Doanh nghiệp > Duyệt; chủ đăng nhập bằng email vừa đăng ký > "Khách sạn của tôi" > Tạo khách sạn > Gửi hồ sơ; admin duyệt từng khách sạn ở tab Khách sạn. Thử trên PostgreSQL Docker cục bộ, không dùng DB dùng chung.
 

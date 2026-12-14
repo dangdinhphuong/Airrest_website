@@ -24,6 +24,9 @@ export const generatePayouts = (period) => post('/hotel-payouts/generate', { per
 export const lockPayout = (id) => post(`/hotel-payouts/${e(id)}/lock`, {});
 export const markPayoutPaid = (id, paymentRef) => post(`/hotel-payouts/${e(id)}/paid`, { paymentRef });
 export const adjustPayout = (body) => post('/hotel-payouts/adjustments', body);
+export const approveHotelPayoutRequest = (id, note) => post(`/hotel-payouts/requests/${e(id)}/approve`, note ? { note } : {});
+export const rejectHotelPayoutRequest = (id, note) => post(`/hotel-payouts/requests/${e(id)}/reject`, { note });
+export const confirmHotelPayoutRequestPaid = (id, paymentRef) => post(`/hotel-payouts/requests/${e(id)}/paid`, { paymentRef });
 
 // Tải CSV bảng kê có token trong header, trả { blob, filename }.
 export async function fetchAdminStatementCsv(id) {

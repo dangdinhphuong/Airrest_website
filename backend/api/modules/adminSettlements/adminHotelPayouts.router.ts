@@ -5,6 +5,7 @@ import type { AuthContext } from '../../../lib/jwt';
 import { idParams, limitQuery, seqCursor, uuid } from '../../../lib/zod';
 import { MAX_ADJUSTMENT_VND } from '../../../services/settlement/calc';
 import * as svc from '../../../services/settlement/payouts';
+import * as requestSvc from '../../../services/settlement/hotelPayoutRequests';
 import type { Ctx } from '../../../services/settlement/statements';
 import { authenticate, requirePermission } from '../../middleware/auth';
 import { idempotent } from '../../middleware/idempotency';
@@ -22,6 +23,24 @@ const idOf = (req: { valid: { params?: unknown } }) => (req.valid.params as { id
 const period = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Kỳ phải có dạng 'YYYY-MM'");
 const listQuery = z.object({ hotelId: uuid.optional(), period: period.optional(), status: z.enum(['DRAFT', 'LOCKED', 'PAID']).optional(), limit: limitQuery, after: seqCursor.optional() });
 const adjustBody = z.object({ hotelId: uuid, period, amountVnd: z.number().int().refine((n) => n !== 0, 'Số tiền phải khác 0').refine((n) => Math.abs(n) <= MAX_ADJUSTMENT_VND, `Tối đa ${MAX_ADJUSTMENT_VND} VND mỗi lần`), memo: z.string().trim().min(3).max(300), bookingId: uuid.optional() }).strict();
+const requestListQuery = z.object({ hotelId: uuid.optional(), status: z.enum(['REQUESTED','APPROVED','REJECTED','PAID']).optional(), limit: limitQuery });
+const decisionBody = z.object({ note: z.string().trim().min(3).max(500).optional() }).strict();
+
+adminHotelPayoutsRouter.get('/requests', ...read, validate({ query: requestListQuery }), async (req, res) => {
+  res.json(await requestSvc.listAdminHotelPayoutRequests(req.valid.query as z.infer<typeof requestListQuery>));
+});
+adminHotelPayoutsRouter.get('/requests/:id', ...read, validate({ params: idParams }), async (req, res) => {
+  res.json(await requestSvc.getHotelPayoutRequest(idOf(req)));
+});
+adminHotelPayoutsRouter.post('/requests/:id/approve', ...finance, validate({ params: idParams, body: decisionBody }), idempotent('hotel-payout-request-approve'), async (req, res) => {
+  res.json({ request: await requestSvc.approveHotelPayoutRequest(ctx(req), idOf(req), (req.valid.body as z.infer<typeof decisionBody>).note) });
+});
+adminHotelPayoutsRouter.post('/requests/:id/reject', ...finance, validate({ params: idParams, body: z.object({ note: z.string().trim().min(3).max(500) }).strict() }), idempotent('hotel-payout-request-reject'), async (req, res) => {
+  res.json({ request: await requestSvc.rejectHotelPayoutRequest(ctx(req), idOf(req), (req.valid.body as { note: string }).note) });
+});
+adminHotelPayoutsRouter.post('/requests/:id/paid', ...finance, validate({ params: idParams, body: z.object({ paymentRef: z.string().trim().min(3).max(200) }).strict() }), idempotent('hotel-payout-request-paid'), async (req, res) => {
+  res.json({ request: await requestSvc.confirmHotelPayoutPaid(ctx(req), idOf(req), (req.valid.body as { paymentRef: string }).paymentRef) });
+});
 
 adminHotelPayoutsRouter.get('/', ...read, validate({ query: listQuery }), async (req, res) => {
   res.json(await svc.listHotelPayouts(req.valid.query as z.infer<typeof listQuery>));

@@ -7,6 +7,7 @@ const schema = z.object({
   DATABASE_URL: z.string().default('postgres://postgres:postgres@localhost:5432/airrest'),
   DATABASE_SSL: z.enum(['auto', 'true', 'false']).default('auto'), // auto: bật TLS trừ khi host là localhost
   DATABASE_POOL_MAX: z.coerce.number().int().min(1).max(100).default(10),
+  FINANCE_LEGAL_ENTITY_ID: z.string().uuid().optional(),
   SUPABASE_URL: z.string().url().optional(),
   SUPABASE_PUBLISHABLE_KEY: z.string().min(1).optional(),
   SUPABASE_ANON_KEY: z.string().min(1).optional(),
@@ -56,6 +57,9 @@ const schema = z.object({
   OLLAMA_VISION_MODEL: z.string().default('qwen2.5vl:3b'), // đọc ảnh thẻ lên tàu (POST /chat/ticket-image); phải `ollama pull` sẵn
   AI_VISION_TIMEOUT_MS: z.coerce.number().int().min(5000).max(180000).default(90000), // CPU: đọc một ảnh mất vài chục giây
 
+  // --- Media storage. Có thể chuyển tạm ảnh khách sạn/phòng/tài xế sang local mà không đổi contract frontend.
+  MEDIA_STORAGE: z.enum(['r2', 'local']).default('r2'),
+  LOCAL_MEDIA_DIR: z.string().min(1).default('../storage/media'),
   // --- Cloudflare R2 (lưu media, tương thích S3). Thiếu thì API media trả 503, phần còn lại vẫn chạy.
   R2_ACCOUNT_ID: z.string().optional(),
   R2_ACCESS_KEY_ID: z.string().optional(),

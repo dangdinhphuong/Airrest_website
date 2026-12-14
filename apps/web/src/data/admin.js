@@ -1,4 +1,5 @@
 // Gọi API cổng quản trị (/api/v1/admin/*). Quyền kiểm ở máy chủ; giao diện chỉ ẩn/hiện nút.
+import { newIdempotencyKey } from '@airrest/api-client';
 import { api } from '../lib/api';
 
 const A = '/api/v1/admin';
@@ -38,3 +39,5 @@ export const createDemoDelayedFlights = (body) => adminApi.post('/flights/demo-d
 // Payments
 export const reconcile = () => adminApi.post('/payments/reconcile', {});
 export const retryRefund = (id) => adminApi.post(`/refunds/${id}/retry`, {});
+export const confirmManualTransfer = (body) => api.post(`${A}/payments/manual-transfer/confirm`, body, { idempotencyKey: newIdempotencyKey() });
+export const confirmDirectCash = (body) => api.post(`${A}/payments/direct-cash/confirm`, body, { idempotencyKey: newIdempotencyKey() });

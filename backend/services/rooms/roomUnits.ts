@@ -147,12 +147,13 @@ export async function createRoomsBulk(auth: AuthContext, hotelId: string | undef
       await assertNumbersFree(tx, hid, numbers);
       const rows = (
         await tx.query<RoomDoc>(
-          `INSERT INTO rooms (hotel_id, floor_id, room_type_id, number, status) SELECT $1,$2,$3,n,$5 FROM unnest($4::text[]) AS n RETURNING *`,
-          [hid, body.floorId, body.roomTypeId, numbers, body.status],
+          `INSERT INTO rooms (hotel_id, floor_id, room_type_id, number, status, images)
+           SELECT $1,$2,$3,n,$5,$6::jsonb FROM unnest($4::text[]) AS n RETURNING *`,
+          [hid, body.floorId, body.roomTypeId, numbers, body.status, json(rt.images ?? [])],
         )
       ).rows;
       const total = await syncTotal(tx, rt);
-      await writeAudit({ actor: actorOf(auth), action: 'ROOM.BULK_CREATE', entity: { type: 'room_type', id: rt.id }, hotelId: hid, before: { totalRooms: rt.totalRooms }, after: { count: rows.length, from: numbers[0], to: numbers[numbers.length - 1], totalRooms: total }, requestId }, tx);
+      await writeAudit({ actor: actorOf(auth), action: 'ROOM.BULK_CREATE', entity: { type: 'room_type', id: rt.id }, hotelId: hid, before: { totalRooms: rt.totalRooms }, after: { count: rows.length, from: numbers[0], to: numbers[numbers.length - 1], totalRooms: total, inheritedImages: rt.images?.length ?? 0 }, requestId }, tx);
       return rows.sort((a, b) => a.number.localeCompare(b.number)).map(roomView);
     });
   } catch (e) {

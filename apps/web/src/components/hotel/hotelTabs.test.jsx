@@ -16,8 +16,11 @@ vi.mock('../../data/hotel', () => ({
   listRooms: async () => ({ items: [{ id: 'r1', number: '101', floorId: 'f1', roomTypeId: 't1', status: 'ACTIVE', images: [] }] }),
   listVehicles: async () => ({ items: [{ id: 'v1', plate: '51A', seats: 4, active: true }] }),
   listDrivers: async () => ({ items: [] }),
-  listPayouts: async () => ({ items: [{ id: 'p1', period: '2026-10', grossVnd: 1, commissionVnd: 0, netVnd: 1, status: 'PAID' }] }),
+  listPayouts: async () => ({ items: [{ id: 'p1', period: '2026-10', grossVnd: 1, commissionVnd: 0, netVnd: 1, status: 'LOCKED' }] }),
   getPayout: async () => ({ lines: [{ id: 'l1', kind: 'ROOM', grossVnd: 1, commissionVnd: 0, netVnd: 1 }] }),
+  listPayoutRequests: async () => ({ items: [] }),
+  getPayoutRequest: async () => ({ request: { id: 'pr1' }, history: [] }),
+  requestPayout: async (id) => { calls.push(['requestPayout', id]); return { duplicate: false }; },
 }));
 vi.mock('../../state/store', () => ({ useApp: () => ({ state: { session: { id: 's' } } }) }));
 vi.mock('../../lib/access', () => ({ hasPerm: () => true }));
@@ -46,10 +49,16 @@ describe('hotel tabs', () => {
   });
   it('Rooms: bảng loại phòng + tầng + modal', async () => {
     render(<Rooms />);
-    await screen.findByTestId('rt-row'); await screen.findByTestId('fl-row'); await screen.findByTestId('ru-row');
+    await screen.findByTestId('rt-row');
+    expect(screen.queryByTestId('room-units')).toBeNull();
+    fireEvent.click(screen.getByTestId('sub-services'));
+    expect(screen.getByTestId('room-service-manager')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('sub-rooms'));
+    await screen.findByTestId('fl-row'); await screen.findByTestId('ru-row');
     fireEvent.click(screen.getByTestId('ru-detail')); // bấm số phòng -> hộp chi tiết phòng
     expect(screen.getByTestId('ru-detail-dlg')).toBeTruthy();
     fireEvent.click(screen.getByText('Đóng', { selector: 'button.btn' }));
+    fireEvent.click(screen.getByTestId('sub-types'));
     fireEvent.click(screen.getByTestId('rt-new'));
     expect(screen.getByTestId('room-form')).toBeTruthy();
     for (const field of ['rt-total', 'rt-capacity', 'rt-beds', 'rt-area', 'rt-view', 'rt-adults', 'rt-children', 'rt-smoking']) expect(screen.queryByTestId(field)).toBeNull();
@@ -62,6 +71,7 @@ describe('hotel tabs', () => {
     for (const field of ['rt-view', 'rt-adults', 'rt-children', 'rt-smoking']) expect(screen.queryByTestId(field)).toBeNull();
     expect(screen.queryByText('Tổng số phòng')).toBeNull();
     fireEvent.click(screen.getByText('Đóng', { selector: 'button.btn' }));
+    fireEvent.click(screen.getByTestId('sub-rooms'));
     fireEvent.click(screen.getByTestId('fl-new'));
     expect(screen.getByTestId('floor-form')).toBeTruthy();
     cleanup();
@@ -73,6 +83,8 @@ describe('hotel tabs', () => {
     expect(screen.getByTestId('empty')).toBeTruthy();
     cleanup();
     render(<Payouts />);
+    fireEvent.click(await screen.findByTestId('payout-request-create'));
+    await waitFor(() => expect(calls).toContainEqual(['requestPayout', 'p1']));
     fireEvent.click(await screen.findByTestId('po-toggle'));
     await screen.findByTestId('po-detail');
     await waitFor(() => expect(screen.getByTestId('po-detail').textContent).toContain('Tiền phòng'));

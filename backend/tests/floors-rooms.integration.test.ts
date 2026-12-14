@@ -74,10 +74,16 @@ run('tích hợp: tầng / phòng / ảnh + đồng bộ tồn', () => {
 
   it('thêm hàng loạt theo dải: đồng bộ tồn, trùng số -> 409 không tạo gì, dải quá lớn -> 422', async () => {
     const rt = await mkRoomType(H1, 0);
+    const inheritedImages = [key(), key()];
+    await db.query('UPDATE room_types SET images = $2::jsonb WHERE id = $1', [rt, JSON.stringify(inheritedImages)]);
     const fl = await floor(3);
     const ok = await api('post', 'rooms/bulk', t1, { floorId: fl, roomTypeId: rt, from: 301, to: 305 });
     expect(ok.status).toBe(201);
     expect(ok.body.items).toHaveLength(5);
+    expect(ok.body.items.every((room: any) => room.images.map((image: any) => image.key).join('|') === inheritedImages.join('|'))).toBe(true);
+    const stored = await db.query<{ images: string[] }>('SELECT images FROM rooms WHERE room_type_id = $1 ORDER BY number', [rt]);
+    expect(stored.rows).toHaveLength(5);
+    expect(stored.rows.every((room) => JSON.stringify(room.images) === JSON.stringify(inheritedImages))).toBe(true);
     expect((await rtOf(rt)).totalRooms).toBe(5);
     const dup = await api('post', 'rooms/bulk', t1, { floorId: fl, roomTypeId: rt, from: 305, to: 308 });
     expect(dup.status).toBe(409);

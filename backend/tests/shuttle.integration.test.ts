@@ -30,11 +30,21 @@ run('tích hợp: xe đưa đón', () => {
   };
   const body = (b: { code: string; phone: string; from: Date }, o: Record<string, unknown> = {}) => ({ code: b.code, phone: b.phone, direction: 'TO_HOTEL', airport: 'han', pickupAt: new Date(b.from.getTime() + 3600_000).toISOString(), ...o });
   const create = (b: any, o: Record<string, unknown> = {}, key = `sh-${++n}-${Date.now()}`) => post('/', body(b, o), { 'Idempotency-Key': key });
+  const addFleet = async (hotelId: string) => {
+    const owner = (await mkStaff(hotelId, [PERM.FLEET_MANAGE])).token;
+    const v = await request(app).post('/api/v1/hotel/vehicles').set(auth(owner)).send({ plate: `30A-${String(++n).padStart(5, '0')}`, seats: 4, model: 'Xe shuttle test' });
+    expect(v.status, JSON.stringify(v.body)).toBe(201);
+    const d = await request(app).post('/api/v1/hotel/drivers').set(auth(owner)).send({ email: `shuttle-${n}-${Date.now()}@airrest.vn`, password: 'MatKhau-Tai-Xe-1', fullName: 'Tài xế Shuttle', phone: '0988777666', vehicleId: v.body.vehicle.id });
+    expect(d.status, JSON.stringify(d.body)).toBe(201);
+  };
 
   beforeAll(async () => {
     await freshDb({ roles: true });
     H1 = await mkHotel({ code: 'X1' });
     H2 = await mkHotel({ code: 'X2' });
+    await db.query("UPDATE hotels SET amenities = ARRAY['SHUTTLE_PAID'] WHERE id = ANY($1::uuid[])", [[H1, H2]]);
+    await addFleet(H1);
+    await addFleet(H2);
     await db.query("UPDATE hotels SET airports = '[{\"iata\":\"HAN\",\"km\":6.5,\"minutes\":15}]'::jsonb WHERE id = $1", [H1]);
     await db.query("UPDATE hotels SET airports = '[{\"iata\":\"HAN\",\"km\":6.5,\"minutes\":15}]'::jsonb WHERE id = $1", [H2]);
     RT1 = await mkRoomType(H1, 30);
@@ -68,7 +78,7 @@ run('tích hợp: xe đưa đón', () => {
   });
 
   it('khách sạn miễn phí xe: price_vnd = 0 (tạo yêu cầu và gọi xe ngay)', async () => {
-    await db.query("UPDATE hotels SET amenities = array_append(amenities, 'SHUTTLE_FREE') WHERE id = $1", [H2]);
+    await db.query("UPDATE hotels SET amenities = ARRAY['SHUTTLE_FREE'] WHERE id = $1", [H2]);
     try {
       const b = await mk(H2, RT2);
       const day = new Date(b.from);
@@ -78,7 +88,7 @@ run('tích hợp: xe đưa đón', () => {
       expect(res.body.shuttle.priceVnd).toBe(0);
       expect((await one<any>('SELECT price_vnd FROM shuttle_requests WHERE id = $1', [res.body.shuttle.id]))!.priceVnd).toBe(0);
     } finally {
-      await db.query("UPDATE hotels SET amenities = array_remove(amenities, 'SHUTTLE_FREE') WHERE id = $1", [H2]);
+      await db.query("UPDATE hotels SET amenities = ARRAY['SHUTTLE_PAID'] WHERE id = $1", [H2]);
     }
   });
 

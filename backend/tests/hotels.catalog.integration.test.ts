@@ -1,8 +1,10 @@
+import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../api/app';
+import { PERM } from '../config/permissions';
 import { hotelFeatures, searchHotels, type HotelSearch } from '../services/hotels/catalog';
-import { closeDb, db, freshDb, mkHotel, mkRoomType } from './support/db';
+import { closeDb, db, freshDb, mkHotel, mkRoomType, mkStaff } from './support/db';
 
 const run = process.env.RUN_DB_TESTS ? describe : describe.skip;
 const DAY = 86400_000;
@@ -21,12 +23,12 @@ describe('hotelFeatures (thuần)', () => {
 
 describe('searchHotels (thuần)', () => {
   const room = (id: string, price: number, capacity = 2, roomsLeft = 3) => ({ id, hotelId: 'h', name: id, capacity, beds: 1, areaM2: 20, baseNightVnd: price, roomsLeft });
-  const mk = (name: string, km: number, avg: number, amenities: string[], rooms: ReturnType<typeof room>[], cancel = 'STANDARD') => ({
+  const mk = (name: string, km: number, avg: number, amenities: string[], rooms: ReturnType<typeof room>[], cancel = 'STANDARD', hasUsableShuttleFleet = false) => ({
     name, airports: [{ iata: 'HAN', km, minutes: km * 2 }], rating: { avg, count: avg ? 5 : 0 }, amenities,
-    policy: { cancellationTemplate: cancel, cleaningBufferMin: 0 } as never, rooms,
+    policy: { cancellationTemplate: cancel, cleaningBufferMin: 0 } as never, rooms, hasUsableShuttleFleet,
   });
   const hotels = [
-    mk('A', 3, 8.6, ['SHUTTLE_FREE'], [room('a1', 740_000)], 'FLEXIBLE'),
+    mk('A', 3, 8.6, ['SHUTTLE_FREE'], [room('a1', 740_000)], 'FLEXIBLE', true),
     mk('B', 5, 9.3, ['24H_RECEPTION'], [room('b1', 320_000, 2, 0), room('b2', 650_000, 4)]),
     mk('C', 1, 0, [], [room('c1', 500_000)]),
   ];
@@ -69,6 +71,11 @@ run('tích hợp: GET /api/v1/hotels kèm giá, số phòng còn, cờ tính nă
     await freshDb({ roles: true });
     hotel = await mkHotel({ code: 'CAT1', name: 'KS Catalog' });
     await db.query("UPDATE hotels SET amenities = ARRAY['SHUTTLE_FREE','HOURLY'] WHERE id = $1", [hotel]);
+    const owner = (await mkStaff(hotel, [PERM.FLEET_MANAGE])).token;
+    const vehicle = await request(app).post('/api/v1/hotel/vehicles').set({ Authorization: `Bearer ${owner}` }).send({ plate: '30A-CAT01', seats: 4, model: 'Xe test catalog' });
+    expect(vehicle.status, JSON.stringify(vehicle.body)).toBe(201);
+    const driver = await request(app).post('/api/v1/hotel/drivers').set({ Authorization: `Bearer ${owner}` }).send({ email: `catalog-${randomUUID().slice(0, 8)}@airrest.vn`, password: 'MatKhau-Tai-Xe-1', fullName: 'Tài xế Catalog', phone: '0988777666', vehicleId: vehicle.body.vehicle.id });
+    expect(driver.status, JSON.stringify(driver.body)).toBe(201);
     await mkRoomType(hotel, 5, 900_000, { name: 'Đắt' });
     cheap = await mkRoomType(hotel, 2, 400_000, { name: 'Rẻ' });
     await db.query("UPDATE room_types SET pricing = pricing || '{\"hourly\":{\"enabled\":true,\"firstHourVnd\":100000,\"nextHourVnd\":50000,\"minHours\":2,\"maxHours\":6}}'::jsonb WHERE id = $1", [cheap]);
@@ -82,6 +89,26 @@ run('tích hợp: GET /api/v1/hotels kèm giá, số phòng còn, cờ tính nă
     expect(h.features).toMatchObject({ shuttle: 'free', hourly: true, freeCancel: true });
     expect(h.policy).toBeUndefined(); // không lộ policy nguyên văn
     expect(h.rooms.map((r: { name: string; roomsLeft: number; baseNightVnd: number }) => [r.name, r.roomsLeft, r.baseNightVnd])).toEqual([['Rẻ', 2, 400000], ['Đắt', 5, 900000]]);
+  });
+
+  it('chỉ public shuttle khi có xe active gán tài xế active', async () => {
+    const h = await mkHotel({ code: 'NOFLEET', name: 'KS thiếu đội xe' });
+    await db.query("UPDATE hotels SET amenities = ARRAY['SHUTTLE_PAID'] WHERE id = $1", [h]);
+    await mkRoomType(h, 2, 500_000);
+    expect((await request(app).get(`/api/v1/hotels/${h}`)).body.hotel.features.shuttle).toBe('none');
+    expect((await request(app).get('/api/v1/hotels?airport=HAN&shuttle=true')).body.items.map((x: { id: string }) => x.id)).not.toContain(h);
+
+    const owner = (await mkStaff(h, [PERM.FLEET_MANAGE])).token;
+    const vehicle = await request(app).post('/api/v1/hotel/vehicles').set({ Authorization: `Bearer ${owner}` }).send({ plate: '30A-NF001', seats: 4 });
+    expect(vehicle.status).toBe(201);
+    expect((await request(app).get(`/api/v1/hotels/${h}`)).body.hotel.features.shuttle).toBe('none');
+
+    const driver = await request(app).post('/api/v1/hotel/drivers').set({ Authorization: `Bearer ${owner}` }).send({ email: `nofleet-${randomUUID().slice(0, 8)}@airrest.vn`, password: 'MatKhau-Tai-Xe-1', fullName: 'Tài xế Đủ Điều Kiện', phone: '0988777666', vehicleId: vehicle.body.vehicle.id });
+    expect(driver.status).toBe(201);
+    expect((await request(app).get(`/api/v1/hotels/${h}`)).body.hotel.features.shuttle).toBe('paid');
+
+    await db.query('UPDATE hotel_drivers SET active = false WHERE account_id = $1', [driver.body.driver.accountId]);
+    expect((await request(app).get(`/api/v1/hotels/${h}`)).body.hotel.features.shuttle).toBe('none');
   });
 
   it('đặt phòng làm giảm roomsLeft trong cửa sổ trùng, không ảnh hưởng cửa sổ khác', async () => {

@@ -39,6 +39,9 @@ const ssl = () => {
 };
 
 export async function connectDb(): Promise<Db> {
+  // Test helpers may call connectDb() repeatedly (for example freshDb()).
+  // Reuse the existing pool instead of leaking one pool per reset/test case.
+  if (pool && pooled) return pooled;
   pool = new pg.Pool({ connectionString: env.DATABASE_URL, max: env.DATABASE_POOL_MAX, ssl: ssl() });
   pool.on('error', (err) => logger.error({ err }, 'Lỗi kết nối nhàn rỗi của pool Postgres'));
   pooled = wrap(pool);

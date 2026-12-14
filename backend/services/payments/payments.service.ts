@@ -19,6 +19,26 @@ const SYSTEM: Actor = { type: 'SYSTEM' };
 const STALE_PENDING_MS = 15 * 60_000; // BA §6.4: callback không đến sau 15 phút -> chủ động truy vấn
 const DAY_MS = 24 * 3600_000;
 
+type MvpPaymentMethod = 'SEPAY' | 'MANUAL_TRANSFER' | 'AT_HOTEL_CASH';
+type FundsSource = 'AIRREST_COLLECTED' | 'HOTEL_DIRECT';
+
+async function recordFundsControl(
+  tx: Db,
+  p: { id: string; bookingId: string; hotelId: string; amountVnd: number },
+  source: FundsSource,
+  metadata: Record<string, unknown> = {},
+) {
+  const holder = source === 'AIRREST_COLLECTED' ? 'AIRREST' : 'HOTEL';
+  const state = source === 'AIRREST_COLLECTED' ? 'HELD' : 'EXTERNAL_COLLECTED';
+  await tx.query(
+    `INSERT INTO payment_funds_controls
+       (payment_id, booking_id, hotel_id, source_kind, holder, state, received_vnd, metadata)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8::jsonb)
+     ON CONFLICT (payment_id) DO NOTHING`,
+    [p.id, p.bookingId, p.hotelId, source, holder, state, p.amountVnd, json(metadata)],
+  );
+}
+
 const insertLedger = async (
   tx: Db,
   b: { id: string; hotelId: string },
@@ -232,6 +252,7 @@ async function settleSuccess(paymentId: string, transId: number, cb: { at: Date;
       else await tx.query("UPDATE room_reservations SET state = 'CONFIRMED', hold_expires_at = NULL, updated_at = $2 WHERE booking_id = $1 AND state = 'HOLD'", [b.id, now]);
       const fee = b.pricing.serviceFeeVnd;
       await insertLedger(tx, b, { type: 'PAYMENT', id: p.id }, now, [['CUSTOMER_PAID', amount], ['HOTEL_PAYABLE', amount - fee], ['AIRREST_REVENUE', fee]]);
+      await recordFundsControl(tx, p, 'AIRREST_COLLECTED', { method: p.method });
       await writeAudit({ actor: SYSTEM, action: 'PAYMENT.SUCCEEDED', entity: { type: 'payment', id: p.id }, hotelId: b.hotelId, bookingId: b.id, after: { amountVnd: amount, status: next }, requestId }, tx);
       if (next === 'CONFIRMED') await enqueuePaidBooking(tx, b, amount);
       return { refundId: null, booking: { code: b.code, status: next, hotelId: b.hotelId }, confirmedId: next === 'CONFIRMED' ? b.id : null };
@@ -260,6 +281,7 @@ async function settleSuccess(paymentId: string, transId: number, cb: { at: Date;
       [refund.id, b.id, b.hotelId, p.id, refund.key, amount, refund.reasonCode, json(refund.gateway), now, p.method],
     );
     await insertLedger(tx, b, { type: 'PAYMENT', id: p.id }, now, [['CUSTOMER_PAID', amount], ['CUSTOMER_REFUNDABLE', amount]]);
+    await recordFundsControl(tx, p, 'AIRREST_COLLECTED', { method: p.method, pendingRefundReason: refund.reasonCode });
     await writeAudit({ actor: SYSTEM, action: `PAYMENT.${kind}`, entity: { type: 'payment', id: p.id }, hotelId: b.hotelId, bookingId: b.id, after: { amountVnd: amount, refundId: refund.id }, requestId }, tx);
     return { refundId: refund.id, booking: { code: b.code, status, hotelId: b.hotelId }, confirmedId: null };
   });
@@ -295,6 +317,14 @@ async function completeRefund(r: RefundDoc, refundTransId: number | string | und
     // Hoàn riêng một chiều xe: tiền xe vốn nằm ở HOTEL_PAYABLE (khách sạn cung cấp xe) nên trừ ở đó, không qua CUSTOMER_REFUNDABLE.
     const from: LedgerAccount = r.reasonCode === 'SHUTTLE_CANCELLED' ? 'HOTEL_PAYABLE' : 'CUSTOMER_REFUNDABLE';
     await insertLedger(tx, { id: r.bookingId, hotelId: r.hotelId }, { type: 'REFUND', id: r.id }, at, [[from, -r.amountVnd], ['CUSTOMER_PAID', -r.amountVnd]]);
+    await tx.query(
+      `UPDATE payment_funds_controls
+       SET refunded_vnd = refunded_vnd + $2,
+           state = CASE WHEN refunded_vnd + $2 >= received_vnd THEN 'REFUNDED' ELSE 'PARTIALLY_REFUNDED' END,
+           updated_at = $3
+       WHERE payment_id = $1 AND source_kind = 'AIRREST_COLLECTED'`,
+      [r.paymentId, r.amountVnd, at],
+    );
     await writeAudit({ actor, action: manual ? 'REFUND.MARKED_DONE' : 'REFUND.DONE', entity: { type: 'refund', id: r.id }, hotelId: r.hotelId, bookingId: r.bookingId, after: { amountVnd: r.amountVnd }, requestId }, tx);
   });
 }
@@ -311,8 +341,14 @@ export async function processRefund(refundId: string, requestId?: string): Promi
   try {
     res = await sepayRefund.refund({ requestId: r.gateway.requestId, orderId: r.gateway.orderId, amount: r.amountVnd });
   } catch (e) {
-    // Lỗi mạng có thể đã hoàn thật: giữ NGUYÊN requestId khi thử lại.
-    res = { ok: false, code: 'ERR', message: (e as Error).message };
+    const at = new Date();
+    await db.query(
+      `UPDATE refunds SET status = 'UNKNOWN', gateway = gateway || $2::jsonb,
+         attempts = attempts || $3::jsonb, updated_at = $4 WHERE id = $1 AND status = 'PROCESSING'`,
+      [r.id, json({ unknownReason: 'TRANSPORT_ERROR' }), json([{ at, ok: false, code: -2, message: (e as Error).message }]), at],
+    );
+    await writeAudit({ actor: SYSTEM, action: 'REFUND.UNKNOWN', entity: { type: 'refund', id: r.id }, hotelId: r.hotelId, bookingId: r.bookingId, after: { reason: 'TRANSPORT_ERROR' }, requestId });
+    return (await db.query<RefundDoc>('SELECT * FROM refunds WHERE id = $1', [r.id])).rows[0] ?? null;
   }
   const at = new Date();
   if (res.ok) {
@@ -356,6 +392,78 @@ export async function retryRefund(refundId: string, actor: Actor, requestId?: st
 }
 
 // ---------- Đối soát gọi tay (BA §6, ADM-11 theo quyết định: không scheduler) ----------
+
+/** Marks a manually initiated refund as uncertain until reconciliation confirms the bank outcome. */
+export async function markRefundUnknown(refundId: string, actor: Actor, detail: { reference?: string; note?: string }, requestId?: string) {
+  const now = new Date();
+  const r = (await db.query<RefundDoc>(
+    `UPDATE refunds SET status = 'UNKNOWN', gateway = gateway || $2::jsonb,
+       attempts = attempts || $3::jsonb, updated_at = $4
+     WHERE id = $1 AND status = 'MANUAL_REQUIRED' RETURNING *`,
+    [refundId, json({ manualTransferReference: detail.reference, unknownReason: 'MANUAL_TRANSFER_UNCONFIRMED' }), json([{ at: now, ok: false, code: -2, message: detail.note ?? 'Refund transfer status is not yet confirmed' }]), now],
+  )).rows[0];
+  if (!r) throw new AppError(409, 'INVALID_STATE', 'Only a MANUAL_REQUIRED refund can move to UNKNOWN');
+  await writeAudit({ actor, action: 'REFUND.UNKNOWN', entity: { type: 'refund', id: refundId }, hotelId: r.hotelId, bookingId: r.bookingId, after: detail, requestId });
+  return r;
+}
+
+/** Resolves UNKNOWN only after a controlled status check. */
+export async function resolveUnknownRefund(refundId: string, outcome: 'REFUNDED' | 'FAILED', actor: Actor, detail: { reference?: string; note?: string }, requestId?: string) {
+  const now = new Date();
+  const r = (await db.query<RefundDoc>(
+    `UPDATE refunds SET status = 'PROCESSING', gateway = gateway || $2::jsonb, updated_at = $3
+     WHERE id = $1 AND status = 'UNKNOWN' RETURNING *`,
+    [refundId, json({ statusCheckedAt: now, statusCheckReference: detail.reference }), now],
+  )).rows[0];
+  if (!r) throw new AppError(409, 'INVALID_STATE', 'Refund is not UNKNOWN or has already been reconciled');
+  if (outcome === 'REFUNDED') await completeRefund(r, detail.reference, now, requestId, actor, true);
+  else {
+    await db.query("UPDATE refunds SET status = 'MANUAL_REQUIRED', updated_at = $2 WHERE id = $1 AND status = 'PROCESSING'", [refundId, now]);
+    await writeAudit({ actor, action: 'REFUND.UNKNOWN_RESOLVED_FAILED', entity: { type: 'refund', id: refundId }, hotelId: r.hotelId, bookingId: r.bookingId, after: detail, requestId });
+  }
+  return (await db.query<RefundDoc>('SELECT * FROM refunds WHERE id = $1', [refundId])).rows[0] ?? null;
+}
+
+type ManualCollectionInput = { bookingId: string; amountVnd: number; reference: string; receivedAt?: Date; note?: string };
+async function recordManualCollection(input: ManualCollectionInput, actor: Actor, kind: 'MANUAL_TRANSFER' | 'AT_HOTEL_CASH', requestId?: string) {
+  try {
+    return await withTransaction(async (tx) => {
+      const now = input.receivedAt ?? new Date();
+      const raw = (await tx.query('SELECT * FROM bookings WHERE id = $1 FOR UPDATE', [input.bookingId])).rows[0];
+      const b = raw && bookingFromRow(raw);
+      if (!b) throw new AppError(404, 'BOOKING_NOT_FOUND', 'Booking not found');
+      if (b.payment.method !== 'AT_HOTEL') throw new AppError(409, 'PAYMENT_METHOD_NOT_ALLOWED', 'Manual transfer and direct cash confirmation are only available for AT_HOTEL bookings');
+      if (['CANCELLED', 'EXPIRED'].includes(b.status)) throw new AppError(409, 'BOOKING_NOT_PAYABLE', 'Cancelled or expired booking cannot receive a payment confirmation');
+      if (b.payment.paidVnd > 0 || b.payment.status === 'PAID') throw new AppError(409, 'BOOKING_ALREADY_PAID', 'Booking has already been paid');
+      if (!Number.isSafeInteger(input.amountVnd) || input.amountVnd !== b.pricing.totalVnd) {
+        throw new AppError(422, 'PAYMENT_AMOUNT_MISMATCH', 'Confirmed amount must equal the booking total', { expectedVnd: b.pricing.totalVnd });
+      }
+      const id = randomUUID();
+      const gateway = { reference: input.reference, confirmedBy: actor, receivedAt: now, note: input.note, source: kind };
+      const payment = (await tx.query<{ id: string; bookingId: string; hotelId: string; amountVnd: number; method: MvpPaymentMethod }>(
+        `INSERT INTO payments (id, booking_id, hotel_id, method, amount_vnd, status, txn_ref, gateway, paid_at, created_at, updated_at)
+         VALUES ($1,$2,$3,$4,$5,'SUCCEEDED',$6,$7::jsonb,$8,$8,$8) RETURNING id, booking_id, hotel_id, amount_vnd, method`,
+        [id, b.id, b.hotelId, kind, input.amountVnd, input.reference, json(gateway), now],
+      )).rows[0]!;
+      await tx.query("UPDATE bookings SET payment_status = 'PAID', paid_vnd = $2, updated_at = $3, v = v + 1 WHERE id = $1", [b.id, input.amountVnd, now]);
+
+      if (kind === 'MANUAL_TRANSFER') {
+        const fee = b.pricing.serviceFeeVnd;
+        await insertLedger(tx, b, { type: 'PAYMENT', id }, now, [['CUSTOMER_PAID', input.amountVnd], ['HOTEL_PAYABLE', input.amountVnd - fee], ['AIRREST_REVENUE', fee]]);
+        await recordFundsControl(tx, payment, 'AIRREST_COLLECTED', { reference: input.reference, method: kind });
+      } else {
+        await recordFundsControl(tx, payment, 'HOTEL_DIRECT', { reference: input.reference, method: kind });
+      }
+      await writeAudit({ actor, action: kind === 'MANUAL_TRANSFER' ? 'PAYMENT.MANUAL_TRANSFER_CONFIRMED' : 'PAYMENT.DIRECT_COLLECTION_VERIFIED', entity: { type: 'payment', id }, hotelId: b.hotelId, bookingId: b.id, after: { amountVnd: input.amountVnd, reference: input.reference, fundsHolder: kind === 'MANUAL_TRANSFER' ? 'AIRREST' : 'HOTEL' }, requestId }, tx);
+      return { paymentId: id, bookingId: b.id, method: kind, amountVnd: input.amountVnd, fundsStatus: kind === 'MANUAL_TRANSFER' ? 'HELD' : 'EXTERNAL_COLLECTED' };
+    });
+  } catch (e: any) {
+    if (e?.code === '23505') throw new AppError(409, 'PAYMENT_REFERENCE_EXISTS', 'Payment reference has already been used');
+    throw e;
+  }
+}
+export const confirmManualTransfer = (input: ManualCollectionInput, actor: Actor, requestId?: string) => recordManualCollection(input, actor, 'MANUAL_TRANSFER', requestId);
+export const confirmHotelDirectCash = (input: ManualCollectionInput, actor: Actor, requestId?: string) => recordManualCollection(input, actor, 'AT_HOTEL_CASH', requestId);
 
 type QueryResult = { status: 'SUCCESS' | 'FAILED' | 'PENDING'; amount?: number; transId?: number; message?: string };
 async function queryPayment(p: PaymentDoc): Promise<QueryResult> {
@@ -409,7 +517,7 @@ export async function reconcilePayments(actor: Actor, requestId?: string) {
     out.refundsProcessed++;
   }
   // Lệnh kẹt PROCESSING >15 phút (tiến trình chết giữa chừng) -> trả về PENDING; requestId giữ nguyên.
-  await db.query("UPDATE refunds SET status = 'PENDING', updated_at = $1 WHERE status = 'PROCESSING' AND updated_at < $2", [now, new Date(now.getTime() - STALE_PENDING_MS)]);
+  await db.query("UPDATE refunds SET status = 'UNKNOWN', gateway = gateway || $3::jsonb, updated_at = $1 WHERE status = 'PROCESSING' AND updated_at < $2", [now, new Date(now.getTime() - STALE_PENDING_MS), json({ unknownReason: 'PROCESSING_TIMEOUT' })]);
 
   await writeAudit({ actor, action: 'PAYMENT.RECONCILE', entity: { type: 'payment', id: 'reconcile' }, after: out, requestId });
   return out;

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ConfirmAction, DataTable, FormField, Modal, PageHeader, Tag, Toolbar } from '../ui';
+import { ConfirmAction, DataTable, FormField, Modal, PageHeader, Tabs, Tag, Toolbar } from '../ui';
 import { useApp } from '../../state/store';
 import { hasPerm } from '../../lib/access';
 import { PERM } from '../../lib/perms';
@@ -143,6 +143,7 @@ function ServiceManager({ services, busy, onRename, onDelete }) {
 export default function Rooms() {
   const { state } = useApp();
   const manage = hasPerm(state.session, PERM.ROOM_MANAGE);
+  const [section, setSection] = useState('types');
   const [retired, setRetired] = useState(false);
   const [form, setForm] = useState(null); // null | {} (tạo) | roomType (sửa)
   const act = useAction();
@@ -190,19 +191,35 @@ export default function Rooms() {
   ];
   return (
     <>
-      <PageHeader title="Loại phòng và giá" description="Thay đổi giá chỉ áp dụng cho đơn đặt sau đó. Số phòng được cập nhật từ danh sách phòng."
-        actions={manage && <button className="btn btn-primary" type="button" onClick={() => setForm({})} data-testid="rt-new">Thêm loại phòng</button>} />
-      <Toolbar><label><input type="checkbox" checked={retired} onChange={(e) => setRetired(e.target.checked)} data-testid="rt-retired" /> Hiện cả loại đã ngừng bán</label></Toolbar>
+      <PageHeader title="Phòng" description="Quản lý loại phòng, dịch vụ đi kèm và danh sách phòng thực tế của khách sạn."
+        actions={manage && section === 'types' && <button className="btn btn-primary" type="button" onClick={() => setForm({})} data-testid="rt-new">Thêm loại phòng</button>} />
+      <Tabs
+        label="Quản lý phòng"
+        value={section}
+        onChange={setSection}
+        tabs={[
+          { id: 'types', label: 'Loại phòng' },
+          { id: 'services', label: 'Dịch vụ' },
+          { id: 'rooms', label: 'Thêm phòng' },
+        ]}
+      />
       {act.note}
       <Modal open={!!form} onClose={() => setForm(null)} title={form?.id ? `Sửa loại phòng ${form.code}` : 'Thêm loại phòng'} size="lg">
         {form && <RoomForm key={form.id || 'new'} editing={!!form.id} busy={act.busy} services={services} onAddService={createService} onCancel={() => setForm(null)} onSubmit={save}
           initial={form.id ? { code: form.code, name: form.name, capacity: String(form.capacity), beds: String(form.beds), areaM2: String(form.areaM2), totalRooms: String(form.totalRooms), baseNightVnd: String(form.pricing.baseNightVnd), nonRefundablePct: String(form.pricing.nonRefundablePct ?? ''), hourly: hourlyInitial(form.pricing.hourly), description: form.description || '', view: form.view || '', amenities: form.amenities || [], serviceIds: form.serviceIds || [], smoking: !!form.smoking, maxAdults: form.maxAdults == null ? '' : String(form.maxAdults), maxChildren: form.maxChildren == null ? '' : String(form.maxChildren), images: form.images || [] } : EMPTY} />}
       </Modal>
-      <DataTable columns={columns} rows={l.data?.items || []} loading={l.loading} error={l.err && describeError(l.err)} onRetry={l.reload} rowTestid="rt-row"
-        emptyTitle="Chưa có loại phòng" empty="Chưa có loại phòng nào." />
-      {serviceLoad.err && <p role="alert">{describeError(serviceLoad.err)}</p>}
-      {manage && <ServiceManager services={services} busy={act.busy} onRename={renameService} onDelete={removeService} />}
-      <RoomUnits types={l.data?.items || []} manage={manage} onChanged={l.reload} />
+      {section === 'types' && <>
+        <Toolbar><label><input type="checkbox" checked={retired} onChange={(e) => setRetired(e.target.checked)} data-testid="rt-retired" /> Hiện cả loại đã ngừng bán</label></Toolbar>
+        <DataTable columns={columns} rows={l.data?.items || []} loading={l.loading} error={l.err && describeError(l.err)} onRetry={l.reload} rowTestid="rt-row"
+          emptyTitle="Chưa có loại phòng" empty="Chưa có loại phòng nào." />
+      </>}
+      {section === 'services' && <>
+        {serviceLoad.err && <p role="alert">{describeError(serviceLoad.err)}</p>}
+        {manage
+          ? <ServiceManager services={services} busy={act.busy} onRename={renameService} onDelete={removeService} />
+          : <section className="card" style={{ marginTop: 20 }}><h3>Danh mục dịch vụ của khách sạn</h3>{services.length ? services.map((service) => <p key={service.id}>{service.name}</p>) : <p className="muted">Chưa có dịch vụ nào.</p>}</section>}
+      </>}
+      {section === 'rooms' && <RoomUnits types={l.data?.items || []} manage={manage} onChanged={l.reload} />}
     </>
   );
 }

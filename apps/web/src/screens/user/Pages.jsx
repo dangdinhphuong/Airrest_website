@@ -379,7 +379,10 @@ export function PaymentResult() {
   const waiting = info.s === 'done' && status === 'PENDING_PAYMENT';
   const stopPoll = simFail || hint === 'fail';
   useEffect(() => {
-    if (!waiting || !simulated || stopPoll || tries.current >= POLL_MAX) return undefined;
+    // IPN SePay có thể đến sau khi cổng đã redirect về đây. Thanh toán thật
+    // cũng phải được polling; `simulated` chỉ dùng để quyết định có hiển thị
+    // nút mô phỏng hay không, không phải để tắt việc đồng bộ trạng thái.
+    if (!waiting || stopPoll || tries.current >= POLL_MAX) return undefined;
     const t = setTimeout(check, POLL_MS);
     return () => clearTimeout(t);
   }, [info, simulated, stopPoll]); // eslint-disable-line react-hooks/exhaustive-deps

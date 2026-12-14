@@ -21,6 +21,11 @@ export function hotelFeatures(h: Pick<HotelDoc, 'amenities' | 'policy'>) {
   };
 }
 
+export function effectiveHotelFeatures(h: Pick<HotelDoc, 'amenities' | 'policy'>, hasUsableShuttleFleet: boolean) {
+  const features = hotelFeatures(h);
+  return { ...features, shuttle: hasUsableShuttleFleet ? features.shuttle : ('none' as const) };
+}
+
 export type PublicRoom = { id: string; hotelId: string; name: string; capacity: number; beds: number; areaM2: number; baseNightVnd: number; nonRefundablePct?: number; roomsLeft: number; hourly?: HourlyConfig | null; images?: Array<{ key: string; url: string | null }> };
 
 // Loại phòng đang bán + số phòng còn trong cửa sổ [from, to) (sweep-line như lúc đặt phòng). Tổng cộng 3 truy vấn cho cả danh sách (khách sạn đã lấy trước): loại phòng, đơn giữ chỗ, khóa phòng.
@@ -88,7 +93,7 @@ export type HotelSearch = {
   sort: HotelSort; guests?: number; rooms: number; maxKm?: number; priceUnder?: number; minPrice?: number; maxPrice?: number; minRating?: number; minReviews?: number;
   shuttle?: boolean; freeCancel?: boolean; hourly?: boolean; family?: boolean; reception24?: boolean; limit: number; offset?: number;
 };
-type SearchHotel = Pick<HotelDoc, 'airports' | 'rating' | 'amenities' | 'policy'> & { rooms: PublicRoom[] };
+type SearchHotel = Pick<HotelDoc, 'airports' | 'rating' | 'amenities' | 'policy'> & { rooms: PublicRoom[]; hasUsableShuttleFleet: boolean };
 
 // Loại phòng "đại diện" của khách sạn = rẻ nhất đủ chỗ (sức chứa × số phòng >= số khách) và còn đủ phòng; khách sạn không có thì bị loại.
 // Các điều kiện giá/lọc áp lên loại phòng này. `rooms` đã sắp theo giá tăng dần (publicRooms).
@@ -102,7 +107,7 @@ export function searchHotels<T extends SearchHotel>(hotels: T[], iata: string, f
   const priceRange = prices.length ? { min: Math.min(...prices), max: Math.max(...prices) } : null;
   const kept = hotels.filter((h) => {
     const room = best(h);
-    const ft = hotelFeatures(h);
+    const ft = effectiveHotelFeatures(h, h.hasUsableShuttleFleet);
     return !!room
       && (f.maxKm === undefined || (km(h)?.km ?? Infinity) <= f.maxKm)
       && (f.priceUnder === undefined || room.baseNightVnd < f.priceUnder)

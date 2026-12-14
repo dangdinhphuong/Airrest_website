@@ -1,4 +1,5 @@
 // Cổng khách sạn: gọi API thật /api/v1/hotel/*. Hotel id lấy từ token ở máy chủ nên không truyền.
+import { newIdempotencyKey } from '@airrest/api-client';
 import { api } from '../lib/api';
 
 const H = '/api/v1/hotel';
@@ -8,6 +9,9 @@ export const getStats = (q) => api.get(`${H}/stats`, { query: q });
 
 export const listPayouts = (q) => api.get(`${H}/payouts`, { query: q });
 export const getPayout = (id) => api.get(`${H}/payouts/${id}`);
+export const listPayoutRequests = () => api.get(`${H}/payouts/requests`);
+export const getPayoutRequest = (id) => api.get(`${H}/payouts/requests/${encodeURIComponent(id)}`);
+export const requestPayout = (payoutId) => api.post(`${H}/payouts/requests`, { payoutId }, { idempotencyKey: newIdempotencyKey() });
 
 export const listBookings = (q) => api.get(`${H}/bookings`, { query: q });
 export const getBooking = (id) => api.get(`${H}/bookings/${id}`);

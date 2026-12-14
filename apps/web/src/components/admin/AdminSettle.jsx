@@ -6,12 +6,18 @@ import { useApp } from '../../state/store';
 import { hasPerm } from '../../lib/access';
 import { PERM } from '../../lib/perms';
 import { money } from '../../lib/time';
-import { adjustPayout, adjustStatement, fetchAdminStatementCsv, generatePayouts, generateStatement, lockPayout, lockStatement, markPayoutPaid, reopenStatement, sendStatement } from '../../data/adminSettle';
+import { adjustPayout, adjustStatement, approveHotelPayoutRequest, confirmHotelPayoutRequestPaid, fetchAdminStatementCsv, generatePayouts, generateStatement, lockPayout, lockStatement, markPayoutPaid, rejectHotelPayoutRequest, reopenStatement, sendStatement } from '../../data/adminSettle';
 import { Act, LoadView, cols, dt, pagedProps, useLoad, usePaged, useRun } from './kit';
 import { KIND } from './payerStatements';
 import { PAYOUT_STATUS, STMT_STATUS, checkAdjustment, checkPeriod, checkRef, lastPeriod, payoutActions, stmtActions } from './adminSettle';
 
 const Tag = ({ map, v }) => <StatusBadge status={v} map={map} />;
+const REQUEST_STATUS = {
+  REQUESTED: ['Chờ duyệt', 'warn'],
+  APPROVED: ['Đã duyệt', 'info'],
+  REJECTED: ['Từ chối', 'error'],
+  PAID: ['Đã chi trả', 'ok'],
+};
 const stOpts = (m) => Object.entries(m).map(([k, [t]]) => <option key={k} value={k}>{t}</option>);
 
 // Hàng điều khiển chung: kỳ + trạng thái (+ chọn thực thể).
@@ -183,8 +189,14 @@ function Payouts({ manage, finance, onDetail }) {
   const [per, setPer] = useState(lastPeriod());
   const [bad, setBad] = useState(null);
   const p = usePaged('/hotel-payouts', clean(q), 'after');
+  const rq = usePaged('/hotel-payouts/requests', { limit: 100 }, 'after');
   const { run, busy, node } = useRun();
   const act = (fn, ok) => async (...a) => { const x = await run(() => fn(...a), ok); if (x.ok) p.reload(); return x; };
+  const actRequest = (fn, ok) => async (...a) => {
+    const x = await run(() => fn(...a), ok);
+    if (x.ok) { rq.reload(); p.reload(); }
+    return x;
+  };
   const gen = async (e) => {
     e.preventDefault();
     const c = checkPeriod(per);
@@ -214,6 +226,24 @@ function Payouts({ manage, finance, onDetail }) {
               {a.lock && <Act label="Khóa" confirm="Khóa bảng chi trả này?" onDo={() => act(lockPayout, 'Đã khóa bảng chi trả.')(r.id)} testid="payout-lock" />}
               {a.paid && <PaidAct onPaid={(ref) => act(markPayoutPaid, 'Đã ghi nhận chuyển tiền.')(r.id, ref)} />}
             </span>); }]])} />
+      <section className="card" data-testid="admin-payout-requests">
+        <h3>Yêu cầu chi trả từ khách sạn</h3>
+        <DataTable empty="Chưa có yêu cầu chi trả." {...pagedProps(rq)} columns={cols([
+          ['Khách sạn', (r) => r.hotelName],
+          ['Kỳ', (r) => r.period],
+          ['Số tiền', (r) => money(r.amountMinor ?? r.netVnd ?? 0)],
+          ['Trạng thái', (r) => <Tag map={REQUEST_STATUS} v={r.status} />],
+          ['Ngày yêu cầu', (r) => dt(r.createdAt)],
+          ['Ghi chú', (r) => r.decisionNote || r.paymentRef || '—'],
+          ['', (r) => finance ? (
+            <span className="row-actions">
+              {r.status === 'REQUESTED' && <Act label="Duyệt" confirm="Duyệt yêu cầu chi trả này?" onDo={() => actRequest(approveHotelPayoutRequest, 'Đã duyệt yêu cầu chi trả.')(r.id)} testid="payout-request-approve" />}
+              {r.status === 'REQUESTED' && <Act label="Từ chối" reason danger confirm="Từ chối yêu cầu chi trả này?" onDo={(why) => actRequest(rejectHotelPayoutRequest, 'Đã từ chối yêu cầu chi trả.')(r.id, why)} testid="payout-request-reject" />}
+              {r.status === 'APPROVED' && <PaidAct onPaid={(ref) => actRequest(confirmHotelPayoutRequestPaid, 'Đã xác nhận chi trả thủ công.')(r.id, ref)} />}
+            </span>
+          ) : null],
+        ])} />
+      </section>
       {manage && <AdjustForm title="Điều chỉnh / truy thu cho khách sạn" entity="Khách sạn" entityKey="hotelId" options={hs} onDone={p.reload} call={adjustPayout} />}
     </>
   );

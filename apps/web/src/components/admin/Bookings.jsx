@@ -6,6 +6,7 @@ import { EventLog } from '../hotel/fleetKit';
 import { adminApi } from '../../data/admin';
 import { lineLabel, stayLabel } from '../../lib/bookingText';
 import { Filters, LoadView, cols, dt, pagedProps, useLoad, usePaged } from './kit';
+import BookingBenefitSection from '../../screens/user/BookingBenefitSection';
 
 const TONE = { CONFIRMED: 'ok', CHECKED_IN: 'ok', CHECKED_OUT: 'neutral', PENDING: 'warn', PENDING_PAYMENT: 'warn', CANCELLED: 'error', REJECTED: 'error', EXPIRED: 'neutral', NO_SHOW: 'error' };
 const MAP = Object.fromEntries(Object.entries(BOOKING_LABEL).map(([k, t]) => [k, [t, TONE[k] || 'neutral']]));
@@ -33,6 +34,12 @@ function Detail({ id, onBack }) {
             <Row l="Thanh toán">{b.payment ? `${b.payment.method} · ${b.payment.status} · đã trả ${money(b.payment.paidVnd)} · đã hoàn ${money(b.payment.refundedVnd)}` : '—'}</Row>
             <Row l="Tạo lúc">{dt(b.createdAt)}</Row>
           </dl>
+          <BookingBenefitSection
+            airportCode={b.hotelSnapshot?.airports?.[0]?.iata || b.hotelSnapshot?.airportCode || 'HAN'}
+            adultsCount={Math.max(1, Number(b.guest?.adults ?? b.guest?.count ?? 1) - Number(b.guest?.children ?? 0))}
+            childrenCount={Number(b.guest?.children ?? 0)}
+            initialAdultName={b.guest?.fullName || ''}
+          />
           <EventLog fetchPage={events} />
           <h3>Lịch sử trạng thái</h3>
           <DataTable rowKey={(h) => `${h.at}${h.to}`} rows={b.statusHistory || []} empty="Chưa có lịch sử." columns={cols([['Lúc', (h) => dt(h.at)], ['Từ', (h) => h.from ? BOOKING_LABEL[h.from] : '—'], ['Sang', (h) => BOOKING_LABEL[h.to] || h.to], ['Bởi', (h) => h.by?.type + (h.by?.id ? ` ${h.by.id.slice(0, 8)}` : '')], ['Lý do', (h) => h.reasonCode || h.reason || '—']])} />

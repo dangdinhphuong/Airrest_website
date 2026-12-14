@@ -1,4 +1,4 @@
-import { randomInt } from 'node:crypto';
+import { createHash, randomInt } from 'node:crypto';
 
 const pick = <T>(a: readonly T[]): T => a[randomInt(a.length)]!;
 const SURNAMES = ['Nguyễn', 'Trần', 'Lê', 'Phạm', 'Hoàng', 'Huỳnh', 'Phan', 'Vũ', 'Đặng', 'Bùi', 'Đỗ', 'Ngô', 'Dương', 'Lý'];
@@ -6,6 +6,19 @@ const MALE = ['Văn Anh', 'Minh Quân', 'Quốc Bảo', 'Đức Huy', 'Hữu Ngh
 const FEMALE = ['Thị Lan', 'Ngọc Mai', 'Thu Hà', 'Phương Thảo', 'Thị Hoa', 'Khánh Linh', 'Bích Ngọc', 'Thùy Dung', 'Hồng Nhung', 'Mỹ Linh'];
 const PNR_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const citizenId = () => '999' + randomInt(100_000_000, 1_000_000_000);
+
+/**
+ * Bổ sung định danh cho hành khách demo được tạo từ các phiên bản cũ.
+ * Kết quả ổn định theo id để chạy seed/backfill nhiều lần không đổi dữ liệu.
+ */
+export function legacySimulatedIdentity(fullName: string, age: number, stableKey: string): Pick<SimulatedPassenger, 'gender' | 'citizenId'> {
+  const femaleName = FEMALE.some((given) => fullName.endsWith(` ${given}`));
+  const maleName = MALE.some((given) => fullName.endsWith(` ${given}`));
+  const hash = createHash('sha256').update(stableKey).digest('hex');
+  const gender: 'MALE' | 'FEMALE' = femaleName ? 'FEMALE' : maleName ? 'MALE' : parseInt(hash.slice(0, 2), 16) % 2 ? 'FEMALE' : 'MALE';
+  const suffix = String(parseInt(hash.slice(2, 10), 16) % 1_000_000_000).padStart(9, '0');
+  return { gender, ...(age >= 18 ? { citizenId: `999${suffix}` } : {}) };
+}
 
 const ascii = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/[^a-z]+/g, '.');
 const phone = () => `${pick(['090', '091', '093', '097', '098'])}${randomInt(1_000_000, 9_999_999)}`;

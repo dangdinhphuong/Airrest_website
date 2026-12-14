@@ -7,7 +7,8 @@ import type { AuthContext } from '../../lib/jwt';
 import { actorOf, writeAudit } from '../audit';
 import { logBookingEvent } from '../bookings/bookingEvents';
 import { lookupBooking } from '../bookings/bookings.service';
-import { hotelFeatures } from '../hotels/catalog';
+import { effectiveHotelFeatures } from '../hotels/catalog';
+import { hasUsableShuttleFleet } from '../hotels/shuttleAvailability';
 import { hotelScope } from '../scope';
 import { createRequestRefund } from '../changeRequests/changeRequests.service';
 import { untakenLegs } from './billing';
@@ -29,9 +30,11 @@ async function price(b: BookingDoc, i: ShuttleQuoteBody, now: Date, checkWindow:
   if (b.status === 'CHECKED_OUT' && i.direction !== 'TO_AIRPORT') throw new AppError(409, 'BOOKING_NOT_ELIGIBLE', 'Đơn đã trả phòng chỉ có thể gọi xe ra sân bay');
   const passengers = resolvePassengers(b.guest.count ?? 1, i.passengers);
   const hotel = (await db.query<Pick<HotelDoc, 'airports' | 'amenities' | 'policy'>>('SELECT airports, amenities, policy FROM hotels WHERE id = $1', [b.hotelId])).rows[0];
+  const mode = hotel ? effectiveHotelFeatures(hotel, await hasUsableShuttleFleet(b.hotelId)).shuttle : 'none';
+  if (mode === 'none') throw new AppError(422, 'SHUTTLE_NOT_OFFERED', 'Khách sạn này không cung cấp dịch vụ xe đưa đón');
   const p = await priceLeg(hotel?.airports ?? [], i, now, checkWindow ? b.stay : undefined);
   // Khách sạn miễn phí xe: giá lưu/báo = 0 (giống quoteHotelShuttle).
-  return { ...p, priceVnd: hotel && hotelFeatures(hotel).shuttle === 'free' ? 0 : p.priceVnd, passengers };
+  return { ...p, priceVnd: mode === 'free' ? 0 : p.priceVnd, passengers };
 }
 
 export async function quoteShuttle(i: ShuttleQuoteBody) {
@@ -47,7 +50,7 @@ export async function quoteShuttle(i: ShuttleQuoteBody) {
 export async function quoteHotelShuttle(hotelId: string, i: HotelShuttleQuoteBody) {
   const hotel = (await db.query<HotelDoc>("SELECT * FROM hotels WHERE id = $1 AND status = 'ACTIVE'", [hotelId])).rows[0];
   if (!hotel) throw new AppError(404, 'HOTEL_NOT_FOUND', 'Không tìm thấy khách sạn');
-  const mode = hotelFeatures(hotel).shuttle;
+  const mode = effectiveHotelFeatures(hotel, await hasUsableShuttleFleet(hotelId)).shuttle;
   if (mode === 'none') return { offered: false, free: false, legs: [], totalVnd: 0 };
   const now = new Date();
   const day = new Date(Math.floor(now.getTime() / DAY) * DAY + 5 * 3600_000); // 12:00 giờ VN: không dính phụ thu đêm

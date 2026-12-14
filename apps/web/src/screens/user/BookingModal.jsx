@@ -14,6 +14,7 @@ import GuestsPicker from './GuestsPicker';
 import { isVnPhone } from '../../lib/phone';
 import ShuttleOptions, { LEG_LABEL, emptyShuttle } from './ShuttleOptions';
 import { RequiredMark } from '../../components/ui';
+import BookingBenefitSection from './BookingBenefitSection';
 
 gsap.registerPlugin(useGSAP);
 
@@ -195,7 +196,7 @@ export default function BookingModal({ hotel, cart, onCart, dates: initDates, pe
 
   return (
     <div ref={root} className="tw:fixed tw:inset-0 tw:z-[100] tw:grid tw:place-items-end tw:bg-slate-950/75 tw:p-0 tw:backdrop-blur-sm tw:sm:place-items-center tw:sm:p-5" role="dialog" aria-modal="true" aria-label="Tạo booking">
-      <div data-modal className={`tw:max-h-[96dvh] tw:w-full tw:overflow-y-auto tw:rounded-t-3xl tw:bg-white tw:p-5 tw:shadow-2xl ${step === 1 ? 'tw:sm:max-w-4xl' : 'tw:sm:max-w-xl'} tw:sm:rounded-3xl tw:sm:p-8`}>
+      <div data-modal className={`tw:max-h-[96dvh] tw:w-full tw:overflow-y-auto tw:rounded-t-3xl tw:bg-white tw:p-5 tw:shadow-2xl ${step === 1 ? 'tw:sm:max-w-[96vw] tw:2xl:max-w-[1500px]' : 'tw:sm:max-w-xl'} tw:sm:rounded-3xl tw:sm:p-8`}>
         <button type="button" className="tw:float-right tw:grid tw:size-11 tw:place-items-center tw:rounded-full tw:bg-slate-100" onClick={onClose} aria-label="Đóng"><X size={18} /></button>
         {step === 1 && (
           <form onSubmit={captureBooking}>
@@ -215,16 +216,26 @@ export default function BookingModal({ hotel, cart, onCart, dates: initDates, pe
                 <p className="tw:mt-2 tw:text-xs tw:font-bold tw:text-blue-600">{span ? `${rooms} phòng · tạm tính ${money(cartTotal(cart, nights))}` : `${rooms} phòng · ${money(perNight(cart))} / đêm`}</p>
               </div>
             </div>
-            <div className="tw:lg:grid tw:lg:grid-cols-2 tw:lg:gap-8">
-              <div className="tw:mt-5 tw:grid tw:content-start tw:gap-4 tw:sm:grid-cols-2">
-                <label className="tw:grid tw:gap-2 tw:text-[13px] tw:font-semibold tw:text-slate-700">Họ và tên<RequiredMark /><input name="passengerName" defaultValue={bookingData?.passengerName ?? saved.fullName} required maxLength={80} autoComplete="name" placeholder="Nguyễn Minh Anh" /></label>
-                <label className="tw:grid tw:gap-2 tw:text-[13px] tw:font-semibold tw:text-slate-700">Số điện thoại<RequiredMark /><input name="phone" defaultValue={bookingData?.phone ?? saved.phone} type="tel" inputMode="tel" required pattern="[0-9+ ]{9,15}" title="Từ 9 đến 15 chữ số" autoComplete="tel" placeholder="0912345678" /></label>
-                <label className="tw:grid tw:gap-2 tw:text-[13px] tw:font-semibold tw:text-slate-700 tw:sm:col-span-2">Email<RequiredMark /><input name="email" defaultValue={bookingData?.email ?? state.user?.email ?? saved.email ?? ''} type="email" required maxLength={200} autoComplete="email" placeholder="ban@example.com" /></label>
-                {night && <><label className="tw:grid tw:gap-2 tw:text-[13px] tw:font-semibold tw:text-slate-700">Nhận phòng<RequiredMark /><input name="checkIn" type="date" min={today} value={dates.checkIn} onChange={(e) => { const v = e.target.value; resetPickups(); setDates((d) => ({ checkIn: v, checkOut: v && d.checkOut <= v ? nextDay(v) : d.checkOut })); }} required /><span data-testid="checkin-weekday" className="tw:text-[11px] tw:font-normal tw:text-slate-500">{weekdayLabel(dates.checkIn)}</span></label>
-                <label className="tw:grid tw:gap-2 tw:text-[13px] tw:font-semibold tw:text-slate-700">Giờ nhận phòng<RequiredMark /><input name="checkInTime" data-testid="checkin-time" type="time" step="900" value={times.checkInTime} onChange={(e) => { const v = e.target.value; if (v) { resetPickups(); setTimes((t) => ({ ...t, checkInTime: v })); } }} required /><span className="tw:text-[11px] tw:font-normal tw:text-slate-500">Giờ Việt Nam</span></label>
-                <label className="tw:grid tw:gap-2 tw:text-[13px] tw:font-semibold tw:text-slate-700">Trả phòng<RequiredMark /><input name="checkOut" type="date" min={dates.checkIn ? nextDay(dates.checkIn) : tomorrow} value={dates.checkOut} onChange={(e) => { resetPickups(); setDates((d) => ({ ...d, checkOut: e.target.value })); }} required /><span data-testid="checkout-weekday" className="tw:text-[11px] tw:font-normal tw:text-slate-500">{weekdayLabel(dates.checkOut)}</span></label>
-                <label className="tw:grid tw:gap-2 tw:text-[13px] tw:font-semibold tw:text-slate-700">Giờ trả phòng<RequiredMark /><input name="checkOutTime" data-testid="checkout-time" type="time" step="900" value={times.checkOutTime} onChange={(e) => { const v = e.target.value; if (v) { resetPickups(); setTimes((t) => ({ ...t, checkOutTime: v })); } }} required /><span className="tw:text-[11px] tw:font-normal tw:text-slate-500">Giờ Việt Nam</span></label></>}
-                {!night && span && <div data-testid="hourly-only-note" className="tw:rounded-xl tw:bg-amber-50 tw:p-3 tw:text-xs tw:text-amber-900 tw:sm:col-span-2"><strong>Đặt theo giờ</strong> · {weekdayLabel(eff.checkIn)}. Giờ vào và giờ ra của từng phòng ghi ở danh sách phòng phía trên; không cần chọn ngày nhận/trả.</div>}
+            <div className="tw:lg:grid tw:lg:grid-cols-[minmax(0,2fr)_minmax(280px,0.8fr)] tw:lg:gap-8 tw:xl:gap-10">
+              <div className="tw:mt-5 tw:grid tw:content-start tw:gap-5">
+                <div>
+                  <p className="tw:mb-3 tw:text-xs tw:font-bold tw:text-slate-900">Thông tin liên hệ</p>
+                  <div className="tw:grid tw:gap-4 tw:sm:grid-cols-2 tw:xl:grid-cols-3">
+                    <label className="tw:grid tw:gap-2 tw:text-[13px] tw:font-semibold tw:text-slate-700">Họ và tên<RequiredMark /><input name="passengerName" defaultValue={bookingData?.passengerName ?? saved.fullName} required maxLength={80} autoComplete="name" placeholder="Nguyễn Minh Anh" /></label>
+                    <label className="tw:grid tw:gap-2 tw:text-[13px] tw:font-semibold tw:text-slate-700">Số điện thoại<RequiredMark /><input name="phone" defaultValue={bookingData?.phone ?? saved.phone} type="tel" inputMode="tel" required pattern="[0-9+ ]{9,15}" title="Từ 9 đến 15 chữ số" autoComplete="tel" placeholder="0912345678" /></label>
+                    <label className="tw:grid tw:gap-2 tw:text-[13px] tw:font-semibold tw:text-slate-700 tw:sm:col-span-2 tw:xl:col-span-1">Email<RequiredMark /><input name="email" defaultValue={bookingData?.email ?? state.user?.email ?? saved.email ?? ''} type="email" required maxLength={200} autoComplete="email" placeholder="ban@example.com" /></label>
+                  </div>
+                </div>
+                {night && <div>
+                  <p className="tw:mb-3 tw:text-xs tw:font-bold tw:text-slate-900">Thời gian lưu trú</p>
+                  <div className="tw:grid tw:gap-4 tw:sm:grid-cols-2 tw:xl:grid-cols-4">
+                    <label className="tw:grid tw:gap-2 tw:text-[13px] tw:font-semibold tw:text-slate-700">Nhận phòng<RequiredMark /><input name="checkIn" type="date" min={today} value={dates.checkIn} onChange={(e) => { const v = e.target.value; resetPickups(); setDates((d) => ({ checkIn: v, checkOut: v && d.checkOut <= v ? nextDay(v) : d.checkOut })); }} required /><span data-testid="checkin-weekday" className="tw:text-[11px] tw:font-normal tw:text-slate-500">{weekdayLabel(dates.checkIn)}</span></label>
+                    <label className="tw:grid tw:gap-2 tw:text-[13px] tw:font-semibold tw:text-slate-700">Giờ nhận phòng<RequiredMark /><input name="checkInTime" data-testid="checkin-time" type="time" step="900" value={times.checkInTime} onChange={(e) => { const v = e.target.value; if (v) { resetPickups(); setTimes((t) => ({ ...t, checkInTime: v })); } }} required /><span className="tw:text-[11px] tw:font-normal tw:text-slate-500">Giờ Việt Nam</span></label>
+                    <label className="tw:grid tw:gap-2 tw:text-[13px] tw:font-semibold tw:text-slate-700">Trả phòng<RequiredMark /><input name="checkOut" type="date" min={dates.checkIn ? nextDay(dates.checkIn) : tomorrow} value={dates.checkOut} onChange={(e) => { resetPickups(); setDates((d) => ({ ...d, checkOut: e.target.value })); }} required /><span data-testid="checkout-weekday" className="tw:text-[11px] tw:font-normal tw:text-slate-500">{weekdayLabel(dates.checkOut)}</span></label>
+                    <label className="tw:grid tw:gap-2 tw:text-[13px] tw:font-semibold tw:text-slate-700">Giờ trả phòng<RequiredMark /><input name="checkOutTime" data-testid="checkout-time" type="time" step="900" value={times.checkOutTime} onChange={(e) => { const v = e.target.value; if (v) { resetPickups(); setTimes((t) => ({ ...t, checkOutTime: v })); } }} required /><span className="tw:text-[11px] tw:font-normal tw:text-slate-500">Giờ Việt Nam</span></label>
+                  </div>
+                </div>}
+                {!night && span && <div data-testid="hourly-only-note" className="tw:rounded-xl tw:bg-amber-50 tw:p-3 tw:text-xs tw:text-amber-900"><strong>Đặt theo giờ</strong> · {weekdayLabel(eff.checkIn)}. Giờ vào và giờ ra của từng phòng ghi ở danh sách phòng phía trên; không cần chọn ngày nhận/trả.</div>}
               </div>
               <div>
                 <div id="guests-block" tabIndex={-1} className="tw:mt-5"><span className="tw:text-[13px] tw:font-semibold tw:text-slate-700">Số khách</span>
@@ -239,6 +250,7 @@ export default function BookingModal({ hotel, cart, onCart, dates: initDates, pe
                 </div>
               </div>
             </div>
+            <BookingBenefitSection airportCode={hotel.airportCode} adultsCount={bk.adults} childrenCount={bk.children} initialAdultName={bookingData?.passengerName ?? saved.fullName} />
             {hotel.shuttleAvailable && <div id="shuttle-block" tabIndex={-1}><ShuttleOptions hotel={hotel} checkIn={eff.checkIn} checkOut={eff.checkOut} hourly={hourlyTimes} times={times} people={guests} value={shuttle} onChange={(v) => { setShuttle(v); setFieldErr(null); }} error={fieldErr && fieldErr.field !== 'guests' ? fieldErr : null} /></div>}
             <fieldset className="tw:mt-5"><legend className="tw:text-xs tw:font-bold">Hình thức thanh toán</legend><div className="tw:mt-2 tw:grid tw:gap-2">{methods.s === 'loading' && <p role="status" className="tw:text-xs tw:text-slate-500">Đang tải hình thức thanh toán…</p>}{methods.s === 'error' && <p className="tw:text-xs tw:text-amber-800">Chưa tải được danh sách cổng thanh toán, tạm thời chỉ có thanh toán tại khách sạn.</p>}{methods.list.map(({ id, label, mode }) => <label key={id} className={`tw:flex tw:cursor-pointer tw:items-start tw:gap-3 tw:rounded-xl tw:border tw:p-3 tw:text-xs ${payMethod === id ? 'tw:border-blue-600 tw:bg-blue-50' : 'tw:border-slate-200'}`}><input type="radio" name="paymentMethod" value={id} checked={payMethod === id} onChange={() => setPayMethod(id)} className="tw:mt-0.5" /><span><strong className="tw:block">{id === 'AT_HOTEL' ? label : `Thanh toán online qua ${label}`}{mode === 'mock' && <em className="tw:ml-2 tw:rounded-full tw:bg-amber-100 tw:px-2 tw:py-0.5 tw:text-[11px] tw:not-italic tw:text-amber-800">Giả lập</em>}</strong><span className="tw:text-slate-500">{PAY_HINT[id]}</span></span></label>)}</div></fieldset>
             <div data-testid="price-summary" className="tw:mt-4 tw:divide-y tw:divide-slate-100 tw:rounded-xl tw:border tw:border-slate-200 tw:px-4 tw:text-xs">{[

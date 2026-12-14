@@ -138,6 +138,19 @@ Lệnh vận hành Docker hữu ích:
 # Xem log API/web
 docker compose logs -f api web
 
+# Sau khi sửa code: khởi động lại web và API
+docker compose restart web api
+
+# Nếu sửa biến VITE_* trong apps/web/.env, tạo lại container web
+docker compose up -d --force-recreate web
+
+# Bật Cloudflare Tunnel nếu tunnel đang dừng
+docker compose --profile tunnel up -d cloudflared
+
+# Xem trạng thái và log tunnel
+docker compose ps
+docker compose logs -f web cloudflared
+
 # Dừng dự án
 docker compose down
 

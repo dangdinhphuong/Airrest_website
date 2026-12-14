@@ -8,7 +8,8 @@ import { seqCursor, uuid } from '../../../lib/zod';
 import { validate } from '../../middleware/validate';
 import { hotelShuttleQuoteBody, type HotelShuttleQuoteBody } from '@airrest/validation';
 import { quoteHotelShuttle } from '../../../services/shuttle/shuttle.service';
-import { hotelFeatures, hourlySlots, publicRooms, searchHotels } from '../../../services/hotels/catalog';
+import { effectiveHotelFeatures, hourlySlots, publicRooms, searchHotels } from '../../../services/hotels/catalog';
+import { hotelsWithUsableShuttleFleet, hasUsableShuttleFleet } from '../../../services/hotels/shuttleAvailability';
 import { imageViews } from '../../../services/hotels/profile';
 import { openHotel } from '../../../services/hotels/open';
 import { createReview, listReviews } from '../../../services/hotels/reviews';
@@ -61,7 +62,7 @@ const stayPolicy = (p: HotelDoc['policy']) => ({ checkInTime: p.checkInTime ?? n
 const PUBLIC_COLS = 'id, seq, name, code, location, airports, amenities, rating, policy, address, description, images';
 
 // `policy` chỉ để suy ra cờ tính năng, không trả nguyên văn.
-const toPublic = ({ policy, ...h }: HotelDoc) => ({ ...h, images: imageViews(h.images), features: hotelFeatures({ amenities: h.amenities, policy }) });
+const toPublic = ({ policy, ...h }: HotelDoc, usableShuttleFleet: boolean) => ({ ...h, images: imageViews(h.images), features: effectiveHotelFeatures({ amenities: h.amenities, policy }, usableShuttleFleet) });
 
 // Công khai: danh sách khách sạn theo sân bay, phân trang kiểu keyset (ổn định khi dữ liệu thay đổi).
 // Bản đầy đủ (lọc giá, tồn phòng theo giờ) = FR-SRC-01/02.
@@ -73,9 +74,10 @@ hotelsRouter.get('/', validate({ query: listQuery }), async (req, res) => {
     // shortcut: không có airport thì pool là SEARCH_POOL khách sạn đầu theo seq, nâng lên lọc/sắp ở SQL khi hệ thống vượt SEARCH_POOL khách sạn.
     const pool = (await db.query<HotelDoc>(`SELECT ${PUBLIC_COLS} FROM hotels WHERE ${openHotel()} AND ($1::jsonb IS NULL OR airports @> $1::jsonb) AND ($2::text IS NULL OR name ILIKE '%' || $2 || '%') ORDER BY seq LIMIT ${SEARCH_POOL}`, [airport ? JSON.stringify([{ iata: airport }]) : null, q.q?.replace(/[\\%_]/g, '\\$&') ?? null])).rows;
     const rooms = await publicRooms(pool.map((h) => h.id), window);
-    const withRooms = pool.map((h) => ({ ...h, rooms: rooms.get(h.id) ?? [] }));
+    const shuttleHotels = await hotelsWithUsableShuttleFleet(pool.map((h) => h.id));
+    const withRooms = pool.map((h) => ({ ...h, rooms: rooms.get(h.id) ?? [], hasUsableShuttleFleet: shuttleHotels.has(h.id) }));
     const { items: found, total, priceRange } = searchHotels(withRooms, airport ?? '', { ...q, sort: q.sort ?? (airport ? 'distance' : 'rating'), rooms: q.rooms ?? 1, limit, offset: q.offset });
-    res.json({ items: found.map(({ rooms: r, ...h }) => ({ ...toPublic(h), rooms: r })), nextCursor: null, total, priceRange, window });
+    res.json({ items: found.map(({ rooms: r, hasUsableShuttleFleet: usable, ...h }) => ({ ...toPublic(h, usable), rooms: r })), nextCursor: null, total, priceRange, window });
     return;
   }
   const items = (
@@ -87,7 +89,8 @@ hotelsRouter.get('/', validate({ query: listQuery }), async (req, res) => {
   const hasMore = items.length > limit;
   const page = hasMore ? items.slice(0, limit) : items;
   const rooms = await publicRooms(page.map((h) => h.id), window);
-  res.json({ items: page.map((h) => ({ ...toPublic(h), rooms: rooms.get(h.id) ?? [] })), nextCursor: hasMore ? page[page.length - 1]?.seq : null, window });
+  const shuttleHotels = await hotelsWithUsableShuttleFleet(page.map((h) => h.id));
+  res.json({ items: page.map((h) => ({ ...toPublic(h, shuttleHotels.has(h.id)), rooms: rooms.get(h.id) ?? [] })), nextCursor: hasMore ? page[page.length - 1]?.seq : null, window });
 });
 
 hotelsRouter.get('/:id', validate({ params: idParams, query: idQuery }), async (req, res) => {
@@ -103,7 +106,7 @@ hotelsRouter.get('/:id', validate({ params: idParams, query: idQuery }), async (
     return { ...r, description: rt?.description ?? null, view: rt?.view ?? null, smoking: rt?.smoking ?? false, amenities: rt?.amenities ?? [], services: (links.get(r.id) ?? []).map((s) => s.name), images: imageViews(rt?.images) };
   });
   const stats = (await db.query<{ floors: number; totalRooms: number }>('SELECT (SELECT count(*)::int FROM floors WHERE hotel_id = $1) AS floors, COALESCE(sum(total_rooms), 0)::int AS total_rooms FROM room_types WHERE hotel_id = $1 AND active', [hotel.id])).rows[0]!;
-  res.json({ hotel: { ...toPublic(hotel), stay: stayPolicy(hotel.policy), stats }, rooms, window });
+  res.json({ hotel: { ...toPublic(hotel, await hasUsableShuttleFleet(hotel.id)), stay: stayPolicy(hotel.policy), stats }, rooms, window });
 });
 
 // Báo giá xe TRƯỚC khi có đơn (bước đặt phòng). Công khai, chỉ chịu giới hạn chung của /api/v1 (không strictRateLimit); không lộ dữ liệu nội bộ.
