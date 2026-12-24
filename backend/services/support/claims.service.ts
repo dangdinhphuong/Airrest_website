@@ -40,6 +40,7 @@ export async function createClaim(input: CreateClaimBody, requestId?: string, ac
     const code = generateTicketCode();
     try {
       return await withTransaction(async (tx) => {
+        if (input.requests.includes('COMPENSATION')) await assertNotDiscounted(tx, flight.id, input.phone, input.pnr);
         const t = (
           await tx.query<SupportTicketDoc>(
             'INSERT INTO support_tickets (code, contact, subject, account_id) VALUES ($1,$2::jsonb,$3,$4) RETURNING *',
@@ -59,6 +60,19 @@ export async function createClaim(input: CreateClaimBody, requestId?: string, ac
     }
   }
   throw new AppError(500, 'CODE_GENERATION_FAILED', 'Không tạo được mã hồ sơ');
+}
+
+// Đã được trừ tiền bồi thường vào đơn phòng (cùng chuyến, theo SĐT đặt phòng hoặc mã đặt chỗ) thì không đòi bồi thường lần nữa.
+async function assertNotDiscounted(q: Db, flightId: string, phone: string, pnr: string) {
+  const r = await q.query<{ code: string }>(
+    `SELECT b.code FROM booking_subsidies s JOIN bookings b ON b.id = s.booking_id
+      WHERE s.flight_id = $1 AND s.status <> 'RELEASED'
+        AND (b.guest->>'phone' = $2 OR EXISTS (SELECT 1 FROM booking_subsidy_passengers sp JOIN delay_flight_pax p ON p.id = sp.pax_id
+                                                 WHERE sp.booking_subsidy_id = s.id AND sp.active AND upper(p.pnr) = $3))
+      LIMIT 1`,
+    [flightId, phone, pnr],
+  );
+  if (r.rows[0]) throw new AppError(409, 'ALREADY_DISCOUNTED', 'Tiền bồi thường của chuyến này đã được trừ vào đơn đặt phòng nên không gửi yêu cầu bồi thường thêm. Bạn vẫn gửi được yêu cầu khác (hoàn vé, chi phí ăn uống…).');
 }
 
 /** Thông tin hồ sơ của một ticket (null nếu là ticket thường). */

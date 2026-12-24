@@ -15,6 +15,7 @@
     "storage:check": "tsx --env-file-if-exists=.env scripts/storage-check.ts",
     "db:seed": "tsx --env-file-if-exists=.env database/scripts/seed.ts",
     "db:seed:subsidy-demo": "tsx --env-file-if-exists=.env database/scripts/seedSubsidyDemo.ts",
+    "db:seed:flight-rights": "tsx --env-file-if-exists=.env database/scripts/seedFlightRights.ts",
     "db:seed:finance-demo": "npm run db:seed:subsidy-demo && SEPAY_MODE=mock SEPAY_ENABLED=true tsx --env-file-if-exists=.env database/scripts/seedFinanceDemo.ts",
     "db:seed:finance-mvp-final": "tsx --env-file-if-exists=.env database/scripts/seedFinanceMvpFinalization.ts",
     "db:cleanup:finance-mvp-final": "tsx --env-file-if-exists=.env database/scripts/seedFinanceMvpFinalization.ts --cleanup",

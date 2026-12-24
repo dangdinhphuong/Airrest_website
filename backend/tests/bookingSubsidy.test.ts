@@ -184,6 +184,40 @@ run('tích hợp: subsidy trong đặt phòng', () => {
     expect((await book({ roomTypeId: rt, passengers: p })).status).toBe(201);
   });
 
+  it('một chuyến chỉ hưởng một lần: đã trừ tiền phòng thì không gửi hồ sơ bồi thường, và ngược lại', async () => {
+    const rt = await mkRoomType(hotelId, 5, 500_000);
+    const mk = async (fullName: string, citizenId: string) => {
+      await mkPax({ fullName, age: 30, gender: 'MALE', citizenId, category: 'ADULT' });
+      const { pnr } = (await one<{ pnr: string }>('SELECT pnr FROM delay_flight_pax WHERE full_name = $1', [fullName]))!;
+      return { pnr, pax: [{ type: 'ADULT' as const, fullName, citizenId, flightCode: 'VJ123', age: 30, gender: 'MALE' as const }] };
+    };
+    const claim = (pnr: string, phone: string, requests = ['COMPENSATION']) =>
+      request(app).post('/api/v1/support/claims').set('Idempotency-Key', `claim-${randomUUID()}`)
+        .send({ flightCode: 'VJ123', flightDate, fullName: 'Khách Test', phone, pnr, requests, consent: true });
+
+    const discounted = await mk('Đỗ Văn Giảm', '012345678921');
+    expect((await book({ roomTypeId: rt, passengers: discounted.pax })).status).toBe(201);
+    expect((await claim(discounted.pnr, '0987000001')).body.error.code).toBe('ALREADY_DISCOUNTED'); // khớp mã đặt chỗ
+    expect((await claim('ZZZ999', '0912345678')).body.error.code).toBe('ALREADY_DISCOUNTED'); // khớp SĐT đặt phòng
+    expect((await claim(discounted.pnr, '0987000001', ['REFUND'])).status).toBe(201); // yêu cầu khác vẫn gửi được
+
+    const claimed = await mk('Đỗ Văn Đòi', '012345678922');
+    expect((await claim(claimed.pnr, '0987000002')).status).toBe(201);
+    const r = await book({ roomTypeId: rt, passengers: claimed.pax });
+    expect(r.status).toBe(422);
+    expect(r.body.error.details.subsidy.passengers[0]).toMatchObject({ ok: false, reason: 'CLAIMED' });
+    await db.query("UPDATE airline_claims SET status = 'REJECTED' WHERE pnr = $1", [claimed.pnr]);
+    expect((await book({ roomTypeId: rt, passengers: claimed.pax })).status).toBe(201); // hồ sơ bị từ chối thì được giảm giá
+  });
+
+  it('chỉ cần họ tên, CCCD, tuổi (trẻ em: họ tên, tuổi); giới tính và mã chuyến từng người không bắt buộc', async () => {
+    await mkPax({ fullName: 'Vũ Văn Gọn', age: 30, gender: 'MALE', citizenId: '012345678931', category: 'ADULT' });
+    await mkPax({ fullName: 'Vũ Bé Gọn', age: 8, gender: 'FEMALE', category: 'CHILD' });
+    const r = await request(app).post('/api/v1/subsidy/verify').send({ flightCode: 'VJ123', flightDate, passengers: [
+      { type: 'ADULT', fullName: 'Vũ Văn Gọn', citizenId: '012345678931', age: 30 }, { type: 'CHILD', fullName: 'Vũ Bé Gọn', age: 8 }] });
+    expect(r.body.subsidy).toMatchObject({ ok: true, awardTotalVnd: 449_000 });
+  });
+
   it('đặt đồng thời cùng hành khách: đúng một đơn nhận subsidy', async () => {
     const rt = await mkRoomType(hotelId, 5, 500_000);
     const p = [{ type: 'ADULT' as const, fullName: 'Phạm Quốc Em', citizenId: '012345678904', flightCode: 'VJ123', age: 35, gender: 'MALE' as const }];

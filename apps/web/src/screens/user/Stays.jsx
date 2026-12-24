@@ -206,7 +206,7 @@ export default function Stays() {
                         <span className="tw:flex tw:min-w-0 tw:flex-1 tw:items-start tw:justify-between tw:gap-3 tw:p-4">
                           <span className="tw:block tw:min-w-0">
                             <span className="tw:block tw:text-lg tw:font-bold">{h.name}</span>
-                            <span className="tw:mt-2 tw:flex tw:items-center tw:gap-1 tw:text-xs tw:font-normal tw:text-slate-500"><MapPin size={13} /> {h.distanceKm} km · {h.travelMinutes} phút đi xe</span>
+                            <span className="tw:mt-2 tw:flex tw:items-center tw:gap-1 tw:text-xs tw:font-normal tw:text-slate-500"><MapPin size={13} /> {h.code?.startsWith('APT-') ? 'Ngay trong sân bay' : `${h.distanceKm} km · ${h.travelMinutes} phút đi xe`}</span>
                             <span className="tw:mt-3 tw:flex tw:flex-wrap tw:gap-1.5">{h.freeCancel && <span className="tw:rounded-md tw:bg-emerald-50 tw:px-2 tw:py-1.5 tw:text-[11px] tw:font-semibold tw:text-emerald-700">Hủy miễn phí</span>}{h.hourly && <span className="tw:rounded-md tw:bg-amber-50 tw:px-2 tw:py-1.5 tw:text-[11px] tw:font-semibold tw:text-amber-800">Theo giờ</span>}{h.amenities.slice(0, 3).map((item) => <span key={item} className="tw:rounded-md tw:bg-slate-100 tw:px-2 tw:py-1.5 tw:text-[11px] tw:font-normal tw:text-slate-600">{item}</span>)}</span>
                             {inCart > 0 && <span className="tw:mt-3 tw:inline-flex tw:items-center tw:gap-1 tw:rounded-full tw:bg-blue-600 tw:px-2.5 tw:py-1 tw:text-[11px] tw:font-bold tw:text-white"><ShoppingBag size={12} /> {inCart} phòng trong giỏ</span>}
                           </span>

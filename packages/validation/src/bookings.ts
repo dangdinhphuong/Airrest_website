@@ -84,10 +84,11 @@ const finalize = <T extends { rooms?: Array<Omit<LineOut, 'qty'> & { qty?: numbe
   return { ...rest, rooms: lines, from: from as Date, to: to as Date };
 };
 
-// Quyền lợi sân bay (subsidy): hành khách khai để đối chiếu dữ liệu sân bay. Người lớn: họ tên, CCCD, mã chuyến, tuổi, giới tính. Trẻ em: họ tên, tuổi, giới tính.
+// Quyền lợi sân bay (subsidy): hành khách khai để đối chiếu dữ liệu sân bay. Người lớn: họ tên, CCCD, tuổi. Trẻ em: họ tên, tuổi.
+// Giới tính và mã chuyến theo từng người là tùy chọn: có gửi thì mới đối chiếu (mã chuyến chung đã nằm ở `flightCode` của yêu cầu).
 export const benefitPassengerSchema = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('ADULT'), fullName: z.string().trim().min(2).max(100), citizenId: z.string().trim().regex(/^\d{12}$/, 'CCCD phải gồm đúng 12 chữ số'), flightCode: z.string().trim().toUpperCase().min(3).max(8), age: z.number().int().min(0).max(120), gender: z.enum(['MALE', 'FEMALE']) }).strict(),
-  z.object({ type: z.literal('CHILD'), fullName: z.string().trim().min(2).max(100), age: z.number().int().min(0).max(17), gender: z.enum(['MALE', 'FEMALE']) }).strict(),
+  z.object({ type: z.literal('ADULT'), fullName: z.string().trim().min(2).max(100), citizenId: z.string().trim().regex(/^\d{12}$/, 'CCCD phải gồm đúng 12 chữ số'), flightCode: z.string().trim().toUpperCase().min(3).max(8).optional(), age: z.number().int().min(0).max(120), gender: z.enum(['MALE', 'FEMALE']).optional() }).strict(),
+  z.object({ type: z.literal('CHILD'), fullName: z.string().trim().min(2).max(100), age: z.number().int().min(0).max(17), gender: z.enum(['MALE', 'FEMALE']).optional() }).strict(),
 ]);
 export type BenefitPassenger = z.infer<typeof benefitPassengerSchema>;
 export const benefitRequestSchema = z.object({

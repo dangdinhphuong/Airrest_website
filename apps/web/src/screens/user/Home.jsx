@@ -22,6 +22,9 @@ const today = isoDate(0);
 const LABEL = 'tw:text-[11px] tw:font-extrabold tw:uppercase tw:tracking-[.16em] tw:text-blue-600';
 const POPULAR = ['HAN', 'SGN', 'DAD']; // sân bay hiện thành tab; còn lại nằm trong ô 'Sân bay khác'
 const TOP_N = 8;
+const isAirportSite = (h) => h.code?.startsWith('APT-'); // phòng nghỉ do chính sân bay cho thuê (seedFlightRights)
+// Danh sách trang chủ xếp theo đánh giá; phòng nghỉ sân bay chưa có đánh giá nên được ghim lên đầu.
+const withAirportSite = (top, near) => { const site = near.find(isAirportSite); return site ? [site, ...top.filter((h) => h.id !== site.id)].slice(0, TOP_N) : top; };
 const CHIP_ON = 'tw:border-blue-600 tw:bg-blue-600 tw:text-white';
 const CHIP_OFF = 'tw:border-slate-200 tw:bg-white tw:text-slate-600';
 
@@ -63,9 +66,10 @@ export default function Home() {
   // Nơi nghỉ theo sân bay từ API (giá, số phòng còn, cờ tính năng do backend tính).
   useEffect(() => {
     const ctl = new AbortController();
-    const cached = peekHotels(airport, { sort: 'rating', limit: TOP_N, guests: people, rooms: party.rooms });
-    if (cached) { setHotels(cached); setHState('ok'); } else setHState('loading'); // có sẵn: hiện ngay, tải lại ngầm
-    listHotels(airport, ctl.signal, { sort: 'rating', limit: TOP_N, guests: people, rooms: party.rooms }).then((h) => { setHotels(h); setHState('ok'); }).catch((e) => { if (!ctl.signal.aborted) { setHError(describeApiError(e)); setHState('error'); } });
+    const queries = [{ sort: 'rating', limit: TOP_N }, { sort: 'distance', limit: 1 }].map((q) => ({ ...q, guests: people, rooms: party.rooms }));
+    const cached = queries.map((q) => peekHotels(airport, q));
+    if (cached.every(Boolean)) { setHotels(withAirportSite(...cached)); setHState('ok'); } else setHState('loading'); // có sẵn: hiện ngay, tải lại ngầm
+    Promise.all(queries.map((q) => listHotels(airport, ctl.signal, q))).then(([top, near]) => { setHotels(withAirportSite(top, near)); setHState('ok'); }).catch((e) => { if (!ctl.signal.aborted) { setHError(describeApiError(e)); setHState('error'); } });
     return () => ctl.abort();
   }, [airport, tick, people, party.rooms]);
   // Backend đã lọc theo số người/phòng và trả top TOP_N theo đánh giá; thẻ hiển thị loại phòng rẻ nhất thỏa điều kiện.
@@ -76,7 +80,7 @@ export default function Home() {
                 <article data-card key={hotel.id} className="tw:overflow-hidden tw:rounded-2xl tw:border tw:border-slate-200 tw:bg-white tw:shadow-sm tw:transition tw:hover:-translate-y-1 tw:hover:shadow-xl">
                   <div className="tw:relative tw:h-52 tw:overflow-hidden"><Photo src={hotel.image} alt={`Không gian tại ${hotel.name}`} size={40} /><button type="button" onClick={() => setLiked(liked.includes(hotel.id) ? liked.filter((id) => id !== hotel.id) : [...liked, hotel.id])} aria-label="Lưu khách sạn" aria-pressed={liked.includes(hotel.id)} className="tw:absolute tw:right-3 tw:top-3 tw:grid tw:size-11 tw:place-items-center tw:rounded-full tw:bg-white/95 tw:text-slate-600"><Heart size={18} className={liked.includes(hotel.id) ? 'fill-rose-500 text-rose-500' : ''} /></button></div>
                   <div className="tw:p-5">
-                    <div className="tw:flex tw:items-start tw:justify-between tw:gap-3"><div><h3 className="tw:font-bold">{hotel.name}</h3><p className="tw:mt-2 tw:flex tw:items-center tw:gap-1 tw:text-[11px] tw:text-slate-500"><MapPin size={12} /> {hotel.distanceKm} km · {hotel.travelMinutes} phút đi xe</p></div>{hotel.rating && <span className="tw:flex tw:items-center tw:gap-1 tw:rounded-lg tw:bg-emerald-50 tw:px-2 tw:py-1.5 tw:text-[11px] tw:font-bold tw:text-emerald-700"><Star size={11} fill="currentColor" /> {hotel.rating}</span>}</div>
+                    <div className="tw:flex tw:items-start tw:justify-between tw:gap-3"><div><h3 className="tw:font-bold">{hotel.name}</h3><p className="tw:mt-2 tw:flex tw:items-center tw:gap-1 tw:text-[11px] tw:text-slate-500"><MapPin size={12} /> {isAirportSite(hotel) ? 'Ngay trong sân bay' : `${hotel.distanceKm} km · ${hotel.travelMinutes} phút đi xe`}</p></div>{hotel.rating && <span className="tw:flex tw:items-center tw:gap-1 tw:rounded-lg tw:bg-emerald-50 tw:px-2 tw:py-1.5 tw:text-[11px] tw:font-bold tw:text-emerald-700"><Star size={11} fill="currentColor" /> {hotel.rating}</span>}</div>
                     <div className="tw:my-4 tw:flex tw:flex-wrap tw:gap-1.5">{hotel.amenities.slice(0, 3).map((item) => <span key={item} className="tw:rounded-md tw:bg-slate-100 tw:px-2 tw:py-1.5 tw:text-[11px] tw:text-slate-600">{item}</span>)}</div>
                     <div className="tw:flex tw:items-end tw:justify-between tw:gap-3 tw:pt-4"><div><small className="tw:text-[11px] tw:text-slate-500">Từ / đêm</small><p className="tw:text-lg tw:font-extrabold">{money(hotel.room.price)}</p></div><button type="button" onClick={() => onChoose(hotel)} className="tw:flex tw:items-center tw:gap-2 tw:rounded-xl tw:bg-blue-600 tw:px-4 tw:py-3 tw:text-xs tw:font-bold tw:text-white">Chọn phòng <ChevronRight size={15} /></button></div>
                     <button type="button" onClick={() => { dispatch({ type: 'openProperty', id: hotel.id }); window.scrollTo({ top: 0 }); }} className="tw:mt-2 tw:block tw:w-full tw:py-2.5 tw:text-center tw:text-[11px] tw:font-bold tw:text-blue-600">Xem chi tiết khách sạn</button>

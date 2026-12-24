@@ -105,7 +105,7 @@ export function limitReason(input: { awardTotal: number; roomEligible: number; b
 
 export { benefitPassengerSchema, benefitRequestSchema, type BenefitPassenger, type BenefitRequest };
 
-export type PassengerFailure = 'NOT_FOUND' | 'MISMATCH' | 'ALREADY_USED' | 'COVERED_BY_PAYER' | 'NOT_ELIGIBLE' | 'DUPLICATE_IN_REQUEST';
+export type PassengerFailure = 'NOT_FOUND' | 'MISMATCH' | 'ALREADY_USED' | 'COVERED_BY_PAYER' | 'CLAIMED' | 'NOT_ELIGIBLE' | 'DUPLICATE_IN_REQUEST';
 export interface PassengerResult {
   index: number;
   type: 'ADULT' | 'CHILD';
@@ -119,16 +119,19 @@ export interface PassengerResult {
   awardVnd?: number;
 }
 
-interface PaxRow { id: string; payerId: string; fullName: string; age: number; category: 'INFANT' | 'CHILD' | 'ADULT'; gender?: 'MALE' | 'FEMALE'; citizenId?: string }
+interface PaxRow { id: string; pnr: string; payerId: string; fullName: string; age: number; category: 'INFANT' | 'CHILD' | 'ADULT'; gender?: 'MALE' | 'FEMALE'; citizenId?: string }
 
 export async function verifyPassengers(q: Db, flightId: string, flightCode: string, passengers: BenefitPassenger[], rules: AwardRules, tier: { adultVnd: number; childVnd: number; infantVnd: number }): Promise<PassengerResult[]> {
-  const rows = (await q.query<PaxRow>('SELECT id, payer_id, full_name, age, category, gender, citizen_id FROM delay_flight_pax WHERE flight_id = $1', [flightId])).rows;
+  const rows = (await q.query<PaxRow>('SELECT id, pnr, payer_id, full_name, age, category, gender, citizen_id FROM delay_flight_pax WHERE flight_id = $1', [flightId])).rows;
   const ids = rows.map((r) => r.id);
   const used = new Set((await q.query<{ paxId: string }>('SELECT pax_id FROM booking_subsidy_passengers WHERE active AND pax_id = ANY($1::uuid[])', [ids])).rows.map((r) => r.paxId));
   // Hành khách đã nằm trong đơn phòng do đơn vị chi trả đặt (luồng PAYER delay) thì không được hưởng thêm subsidy: tránh hai nguồn cùng tài trợ một người.
   const covered = new Set((await q.query<{ id: string }>(
     `SELECT p.id FROM delay_flight_pax p JOIN delay_groups g ON g.id = p.group_id JOIN delay_batches b ON b.id = g.batch_id
       WHERE p.id = ANY($1::uuid[]) AND g.status IN ('PENDING','OFFERED','CONFIRMED') AND b.status <> 'CANCELLED'`, [ids])).rows.map((r) => r.id));
+  // Tiền giảm giá chính là tiền bồi thường: mã đặt chỗ đã nhờ Airrest đòi bồi thường (chưa bị từ chối) thì không trừ thêm vào tiền phòng.
+  const claimed = new Set((await q.query<{ pnr: string }>(
+    "SELECT pnr FROM airline_claims WHERE flight_id = $1 AND status <> 'REJECTED' AND 'COMPENSATION' = ANY(requests)", [flightId])).rows.map((r) => r.pnr));
   const taken = new Set<string>();
   return passengers.map((p, index): PassengerResult => {
     const base = { index, type: p.type, fullName: p.fullName, invalidFields: [] as string[] };
@@ -137,10 +140,10 @@ export async function verifyPassengers(q: Db, flightId: string, flightCode: stri
     const mism = (r: PaxRow) => {
       const f: string[] = [];
       if (r.age !== p.age) f.push('age');
-      if (!r.gender || r.gender !== p.gender) f.push('gender');
+      if (p.gender && r.gender !== p.gender) f.push('gender');
       if (p.type === 'ADULT') {
         if (!r.citizenId || r.citizenId !== p.citizenId) f.push('citizenId');
-        if (p.flightCode !== flightCode) f.push('flightCode');
+        if (p.flightCode && p.flightCode !== flightCode) f.push('flightCode');
       }
       if ((classifyAge(r.age, rules) === 'ADULT') !== (p.type === 'ADULT')) f.push('type'); // loại khai báo phải khớp độ tuổi theo chính sách
       return f;
@@ -148,9 +151,9 @@ export async function verifyPassengers(q: Db, flightId: string, flightCode: stri
     const scored = cands.map((r) => ({ r, f: mism(r) })).sort((a, b) => a.f.length - b.f.length);
     const exact = scored.filter((s) => !s.f.length);
     if (!exact.length) return { ...base, ok: false, reason: 'MISMATCH', invalidFields: scored[0]!.f };
-    const free = exact.find((s) => !taken.has(s.r.id) && !used.has(s.r.id) && !covered.has(s.r.id));
+    const free = exact.find((s) => !taken.has(s.r.id) && !used.has(s.r.id) && !covered.has(s.r.id) && !claimed.has(s.r.pnr.toUpperCase()));
     if (!free) {
-      const reason: PassengerFailure = exact.every((s) => taken.has(s.r.id)) ? 'DUPLICATE_IN_REQUEST' : exact.some((s) => covered.has(s.r.id)) ? 'COVERED_BY_PAYER' : 'ALREADY_USED';
+      const reason: PassengerFailure = exact.every((s) => taken.has(s.r.id)) ? 'DUPLICATE_IN_REQUEST' : exact.some((s) => covered.has(s.r.id)) ? 'COVERED_BY_PAYER' : exact.some((s) => claimed.has(s.r.pnr.toUpperCase())) ? 'CLAIMED' : 'ALREADY_USED';
       return { ...base, ok: false, reason, invalidFields: ['benefit'] };
     }
     const policyType = classifyAge(free.r.age, rules);

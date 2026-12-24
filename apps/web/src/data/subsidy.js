@@ -18,6 +18,7 @@ export const PERSON_REASON_VI = {
   ALREADY_USED: 'Đã được dùng ưu đãi cho chuyến bay này',
   NOT_ELIGIBLE: 'Nhóm tuổi này không thuộc diện hưởng ưu đãi theo chính sách; bỏ người này khỏi danh sách ưu đãi nếu vẫn muốn áp dụng cho người khác',
   COVERED_BY_PAYER: 'Hành khách đã được đơn vị chi trả sắp xếp phòng, không dùng thêm ưu đãi',
+  CLAIMED: 'Đã gửi hồ sơ đòi bồi thường cho chuyến này nên không trừ thêm vào tiền phòng',
   DUPLICATE_IN_REQUEST: 'Bị nhập trùng',
 };
 export const FIELD_VI = { fullName: 'Họ và tên', age: 'Tuổi', gender: 'Giới tính', citizenId: 'CCCD', flightCode: 'Mã chuyến bay', type: 'Loại hành khách', benefit: 'Quyền lợi' };
