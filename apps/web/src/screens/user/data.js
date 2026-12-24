@@ -68,10 +68,16 @@ export const partyFromPrefs = (p) => ({ adults: p?.adults ?? 2, children: p?.chi
 // Truyền { code, phone } của ticket từ trang Tài khoản sang trang Hỗ trợ để mở ticket đó (đọc một lần).
 let ticketPrefill = null;
 export const setTicketPrefill = (q) => { ticketPrefill = q; };
-export const takeTicketPrefill = () => { const q = ticketPrefill; ticketPrefill = null; return q; };
+// Xóa trễ một nhịp: StrictMode (dev) gọi hàm khởi tạo state hai lần, xóa ngay sẽ làm mất dữ liệu.
+export const takeTicketPrefill = () => { const q = ticketPrefill; if (q) setTimeout(() => { if (ticketPrefill === q) ticketPrefill = null; }); return q; };
 
 // Truyền ý định từ trang danh sách khách sạn sang trang chủ: { airport, hotelId? } (đọc rồi xoá khi Home đã mount).
 let staysIntent = null;
 export const setStaysIntent = (q) => { staysIntent = q; };
 export const peekStaysIntent = () => staysIntent;
 export const clearStaysIntent = () => { staysIntent = null; };
+
+// Chuyến bị chậm/hủy khách vừa xem quyền lợi: điền sẵn vào phần giảm giá khi đặt phòng (giữ trong phiên, không lưu trình duyệt).
+let benefitFlight = null;
+export const setBenefitFlight = (q) => { benefitFlight = q; };
+export const getBenefitFlight = () => benefitFlight;

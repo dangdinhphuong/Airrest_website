@@ -466,6 +466,8 @@ export async function deleteFlight(auth: AuthContext, id: string, requestId?: st
     if (!f) throw new AppError(404, 'FLIGHT_NOT_FOUND', 'Không tìm thấy chuyến bay');
     const refs = (await tx.query<{ n: number }>('SELECT count(*) AS n FROM flight_changes WHERE flight_id = $1', [id])).rows[0]!.n;
     if (refs > 0) throw new AppError(409, 'FLIGHT_IN_USE', 'Chuyến bay đã có lịch sử thay đổi nên không thể xóa');
+    const claims = (await tx.query<{ n: number }>('SELECT count(*) AS n FROM airline_claims WHERE flight_id = $1', [id])).rows[0]!.n;
+    if (claims > 0) throw new AppError(409, 'FLIGHT_IN_USE', 'Chuyến bay đã có hồ sơ quyền lợi nên không thể xóa');
     await tx.query('DELETE FROM flights WHERE id = $1', [id]);
     await writeAudit({ actor: actorOf(auth), action: 'FLIGHT.DELETE', entity: { type: 'flight', id }, before: { code: f.code, flightDate: f.flightDate, status: f.status }, requestId }, tx);
   });

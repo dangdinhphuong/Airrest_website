@@ -22,6 +22,7 @@ export const proposePayout = (id, body) => adminApi.put(`/hotels/${id}/payout-ac
 export const payoutDecision = (id, approve, reason) => adminApi.post(`/hotels/${id}/payout-account/${approve ? 'approve' : 'reject'}`, approve ? {} : { reason });
 // Support
 export const patchTicket = (id, body) => adminApi.patch(`/support/${id}`, body);
+export const patchClaim = (id, status, message) => adminApi.patch(`/support/${id}/claim`, { status, ...(message && { message }) });
 export const sendTicketMessage = (id, message, internal) => adminApi.post(`/support/${id}/messages`, { message, internal });
 // Accounts
 export const createAccount = (body) => adminApi.post('/accounts', body);

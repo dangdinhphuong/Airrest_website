@@ -1,5 +1,6 @@
 import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import Photo from './Photo';
+import airportOptions from './airportOptions';
 import { BedDouble, ChevronDown, MapPin, ShoppingBag, Star, X } from 'lucide-react';
 import { useApp } from '../../state/store';
 import { describeApiError, getHotel, listAirports, listHotels, peekHotels } from '../../data/user';
@@ -132,7 +133,7 @@ export default function Stays() {
   };
   const toggleChip = (id) => setChips((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id]));
   const filtering = chips.length > 0 || !!maxKm || !!price || !!q;
-  const options = airports.length ? airports.map((a) => <option key={a.iata} value={a.iata}>{a.name} ({a.iata})</option>) : <option value="HAN">Nội Bài (HAN)</option>;
+  const options = airportOptions(airports);
 
   const cartRooms = totalRooms(cart);
   useEffect(() => { // báo cho khung trang đẩy nút chat lên khỏi thanh chốt đơn

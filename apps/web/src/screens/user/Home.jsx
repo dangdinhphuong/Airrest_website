@@ -1,15 +1,16 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Photo from './Photo';
 import {
-  ArrowRight, BedDouble, CalendarDays, ChevronRight, CircleHelp, Clock3, Heart, Hotel, MapPin, MoonStar, Plane, PlaneLanding, ScanBarcode, Search, ShieldCheck, Sparkles, Star,
+  ArrowRight, BedDouble, CalendarDays, ChevronRight, CircleHelp, Clock3, Heart, Hotel, MapPin, MoonStar, Plane, PlaneLanding, Search, ShieldCheck, Sparkles, Star,
 } from 'lucide-react';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
 import { useApp } from '../../state/store';
 import { airportCity, bestRoom, describeApiError, listAirports, listHotels, lookupFlight, peekHotels } from '../../data/user';
 import { fmtDuration, isoDate, money } from '../../lib/time';
+import airportOptions from './airportOptions';
 import { peekStaysIntent, clearStaysIntent, partyFromPrefs, scrollToId, setStaysIntent } from './data';
-import ScanTicket from './ScanTicket';
+import FlightRights from './FlightRights';
 import GuestsPicker from './GuestsPicker';
 import Select from '../../components/Select';
 import { RequiredMark } from '../../components/ui';
@@ -31,17 +32,9 @@ function flightChip(f) {
   return [dly != null ? `CHẬM ${fmtDuration(dly).toUpperCase()}` : 'CHẬM · CHƯA RÕ GIỜ MỚI', 'tw:bg-amber-100 tw:text-amber-800'];
 }
 
-// Thông tin đọc được từ thẻ lên tàu, hiển thị cả khi hệ thống không có chuyến đó. Chữ in qua OCR dễ sai nên có nhắc kiểm tra.
-function ScannedInfo({ q }) {
-  const route = q.from && q.to ? `${q.from} → ${q.to}` : '';
-  const extra = [route, q.time && `khởi hành ${q.time}`].filter(Boolean).join(' · ');
-  return (
-    <div className="tw:mt-1">
-      <p className="tw:text-sm tw:font-bold tw:text-slate-800">{q.code} · {q.day.split('-').reverse().join('/')}</p>
-      {extra && <p className="tw:text-sm tw:text-slate-700">{extra}</p>}
-      {(q.source === 'ocr' || q.source === 'ai') && <p className="tw:mt-1 tw:text-xs tw:text-amber-800">{q.source === 'ai' ? 'AI đọc từ chữ in trên ảnh' : 'Thông tin đọc từ chữ in trên ảnh'} nên có thể sai (nhất là ngày). Hãy kiểm tra lại với thẻ lên tàu.</p>}
-    </div>
-  );
+// Chuyến bay khách vừa tra, hiển thị khi hệ thống không có chuyến đó hoặc tra cứu lỗi.
+function QueryInfo({ q }) {
+  return <p className="tw:text-sm tw:font-bold tw:text-slate-800">{q.code} · {q.day.split('-').reverse().join('/')}</p>;
 }
 
 export default function Home() {
@@ -49,14 +42,13 @@ export default function Home() {
   const root = useRef(null);
   const [mode, setMode] = useState('flight');
   const [flight, setFlight] = useState('VN218');
-  const [scanning, setScanning] = useState(false);
   const [date, setDate] = useState(today);
   const [intent] = useState(peekStaysIntent); // từ trang danh sách: sân bay + (tuỳ chọn) khách sạn cần mở modal đặt phòng
   useEffect(() => { clearStaysIntent(); }, []);
   const [airport, setAirport] = useState(intent?.airport || state.browseAirport || 'HAN');
   const [airports, setAirports] = useState([]);
   useEffect(() => { listAirports().then(setAirports).catch(() => setAirports([])); }, []);
-  const airportOptions = airports.length ? airports.map((a) => <option key={a.iata} value={a.iata}>{a.name} ({a.iata})</option>) : <option value="HAN">Nội Bài (HAN)</option>;
+  const options = airportOptions(airports);
   const tabAirports = airports.length ? POPULAR.map((c) => airports.find((a) => a.iata === c)).filter(Boolean) : [{ iata: 'HAN', name: 'Nội Bài' }];
   const [result, setResult] = useState({ s: 'idle' }); // idle | loading | found | notfound | error
   const [liked, setLiked] = useState([]);
@@ -92,13 +84,12 @@ export default function Home() {
                 </article>
   );
 
-  const runFlightSearch = async (code, day, scan) => {
+  const runFlightSearch = async (code, day) => {
     setResult({ s: 'loading' });
-    try { setResult({ s: 'found', f: await lookupFlight(scan?.lookupFlightNumber || code, day) }); }
-    catch (err) { setResult({ s: err.status === 404 ? 'notfound' : 'error', q: { code, day, ...scan } }); }
+    try { setResult({ s: 'found', f: await lookupFlight(code, day) }); }
+    catch (err) { setResult({ s: err.status === 404 ? 'notfound' : 'error', q: { code, day } }); }
   };
   const searchFlight = (e) => { e.preventDefault(); runFlightSearch(flight.trim().toUpperCase(), date); };
-  const onScanned = ({ flight: code, date: day, ...scan }) => { setScanning(false); setFlight(code); setDate(day); runFlightSearch(code, day, scan); };
   // Kết quả tra cứu hiện trong hộp thoại; đóng hộp = quay về trạng thái chưa tra cứu.
   const showResult = result.s === 'found' || result.s === 'notfound' || result.s === 'error';
   const closeResult = () => setResult({ s: 'idle' });
@@ -155,11 +146,10 @@ export default function Home() {
               <div className="tw:mt-5 tw:grid tw:gap-3 tw:sm:grid-cols-2">
                 <label className="tw:grid tw:gap-2 tw:text-[13px] tw:font-semibold tw:text-slate-700">Số hiệu chuyến bay<RequiredMark /><span className="ui-box"><Plane size={18} className="tw:text-slate-400" /><input className="ui-bare" value={flight} onChange={(e) => setFlight(e.target.value.toUpperCase())} required /></span></label>
                 <label className="tw:grid tw:gap-2 tw:text-[13px] tw:font-semibold tw:text-slate-700">Ngày bay<RequiredMark /><span className="ui-box"><CalendarDays size={18} className="tw:text-slate-400" /><input className="ui-bare" type="date" value={date} onChange={(e) => setDate(e.target.value)} required /></span></label>
-                <button type="button" onClick={() => setScanning(true)} className="tw:flex tw:min-h-11 tw:items-center tw:justify-center tw:gap-2 tw:rounded-xl tw:border tw:border-dashed tw:border-blue-300 tw:bg-blue-50/60 tw:px-4 tw:text-sm tw:font-bold tw:text-blue-700 tw:hover:bg-blue-50 tw:sm:col-span-2"><ScanBarcode size={18} /> Quét mã thẻ lên tàu</button>
               </div>
             ) : (
               <div className="tw:mt-5 tw:grid tw:gap-3 tw:sm:grid-cols-2">
-                <label className="tw:grid tw:gap-2 tw:text-[13px] tw:font-semibold tw:text-slate-700">Sân bay<span className="ui-box"><MapPin size={18} className="tw:text-slate-400" /><Select className="ui-bare" value={airport} onChange={(e) => setAirport(e.target.value)}>{airportOptions}</Select></span></label>
+                <label className="tw:grid tw:gap-2 tw:text-[13px] tw:font-semibold tw:text-slate-700">Sân bay<span className="ui-box"><MapPin size={18} className="tw:text-slate-400" /><Select className="ui-bare" value={airport} onChange={(e) => setAirport(e.target.value)}>{options}</Select></span></label>
                 <div className="tw:grid tw:gap-2 tw:text-[13px] tw:font-semibold tw:text-slate-700"><span>Khách và phòng</span><GuestsPicker value={party} onChange={setParty} /></div>
               </div>
             )}
@@ -179,12 +169,12 @@ export default function Home() {
                 <span className="tw:text-[11px] tw:text-slate-500">{f.flightDate && `Ngày bay ${f.flightDate.split('-').reverse().join('/')} · `}Cập nhật lúc {f.updatedAt}</span>
               </div>
               <div className="tw:grid tw:grid-cols-[1fr_1.4fr_1fr] tw:items-center tw:px-4 tw:py-7 tw:text-center tw:sm:px-16"><div><strong className="tw:text-3xl">{f.origin}</strong><p className="tw:text-xs tw:text-slate-500">{airportCity(f.origin)}{f.schedTime && ` · Giờ cũ ${f.schedTime}`}</p></div><div className="tw:flex tw:items-center tw:text-blue-600"><span className="tw:h-px tw:flex-1 tw:bg-blue-200" /><Plane className="tw:mx-2" /><span className="tw:h-px tw:flex-1 tw:bg-blue-200" /></div><div><strong className="tw:text-3xl">{f.dest ?? '—'}</strong><p className="tw:text-xs tw:font-bold tw:text-blue-600">{airportCity(f.dest)}{f.status !== 'cancelled' && ` · Giờ mới ${f.newTime ?? (f.status === 'ontime' ? f.schedTime : 'chưa rõ')}`}</p></div></div>
-              <div className="tw:flex tw:flex-col tw:justify-between tw:gap-4 tw:bg-blue-50 tw:p-5 tw:sm:flex-row tw:sm:items-center"><div className="tw:flex tw:items-center tw:gap-3"><span className="tw:grid tw:size-11 tw:place-items-center tw:rounded-xl tw:bg-white tw:text-blue-600"><MoonStar /></span><div><small className="tw:text-slate-500">Tình trạng</small><p className="tw:font-bold">{f.status === 'ontime' ? 'Chuyến bay đúng giờ, chưa cần tìm nơi nghỉ' : 'Có thể tìm nơi nghỉ gần sân bay'}</p></div></div><button type="button" onClick={() => toStays(f.origin)} className="tw:rounded-xl tw:bg-blue-600 tw:px-5 tw:py-3 tw:text-xs tw:font-bold tw:text-white">Tìm khách sạn gần sân bay</button></div>
+              <FlightRights key={`${f.code}-${f.flightDate}`} flight={f} onStays={() => toStays(f.origin)} onDone={closeResult} />
             </div>
           ) : result.s === 'notfound' ? (
-            <div className="tw:rounded-2xl tw:border tw:border-amber-200 tw:bg-amber-50 tw:p-6">{result.q && <ScannedInfo q={result.q} />}<p className="tw:mt-2 tw:text-sm tw:text-slate-600">Hãy kiểm tra lại số hiệu hoặc tiếp tục tìm nơi nghỉ. Việc tra cứu chuyến bay không bắt buộc.</p><button type="button" onClick={() => toStays()} className="tw:mt-4 tw:rounded-xl tw:bg-blue-600 tw:px-5 tw:py-3 tw:text-xs tw:font-bold tw:text-white">Tiếp tục tìm khách sạn</button></div>
+            <div className="tw:rounded-2xl tw:border tw:border-amber-200 tw:bg-amber-50 tw:p-6">{result.q && <QueryInfo q={result.q} />}<p className="tw:mt-2 tw:text-sm tw:text-slate-600">Hãy kiểm tra lại số hiệu hoặc tiếp tục tìm nơi nghỉ. Việc tra cứu chuyến bay không bắt buộc.</p><button type="button" onClick={() => toStays()} className="tw:mt-4 tw:rounded-xl tw:bg-blue-600 tw:px-5 tw:py-3 tw:text-xs tw:font-bold tw:text-white">Tiếp tục tìm khách sạn</button></div>
           ) : (
-            <div role="alert" className="tw:rounded-2xl tw:border tw:border-rose-200 tw:bg-rose-50 tw:p-6">{result.q && <ScannedInfo q={result.q} />}<p className="tw:mt-2 tw:text-sm tw:text-slate-600">Dịch vụ dữ liệu tạm thời lỗi. Bạn vẫn có thể tiếp tục tìm nơi nghỉ.</p><button type="button" onClick={() => toStays()} className="tw:mt-4 tw:rounded-xl tw:bg-blue-600 tw:px-5 tw:py-3 tw:text-xs tw:font-bold tw:text-white">Tiếp tục tìm khách sạn</button></div>
+            <div role="alert" className="tw:rounded-2xl tw:border tw:border-rose-200 tw:bg-rose-50 tw:p-6">{result.q && <QueryInfo q={result.q} />}<p className="tw:mt-2 tw:text-sm tw:text-slate-600">Dịch vụ dữ liệu tạm thời lỗi. Bạn vẫn có thể tiếp tục tìm nơi nghỉ.</p><button type="button" onClick={() => toStays()} className="tw:mt-4 tw:rounded-xl tw:bg-blue-600 tw:px-5 tw:py-3 tw:text-xs tw:font-bold tw:text-white">Tiếp tục tìm khách sạn</button></div>
           )}
       </Modal>
 
@@ -205,7 +195,7 @@ export default function Home() {
           <div className="tw:mt-7 tw:flex tw:items-center tw:justify-between tw:gap-4 tw:border-b tw:border-slate-200">
             <div role="tablist" aria-label="Sân bay" className="tw:flex tw:items-center tw:gap-1 tw:overflow-x-auto">
               {tabAirports.map((a) => <button type="button" role="tab" aria-selected={airport === a.iata} key={a.iata} onClick={() => { setAirport(a.iata); dispatch({ type: 'setBrowseAirport', airport: a.iata }); }} className={`tw:shrink-0 tw:border-b-2 tw:px-4 tw:py-3 tw:text-sm tw:font-bold ${airport === a.iata ? 'tw:border-blue-600 tw:text-blue-600' : 'tw:border-transparent tw:text-slate-600'}`}>{a.name} ({a.iata})</button>)}
-              <Select aria-label="Sân bay khác" value={tabAirports.some((a) => a.iata === airport) ? '' : airport} onChange={(e) => { if (e.target.value) { setAirport(e.target.value); dispatch({ type: 'setBrowseAirport', airport: e.target.value }); } }} className={`tw:ml-2 tw:h-10 tw:shrink-0 tw:rounded-lg tw:border tw:px-3 tw:text-xs tw:font-bold ${tabAirports.some((a) => a.iata === airport) ? CHIP_OFF : CHIP_ON}`}><option value="">Sân bay khác</option>{airports.filter((a) => !POPULAR.includes(a.iata)).map((a) => <option key={a.iata} value={a.iata}>{a.name} ({a.iata})</option>)}</Select>
+              <Select aria-label="Sân bay khác" value={tabAirports.some((a) => a.iata === airport) ? '' : airport} onChange={(e) => { if (e.target.value) { setAirport(e.target.value); dispatch({ type: 'setBrowseAirport', airport: e.target.value }); } }} className={`tw:ml-2 tw:h-10 tw:shrink-0 tw:rounded-lg tw:border tw:px-3 tw:text-xs tw:font-bold ${tabAirports.some((a) => a.iata === airport) ? CHIP_OFF : CHIP_ON}`}><option value="">Sân bay khác</option>{airports.length > 0 && airportOptions(airports.filter((a) => !POPULAR.includes(a.iata)))}</Select>
             </div>
             <button type="button" onClick={() => { setStaysIntent({ airport }); dispatch({ type: 'go', screen: 'stays' }); window.scrollTo({ top: 0 }); }} className="tw:hidden tw:shrink-0 tw:items-center tw:gap-1 tw:py-3 tw:text-sm tw:font-bold tw:text-blue-600 tw:sm:flex">Xem thêm các chỗ nghỉ ({airport}) <ChevronRight size={16} /></button>
           </div>
@@ -228,8 +218,6 @@ export default function Home() {
       <section className="tw:bg-[#1262e8] tw:text-white">
         <div className="tw:mx-auto tw:flex tw:max-w-[1180px] tw:flex-col tw:justify-between tw:gap-6 tw:px-5 tw:py-9 tw:sm:flex-row tw:sm:items-center"><div className="tw:flex tw:items-start tw:gap-4"><span className="tw:grid tw:size-12 tw:shrink-0 tw:place-items-center tw:rounded-xl tw:bg-white/15"><CircleHelp /></span><div><h2 className="tw:text-lg tw:font-bold">Bạn cần hỗ trợ thêm?</h2><p className="tw:mt-1 tw:text-xs tw:text-blue-100">Gửi ticket hoặc tra cứu booking bằng thông tin xác minh.</p></div></div><div className="tw:flex tw:gap-3"><button type="button" onClick={() => dispatch({ type: 'go', screen: 'support' })} className="tw:rounded-xl tw:border tw:border-white/50 tw:px-4 tw:py-3 tw:text-xs tw:font-bold">Gửi yêu cầu</button><button type="button" onClick={() => dispatch(state.user ? { type: 'route', screen: 'account', partnerTab: 'don-dat-phong' } : { type: 'go', screen: 'track' })} className="tw:rounded-xl tw:bg-white tw:px-4 tw:py-3 tw:text-xs tw:font-bold tw:text-blue-700">Theo dõi booking</button></div></div>
       </section>
-
-      {scanning && <ScanTicket onResult={onScanned} onClose={() => setScanning(false)} />}
     </div>
   );
 }

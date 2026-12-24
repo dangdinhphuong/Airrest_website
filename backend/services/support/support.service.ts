@@ -7,6 +7,7 @@ import type { AuthContext } from '../../lib/jwt';
 import { deleteMedia, headMedia, presignDownload, presignSupportUpload } from '../../lib/storage';
 import { actorOf, writeAudit } from '../audit';
 import { lookupBooking } from '../bookings/bookings.service';
+import { claimOfTicket } from './claims.service';
 
 const GUEST = { type: 'GUEST' } as const;
 
@@ -54,6 +55,7 @@ export async function lookupTicket(code: string, phone: string) {
     code: t.code, subject: t.subject, status: t.status, createdAt: t.createdAt, resolvedAt: t.resolvedAt, bookingCode: t.bookingCode,
     messages: msgs.map((m) => ({ from: m.author.type === 'GUEST' ? 'GUEST' : 'STAFF', body: m.body, createdAt: m.createdAt })),
     attachments: await attachmentsOf(t.id),
+    claim: await claimOfTicket(t.id),
   };
 }
 
@@ -163,7 +165,7 @@ export async function getTicketAdmin(id: string) {
   const ticket = (await db.query<SupportTicketDoc>('SELECT * FROM support_tickets WHERE id = $1', [id])).rows[0];
   if (!ticket) throw new AppError(404, 'TICKET_NOT_FOUND', 'Không tìm thấy yêu cầu hỗ trợ');
   const messages = (await db.query<SupportMessageDoc>('SELECT * FROM support_messages WHERE ticket_id = $1 ORDER BY seq', [id])).rows;
-  return { ticket, messages, attachments: await attachmentsOf(id) };
+  return { ticket, messages, attachments: await attachmentsOf(id), claim: await claimOfTicket(id) };
 }
 
 export async function updateTicket(auth: AuthContext, id: string, patch: TicketPatchBody, requestId?: string): Promise<SupportTicketDoc> {
@@ -179,6 +181,7 @@ export async function updateTicket(auth: AuthContext, id: string, patch: TicketP
     if (patch.status) {
       const ok = (t.status === 'OPEN' && patch.status === 'IN_PROGRESS') || (t.status === 'IN_PROGRESS' && patch.status === 'RESOLVED');
       if (!ok) throw new AppError(409, 'INVALID_TRANSITION', `Không thể chuyển ${t.status} -> ${patch.status}`);
+      if (patch.status === 'RESOLVED' && (await claimOfTicket(id, tx))?.open) throw new AppError(409, 'CLAIM_OPEN', 'Hồ sơ quyền lợi chưa kết thúc: hãy hoàn tất hoặc từ chối hồ sơ trước');
       if (patch.status === 'IN_PROGRESS' && !assignee) assignee = auth.sub; // chưa có người nhận thì người thao tác nhận
     }
     const next = (

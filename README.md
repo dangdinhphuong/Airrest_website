@@ -6,8 +6,7 @@ Monorepo (npm workspaces). Tài liệu nghiệp vụ & thiết kế: [docs/](doc
 Airrest_website/
 ├── docs/                    SRS, BA, thiết kế dữ liệu (Mongo gốc + Postgres), UX, báo cáo (BTHQUAN, reports, figma)
 ├── apps/
-│   ├── web/                 React + Vite, gọi API backend qua VITE_API_BASE_URL (apps/web/.env)
-│   └── mobile/              React Native / Expo — chưa làm
+│   └── web/                 React + Vite, gọi API backend qua VITE_API_BASE_URL (apps/web/.env)
 ├── packages/                mã TS nguồn dùng chung (không cần build; import bằng @airrest/<tên>)
 │   ├── shared-types/        kiểu/enum dùng chung (BookingStatus, PaymentStatus...)
 │   ├── validation/          zod schema (đặt phòng, tra cứu...)
@@ -74,7 +73,6 @@ Khai báo tối thiểu trong `apps/web/.env`:
 VITE_API_BASE_URL=http://localhost:3000
 VITE_SUPABASE_URL=https://YOUR_PROJECT.supabase.co
 VITE_SUPABASE_PUBLISHABLE_KEY=YOUR_PUBLISHABLE_KEY
-VITE_CHATBOT_ENABLED=true
 ```
 
 Khai báo kết nối dữ liệu trong `backend/.env`. Dùng publishable key của Supabase cho web, không dùng `service_role` key:
@@ -89,8 +87,8 @@ SUPABASE_PUBLISHABLE_KEY=YOUR_PUBLISHABLE_KEY
 Khởi động và cập nhật migration:
 
 ```powershell
-# Khởi động API, web dev, AI local và Ollama
-docker compose up -d api web ollama
+# Khởi động API và web dev
+docker compose up -d api web
 
 # Áp dụng migration mới nhất
 docker compose exec api sh -c "cd /app/backend && npx tsx database/scripts/migrate.ts"
@@ -158,5 +156,5 @@ docker compose down
 docker compose down -v
 
 # Chạy lại sau thay Dockerfile hoặc dependency
-docker compose up -d --build api web ollama
+docker compose up -d --build api web
 ```

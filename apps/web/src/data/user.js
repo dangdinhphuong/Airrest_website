@@ -92,13 +92,15 @@ export const postReview = (id, body) => api.post(`/api/v1/hotels/${id}/reviews`,
 
 const hhmm = (iso) => (iso ? new Date(iso).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', hour12: false }) : null);
 
+// Đổi DTO chuyến bay của backend sang dạng giao diện khách dùng.
+export const toFlightView = (f) => ({
+  code: f.code, airline: f.airline, flightDate: f.flightDate, origin: f.origin, dest: f.dest, status: f.status.toLowerCase(), delayMinutes: f.delayMinutes,
+  cause: f.cause, distanceKm: f.distanceKm, schedTime: hhmm(f.scheduledDepartureAt), newTime: hhmm(f.newDepartureAt), updatedAt: hhmm(f.asOf), notice: f.notice ?? null,
+});
+
 // Trạng thái chuyến bay (dữ liệu mô phỏng ở backend). Ném ApiError 404 FLIGHT_NOT_FOUND khi không có chuyến.
 export async function lookupFlight(code, dateIso) {
-  const f = await api.get(`/api/v1/flights/${encodeURIComponent(code)}`, { query: { date: dateIso } });
-  return {
-    code: f.code, airline: f.airline, flightDate: f.flightDate, origin: f.origin, dest: f.dest, status: f.status.toLowerCase(), delayMinutes: f.delayMinutes,
-    schedTime: hhmm(f.scheduledDepartureAt), newTime: hhmm(f.newDepartureAt), updatedAt: hhmm(f.asOf), notice: f.notice ?? null,
-  };
+  return toFlightView(await api.get(`/api/v1/flights/${encodeURIComponent(code)}`, { query: { date: dateIso } }));
 }
 
 // Thời gian lưu trú theo ngày nhận/trả (giờ VN): nhận 14:00 (hoặc ngay bây giờ nếu hôm nay đã quá), trả 12:00.
@@ -265,39 +267,13 @@ export function afterLoginPath() {
 
 export const simulateSepayPayment = (orderId, success) => api.post('/api/v1/payments/sepay/dev-simulate', { orderId, resultCode: success ? 0 : 1 }, { auth: false });
 
-// Trợ lý chat AI local: { intent, params } hoặc null khi lỗi mạng/API (chatbot khi đó chạy bản từ khóa).
-// Dịch lời khách (en/zh/ko) sang tiếng Việt chuẩn để chạy qua bộ phân tích tiếng Việt: { vi, blocked } hoặc null khi lỗi mạng/API (khi đó dùng nguyên văn).
-export async function normalizeText(text, lang) {
-  try { return await api.post('/api/v1/chat/normalize', { text, lang }, { auth: false }); } catch { return null; }
-}
-
-// Nhờ AI diễn đạt câu trả lời tự nhiên: trả chuỗi hoặc null (AI tắt/lỗi/không an toàn: chatbot giữ câu mẫu).
-export async function composeReply(directive, history) {
-  try { return (await api.post('/api/v1/chat/reply', { directive, history }, { auth: false }))?.reply ?? null; } catch { return null; }
-}
-
-// Nhờ AI đọc chữ OCR của thẻ lên tàu (đã bỏ tên/mã đặt chỗ): { flight, date, from?, to?, time? } hoặc null (AI tắt/lỗi/không đọc được).
-export async function extractTicket(text) {
-  try { return (await api.post('/api/v1/chat/ticket', { text }, { auth: false }))?.ticket ?? null; } catch { return null; }
-}
-
-// Gửi ảnh thẻ lên tàu (đã thu nhỏ) cho AI thị giác của hệ thống đọc; server chỉ giữ ảnh trong RAM và xóa ngay sau khi đọc. null = AI tắt/lỗi/không đọc được (quay về đọc chữ trên máy).
-export async function extractTicketFromImage(blob, signal) {
-  if (!apiBase) return null;
-  try {
-    const res = await fetch(`${apiBase}/api/v1/chat/ticket-image`, { method: 'POST', headers: { 'Content-Type': blob.type || 'image/jpeg', Accept: 'application/json' }, body: blob, signal });
-    return res.ok ? ((await res.json())?.ticket ?? null) : null;
-  } catch { return null; }
-}
-
-export async function understandText(text) {
-  try { return await api.post('/api/v1/chat/understand', { text }, { auth: false }); } catch { return null; }
-}
-
 export async function createTicket({ bookingCode, phone, fullName, email, subject, message }) {
   const { ticket } = await api.post('/api/v1/support', { bookingCode: bookingCode || undefined, phone, fullName: fullName || undefined, email: email || undefined, subject, message }, { auth: asGuest(), idempotencyKey: newIdempotencyKey() }); // khách đã đăng nhập: gửi Bearer để ticket gắn vào tài khoản
   return ticket;
 }
+
+// Hồ sơ nhờ Airrest làm việc với hãng về quyền lợi; trả { code, status }. Theo dõi bằng lookupTicket(code, phone).
+export const createClaim = (body) => api.post('/api/v1/support/claims', body, { auth: asGuest(), idempotencyKey: newIdempotencyKey() }).then((r) => r.claim);
 
 // ---- Hủy / đổi ngày (khách xác thực bằng mã booking + SĐT) ----
 export const quoteCancel = (code, phone) => api.post('/api/v1/change-requests/quote', { code, phone }, { auth: false }).then((r) => r.quote);

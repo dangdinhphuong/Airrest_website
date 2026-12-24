@@ -104,6 +104,8 @@ const ACTION_LABELS = {
   'SUPPORT.NOTE': 'Thêm ghi chú hỗ trợ',
   'SUPPORT.STATUS': 'Cập nhật trạng thái yêu cầu hỗ trợ',
   'SUPPORT.ASSIGN': 'Phân công yêu cầu hỗ trợ',
+  'CLAIM.CREATE': 'Gửi hồ sơ quyền lợi chuyến bay',
+  'CLAIM.STATUS': 'Chuyển bước hồ sơ quyền lợi',
   'SHUTTLE.REQUEST': 'Tạo yêu cầu xe đưa đón',
   'SHUTTLE.DISPATCH': 'Điều phối xe đưa đón',
   'SHUTTLE.CANCEL': 'Hủy yêu cầu xe đưa đón',

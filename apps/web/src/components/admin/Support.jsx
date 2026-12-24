@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { DataTable, PageHeader, StatusBadge, Tag } from '../ui';
 import { useApp } from '../../state/store';
-import { patchTicket, sendTicketMessage } from '../../data/admin';
+import { patchClaim, patchTicket, sendTicketMessage } from '../../data/admin';
 import { Act, Filters, LoadView, cols, dt, pagedProps, useLoad, usePaged, useRun } from './kit';
 
 const ST = { OPEN: ['Mới', 'warn'], IN_PROGRESS: ['Đang xử lý', 'info'], RESOLVED: ['Đã xử lý', 'ok'], CLOSED: ['Đã đóng', 'neutral'] };
@@ -18,6 +18,24 @@ const authorOf = (m) => {
 };
 const authorMeta = (m) => (m.author?.type === 'GUEST' ? 'Khách' : `Nhân viên${!m.author?.name && m.author?.id ? ` · Mã nhân viên ${String(m.author.id).slice(0, 8)}` : ''}`);
 const St = ({ s }) => <StatusBadge status={s} map={ST} />;
+// Bước kế tiếp của hồ sơ quyền lợi (khớp máy chủ).
+const CLAIM_NEXT = { RECEIVED: [['SENT_TO_AIRLINE', 'Đã gửi hãng']], SENT_TO_AIRLINE: [['AIRLINE_REPLIED', 'Hãng đã phản hồi']], AIRLINE_REPLIED: [['COMPLETED', 'Hoàn tất hồ sơ']] };
+const CLAIM_REQUEST = { COMPENSATION: 'Bồi thường ứng trước', REFUND: 'Hoàn vé', CARE_REIMBURSEMENT: 'Hoàn chi phí ăn uống', ACCOMMODATION: 'Chỗ nghỉ / chi phí lưu trú' };
+
+function Claim({ id, claim: c, run, reload }) {
+  const move = async (status, ok) => { const x = await run(() => patchClaim(id, status), ok); if (x.ok) reload(); return x; };
+  return (
+    <section className="card" data-testid="claim-panel">
+      <h3>Hồ sơ quyền lợi: {c.statusLabel}</h3>
+      <p className="muted">Chuyến {c.flightCode} ngày {c.flightDate.split('-').reverse().join('/')} · mã đặt chỗ {c.pnr} · {c.requests.map((r) => CLAIM_REQUEST[r] || r).join(', ')} · khách đồng ý ủy quyền lúc {dt(c.consentedAt)}</p>
+      <p className="muted">Hệ thống không tự gửi sang hãng. Gửi hồ sơ qua kênh của hãng rồi mới bấm cập nhật; khách sẽ thấy từng bước.</p>
+      {c.open && <div className="row-actions">
+        {(CLAIM_NEXT[c.status] || []).map(([s, label]) => <Act key={s} label={label} confirm={`${label}?`} onDo={() => move(s, 'Đã cập nhật hồ sơ.')} testid="claim-next" />)}
+        <Act label="Từ chối hồ sơ" danger confirm="Kết thúc hồ sơ với kết quả không được chấp nhận?" onDo={() => move('REJECTED', 'Đã từ chối hồ sơ.')} testid="claim-reject" />
+      </div>}
+    </section>
+  );
+}
 
 function Detail({ id, onBack }) {
   const { state } = useApp();
@@ -33,16 +51,17 @@ function Detail({ id, onBack }) {
   };
   return (
     <>
-      <LoadView r={r} head={<PageHeader title="Hỗ trợ" back={{ onClick: onBack }} />}>{({ ticket: t, messages, attachments = [] }) => (
+      <LoadView r={r} head={<PageHeader title="Hỗ trợ" back={{ onClick: onBack }} />}>{({ ticket: t, messages, attachments = [], claim }) => (
         <div data-testid="ticket-detail">
           <PageHeader title={`${t.code} · ${t.subject}`} description={<St s={t.status} />} back={{ onClick: onBack }} />
           <p className="muted">Liên hệ: {t.contact?.fullName} · {t.contact?.phone}{t.bookingCode ? ` · đơn ${t.bookingCode}` : ''}{who(t)}</p>
           {node}
           <div className="row-actions">
             {t.status === 'OPEN' && <Act label="Bắt đầu xử lý" confirm="Chuyển sang Đang xử lý?" onDo={() => patch({ status: 'IN_PROGRESS' }, 'Đã chuyển sang Đang xử lý.')} testid="t-progress" />}
-            {!DONE.includes(t.status) && <Act label="Đánh dấu đã xử lý" confirm="Đóng ticket này?" onDo={() => patch({ status: 'RESOLVED' }, 'Đã đóng ticket.')} testid="t-resolve" />}
+            {!DONE.includes(t.status) && !claim?.open && <Act label="Đánh dấu đã xử lý" confirm="Đóng ticket này?" onDo={() => patch({ status: 'RESOLVED' }, 'Đã đóng ticket.')} testid="t-resolve" />}
             {!DONE.includes(t.status) && t.assigneeId !== state.session?.id && <Act label="Nhận xử lý" confirm="Giao ticket cho bạn?" onDo={() => patch({ assigneeId: state.session.id }, 'Đã giao cho bạn.')} testid="t-assign" />}
           </div>
+          {claim && <Claim id={id} claim={claim} run={run} reload={r.reload} />}
           <section className="card"><h3>Tin nhắn</h3>
             {messages.map((m) => <div key={m.id} className="card-inner" data-testid="msg"><strong>{authorOf(m)} <small>({authorMeta(m)}) · {dt(m.createdAt)}</small> {m.internal && <Tag tone="warn">Nội bộ</Tag>}</strong><span>{m.body}</span></div>)}
           </section>

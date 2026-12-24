@@ -93,6 +93,7 @@ button.ui-select:disabled { background-color: #f1f5f9; color: #64748b; cursor: n
 .ui-select-pop li[aria-selected=true] { color: var(--ctl-focus); font-weight: 700; }
 .ui-select-pop li[aria-disabled=true] { opacity: 0.4; cursor: not-allowed; }
 .ui-select-pop li.ui-select-empty { color: #64748b; cursor: default; }
+.ui-select-pop li.ui-select-group { color: #64748b; font-size: 11px; font-weight: 700; text-transform: uppercase; cursor: default; }
 
 /* Khung form: tiêu đề cách ô đầu tiên */
 .card:has(> .field, > .grid-2) > h3:first-child { margin: 0 0 14px; }

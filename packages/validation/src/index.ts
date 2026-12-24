@@ -6,3 +6,4 @@ export * from './shuttle';
 export * from './flights';
 export * from './fleet';
 export * from './delay';
+export * from './claims';

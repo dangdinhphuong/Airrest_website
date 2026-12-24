@@ -5,6 +5,9 @@ import { describeError } from '../../lib/api';
 import { useApp } from '../../state/store';
 import { hasPerm } from '../../lib/access';
 import { PERM } from '../../lib/perms';
+import FlightRights from './FlightRights';
+import { toFlightView } from '../../data/user';
+import { Modal } from '../../components/ui/Modal';
 import { ChangeFlightModal, CreateFlightModal } from './FlightActions';
 import { EmptyState, ErrorState, Loading, Tag } from '../../components/ui';
 
@@ -50,7 +53,7 @@ const COLS = 'tw:md:grid-cols-[110px_1.1fr_1.2fr_130px_150px_1.3fr]';
 const COLS_SEARCH = 'tw:md:grid-cols-[100px_1fr_1.2fr_100px_110px_140px_1.3fr]';
 const fullDate = (ymd) => ymd.split('-').reverse().join('/');
 
-function Row({ f, dir, onChange, onJump }) {
+function Row({ f, dir, onChange, onJump, onRights }) {
   const [label, tone] = STATUS[f.status] ?? [f.status, 'neutral'];
   const cancelled = f.status === 'CANCELLED';
   return (
@@ -74,6 +77,7 @@ function Row({ f, dir, onChange, onJump }) {
         <span className="tw:hidden tw:md:inline"><Tag tone={tone}>{label}</Tag></span>
         {f.expired && <Tag tone="neutral" title="Đã qua giờ bay">{f.status === 'CANCELLED' ? 'Hết hạn' : 'Đã bay'}</Tag>}
         {f.status !== 'ONTIME' && <span>{CAUSE[f.cause] ?? CAUSE.UNKNOWN}</span>}
+        {f.status !== 'ONTIME' && <button type="button" className="tw:rounded-lg tw:bg-[#1262e8] tw:px-2.5 tw:py-1.5 tw:text-xs tw:font-semibold tw:text-white" onClick={() => onRights(f)} data-testid="flight-rights-open">Quyền lợi</button>}
         {onChange && <button type="button" className="tw:rounded-lg tw:border tw:border-slate-300 tw:px-2.5 tw:py-1.5 tw:text-xs tw:font-semibold tw:text-blue-700 tw:hover:bg-blue-50" onClick={() => onChange(f)} data-testid="flight-change-open">Delay đến…</button>}
       </div>
     </li>
@@ -91,6 +95,7 @@ export default function Flights() {
   const manage = hasPerm(app?.state?.session, PERM.FLIGHT_MANAGE); // chỉ theo quyền; máy chủ vẫn kiểm lại
   const [creating, setCreating] = useState(false);
   const [changing, setChanging] = useState(null);
+  const [rights, setRights] = useState(null);
   const [demoBusy, setDemoBusy] = useState(false);
   const [demoMessage, setDemoMessage] = useState('');
   const seq = useRef(0);
@@ -229,10 +234,13 @@ export default function Flights() {
                 <div className={`tw:hidden tw:rounded-t-xl tw:border-b tw:border-slate-300 tw:bg-slate-100 tw:px-4 tw:py-2.5 tw:text-xs tw:font-bold tw:uppercase tw:tracking-wide tw:text-slate-600 tw:md:grid ${q ? COLS_SEARCH : COLS} tw:md:gap-4`} aria-hidden="true">
                   <span>Chuyến</span><span>Hãng</span><span>Tuyến</span>{q && <span>Ngày</span>}<span>Giờ lịch</span><span>Giờ mới</span><span>Trạng thái</span>
                 </div>
-                <ul className="tw:grid tw:gap-3 tw:md:gap-0 tw:md:overflow-hidden tw:md:rounded-b-xl tw:md:border tw:md:border-slate-200 tw:md:bg-white">{items.map((f) => <Row key={f.id} f={f} dir={dir} onChange={manage ? setChanging : null} onJump={q ? jump : null} />)}</ul>
+                <ul className="tw:grid tw:gap-3 tw:md:gap-0 tw:md:overflow-hidden tw:md:rounded-b-xl tw:md:border tw:md:border-slate-200 tw:md:bg-white">{items.map((f) => <Row key={f.id} f={f} dir={dir} onChange={manage ? setChanging : null} onJump={q ? jump : null} onRights={setRights} />)}</ul>
               </>
             )}
         </section>
+        <Modal open={!!rights} onClose={() => setRights(null)} size="lg" title={rights ? `Chuyến bay ${rights.code}` : ''}>
+          {rights && <FlightRights flight={toFlightView(rights)} onDone={() => setRights(null)} />}
+        </Modal>
         {creating && <CreateFlightModal airport={airport} onClose={() => setCreating(false)} onDone={afterCreate} />}
         {changing && <ChangeFlightModal f={changing} onClose={() => setChanging(null)} onDone={() => { setChanging(null); load(false); }} />}
         <p className="tw:mt-4 tw:text-xs tw:text-slate-500">Giờ theo múi giờ Việt Nam. Tự làm mới mỗi 60 giây. Dữ liệu mô phỏng.</p>

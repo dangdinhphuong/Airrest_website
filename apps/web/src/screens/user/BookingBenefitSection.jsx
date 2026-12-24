@@ -4,6 +4,7 @@ import { Check, X } from 'lucide-react';
 import { FIELD_VI, PERSON_REASON_VI, REASON_VI, awardGroups, getBenefit, limitNotice, verifyBenefit } from '../../data/subsidy';
 import { describeApiError } from '../../data/user';
 import { isoDate, money } from '../../lib/time';
+import { getBenefitFlight } from './data';
 
 const emptyAdult = (flightCode) => ({ fullName: '', citizenId: '', flightCode, age: '', gender: '' });
 const emptyChild = () => ({ fullName: '', age: '', gender: '' });
@@ -61,8 +62,8 @@ export function PersonResults({ subsidy }) {
 }
 
 export default function BookingBenefitSection({ adultsCount = 1, childrenCount = 0, initialAdultName = '', value = null, onChange, issue = null }) {
-  const [flightCode, setFlightCode] = useState('');
-  const [flightDate, setFlightDate] = useState(() => isoDate(0));
+  const [flightCode, setFlightCode] = useState(() => getBenefitFlight()?.code ?? '');
+  const [flightDate, setFlightDate] = useState(() => getBenefitFlight()?.date ?? isoDate(0));
   const [open, setOpen] = useState(false);
   const [check, setCheck] = useState({ s: 'idle' }); // idle | loading | ok | error
   const [adults, setAdults] = useState(() => fit([], adultsCount, () => emptyAdult('')));
@@ -108,8 +109,8 @@ export default function BookingBenefitSection({ adultsCount = 1, childrenCount =
   const shown = subsidy ?? (open ? issue : null);
 
   return <section data-testid="booking-benefit" className="tw:mt-5 tw:rounded-2xl tw:border tw:border-blue-200 tw:bg-blue-50/40 tw:p-4">
-    <h3 className="tw:text-sm tw:font-bold">Ưu đãi sân bay khi chuyến bay chậm/hủy</h3>
-    <p className="tw:mt-1 tw:text-xs tw:text-slate-500">Nhập chuyến bay của bạn để biết bạn có được hỗ trợ một phần tiền phòng không. Không bắt buộc.</p>
+    <h3 className="tw:text-sm tw:font-bold">Giảm giá bằng tiền sân bay bồi thường</h3>
+    <p className="tw:mt-1 tw:text-xs tw:text-slate-500">Chuyến bay chậm/hủy? Nhập chuyến bay và thông tin từng thành viên (họ tên, CCCD, tuổi) để tiền bồi thường được trừ thẳng vào tiền phòng. Không bắt buộc.</p>
     <div className="tw:mt-3 tw:grid tw:gap-3 tw:sm:grid-cols-[1fr_1fr_auto] tw:sm:items-end">
       <label className={LBL}>Mã chuyến bay<input data-testid="benefit-flight" value={flightCode} placeholder="VD: VJ123" onChange={(e) => { setFlightCode(e.target.value); dirty(); setCheck({ s: 'idle' }); }} /></label>
       <label className={LBL}>Ngày bay<input type="date" data-testid="benefit-date" value={flightDate} onChange={(e) => { setFlightDate(e.target.value); dirty(); setCheck({ s: 'idle' }); }} /></label>

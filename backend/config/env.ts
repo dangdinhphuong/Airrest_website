@@ -49,14 +49,6 @@ const schema = z.object({
   EMAIL_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(20).default(5),
   PUBLIC_WEB_URL: z.string().url().default('http://localhost:5173'), // base dựng link tra cứu trong email, không có dấu / cuối
 
-  // --- Trợ lý chat dùng AI local (Ollama). Tắt (mặc định) hoặc lỗi/quá hạn thì /api/v1/chat/understand trả intent "other" và chatbot chạy bản từ khóa.
-  AI_CHAT_ENABLED: z.enum(['true', 'false']).default('false').transform((v) => v === 'true'),
-  OLLAMA_URL: z.string().url().default('http://127.0.0.1:11434'), // Ollama chỉ nghe localhost; KHÔNG đưa cổng này qua tunnel
-  OLLAMA_MODEL: z.string().default('qwen2.5:3b-instruct'),
-  AI_CHAT_TIMEOUT_MS: z.coerce.number().int().min(1000).max(60000).default(15000),
-  OLLAMA_VISION_MODEL: z.string().default('qwen2.5vl:3b'), // đọc ảnh thẻ lên tàu (POST /chat/ticket-image); phải `ollama pull` sẵn
-  AI_VISION_TIMEOUT_MS: z.coerce.number().int().min(5000).max(180000).default(90000), // CPU: đọc một ảnh mất vài chục giây
-
   // --- Media storage. Có thể chuyển tạm ảnh khách sạn/phòng/tài xế sang local mà không đổi contract frontend.
   MEDIA_STORAGE: z.enum(['r2', 'local']).default('r2'),
   LOCAL_MEDIA_DIR: z.string().min(1).default('../storage/media'),

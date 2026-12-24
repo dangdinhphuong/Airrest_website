@@ -10,10 +10,11 @@ const plain = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, '
 
 function parseOptions(children) {
   const out = [];
-  const walk = (nodes) => Children.forEach(nodes, (c) => {
+  const walk = (nodes, group) => Children.forEach(nodes, (c) => {
     if (!isValidElement(c)) return;
-    if (c.type === Fragment) walk(c.props.children);
-    else if (c.type === 'option') { const label = text(c.props.children); out.push({ value: String(c.props.value ?? label), label, disabled: !!c.props.disabled }); }
+    if (c.type === Fragment) walk(c.props.children, group);
+    else if (c.type === 'optgroup') walk(c.props.children, c.props.label);
+    else if (c.type === 'option') { const label = text(c.props.children); out.push({ value: String(c.props.value ?? label), label, disabled: !!c.props.disabled, group }); }
   });
   walk(children);
   return out;
@@ -87,7 +88,10 @@ export default function Select({ value, defaultValue, onChange, name, required, 
           {searchable && <div className="ui-select-search"><Search size={14} aria-hidden="true" /><input ref={search} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Tìm kiếm..." aria-label="Tìm kiếm" /></div>}
           <ul id={uid} role="listbox" style={{ maxHeight: pos.maxH - (searchable ? 52 : 0) }}>
             {shown.length ? shown.map((o, i) => (
-              <li key={o.value} role="option" aria-selected={o.value === cur} aria-disabled={o.disabled || undefined} data-active={i === active} onMouseEnter={() => setActive(i)} onMouseDown={(e) => e.preventDefault()} onClick={() => pick(o)}>{o.label}</li>
+              <Fragment key={o.value}>
+              {o.group && o.group !== shown[i - 1]?.group && <li role="presentation" className="ui-select-group">{o.group}</li>}
+              <li role="option" aria-selected={o.value === cur} aria-disabled={o.disabled || undefined} data-active={i === active} onMouseEnter={() => setActive(i)} onMouseDown={(e) => e.preventDefault()} onClick={() => pick(o)}>{o.label}</li>
+              </Fragment>
             )) : <li className="ui-select-empty">Không có kết quả</li>}
           </ul>
         </div>,

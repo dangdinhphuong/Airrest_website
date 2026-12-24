@@ -1,5 +1,6 @@
 import { Router } from 'express';
-import { attachmentConfirmBody, attachmentUploadBody, createTicketBody, ticketLookupBody, ticketReplyBody, type AttachmentConfirmBody, type AttachmentUploadBody, type CreateTicketBody, type TicketLookupBody, type TicketReplyBody } from '@airrest/validation';
+import { attachmentConfirmBody, attachmentUploadBody, createClaimBody, type CreateClaimBody, createTicketBody, ticketLookupBody, ticketReplyBody, type AttachmentConfirmBody, type AttachmentUploadBody, type CreateTicketBody, type TicketLookupBody, type TicketReplyBody } from '@airrest/validation';
+import { createClaim } from '../../../services/support/claims.service';
 import { confirmAttachment, createTicket, guestReply, lookupTicket, requestAttachmentUpload } from '../../../services/support/support.service';
 import { optionalPassenger } from '../../middleware/auth';
 import { idempotent } from '../../middleware/idempotency';
@@ -13,6 +14,11 @@ supportRouter.use(strictRateLimit);
 // Có Bearer hợp lệ của tài khoản khách -> ticket gắn vào tài khoản đó; không thì vẫn gửi như khách vãng lai.
 supportRouter.post('/', optionalPassenger, validate({ body: createTicketBody }), idempotent('support.create'), async (req, res) => {
   res.status(201).json({ ticket: await createTicket(req.valid.body as CreateTicketBody, String(req.id), req.auth?.accountType === 'PASSENGER' ? req.auth.sub : undefined) });
+});
+
+// Hồ sơ nhờ Airrest làm việc với hãng về quyền lợi chậm/hủy chuyến; theo dõi tiếp bằng /lookup như ticket thường.
+supportRouter.post('/claims', optionalPassenger, validate({ body: createClaimBody }), idempotent('support.claim'), async (req, res) => {
+  res.status(201).json({ claim: await createClaim(req.valid.body as CreateClaimBody, String(req.id), req.auth?.accountType === 'PASSENGER' ? req.auth.sub : undefined) });
 });
 
 supportRouter.post('/lookup', validate({ body: ticketLookupBody }), async (req, res) => {
